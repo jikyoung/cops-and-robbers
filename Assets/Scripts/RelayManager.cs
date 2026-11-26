@@ -16,6 +16,9 @@ public class RelayManager : MonoBehaviour
 {
     private const int MaxPlayers = 4;
 
+    [SerializeField] private bool _enableVoice = false;
+    public bool EnableVoice => _enableVoice;
+
     public bool IsHosting { get; private set; }
     public string CurrentJoinCode { get; private set; }
 
@@ -33,7 +36,7 @@ public class RelayManager : MonoBehaviour
             await AuthenticationService.Instance.SignInAnonymouslyAsync();
 
         // Guard against re-login on scene reload — Vivox persists as a singleton.
-        if (!VivoxService.Instance.IsLoggedIn)
+        if (_enableVoice && !VivoxService.Instance.IsLoggedIn)
         {
             string displayName = "Player_" + AuthenticationService.Instance.PlayerId[..6];
             await VivoxService.Instance.LoginAsync(new LoginOptions { DisplayName = displayName });
@@ -42,6 +45,7 @@ public class RelayManager : MonoBehaviour
 
     public async Task<string> StartHostAsync()
     {
+        await InitializeAsync();
         Allocation allocation = await RelayService.Instance.CreateAllocationAsync(MaxPlayers - 1);
         string joinCode = await RelayService.Instance.GetJoinCodeAsync(allocation.AllocationId);
 
@@ -56,12 +60,18 @@ public class RelayManager : MonoBehaviour
 
         CurrentJoinCode = joinCode;
         IsHosting = true;
-        NetworkManager.Singleton.StartHost();
+        if (!NetworkManager.Singleton.StartHost())
+        {
+            IsHosting = false;
+            CurrentJoinCode = null;
+            throw new InvalidOperationException("NetworkManager could not start the Relay host.");
+        }
         return joinCode;
     }
 
     public async Task JoinAsync(string joinCode)
     {
+        await InitializeAsync();
         CurrentJoinCode = joinCode.Trim();
         JoinAllocation join = await RelayService.Instance.JoinAllocationAsync(CurrentJoinCode);
 
@@ -75,14 +85,17 @@ public class RelayManager : MonoBehaviour
             join.HostConnectionData,
             isSecure: false);
 
-        NetworkManager.Singleton.StartClient();
+        if (!NetworkManager.Singleton.StartClient())
+        {
+            CurrentJoinCode = null;
+            throw new InvalidOperationException("NetworkManager could not start the Relay client.");
+        }
     }
 
     public async Task LeaveAsync()
     {
         // Leave any active Vivox channels before shutting down the network session.
-        try { await VivoxService.Instance.LeaveAllChannelsAsync(); }
-        catch (Exception e) { Debug.LogWarning($"[RelayManager] Vivox leave failed: {e.Message}"); }
+        await LeaveVoiceAsync();
 
         CurrentJoinCode = null;
         NetworkManager.Singleton.Shutdown();
@@ -90,4 +103,15 @@ public class RelayManager : MonoBehaviour
     }
 
     public void ResetIsHosting() => IsHosting = false;
+
+    public async Task LeaveVoiceAsync()
+    {
+        if (!_enableVoice || UnityServices.State != ServicesInitializationState.Initialized) return;
+        try
+        {
+            if (VivoxService.Instance.IsLoggedIn)
+                await VivoxService.Instance.LeaveAllChannelsAsync();
+        }
+        catch (Exception e) { Debug.LogWarning($"[RelayManager] Vivox leave failed: {e.Message}"); }
+    }
 }

@@ -64,9 +64,9 @@ public class ProximityVoice : NetworkBehaviour
         var relay = FindFirstObjectByType<RelayManager>();
 
         // Solo local host has no join code — skip voice.
-        if (relay == null || string.IsNullOrEmpty(relay.CurrentJoinCode))
+        if (relay == null || !relay.EnableVoice || string.IsNullOrEmpty(relay.CurrentJoinCode))
         {
-            Debug.Log("[ProximityVoice] No Relay session — voice skipped for solo play.");
+            Debug.Log("[ProximityVoice] Voice disabled or no Relay session; skipped.");
             return;
         }
 

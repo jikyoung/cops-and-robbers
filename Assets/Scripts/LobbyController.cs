@@ -1,7 +1,6 @@
 using System.Threading.Tasks;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
-using Unity.Services.Vivox;
 using UnityEngine;
 
 /// <summary>
@@ -12,7 +11,7 @@ public class LobbyController : MonoBehaviour
     private LobbyUI _ui;
     private RelayManager _relay;
 
-    private async void Start()
+    private void Start()
     {
         _ui = FindFirstObjectByType<LobbyUI>();
         _relay = FindFirstObjectByType<RelayManager>();
@@ -30,8 +29,7 @@ public class LobbyController : MonoBehaviour
         // Start local host first — P1 spawns instantly without waiting for Unity Services.
         StartLocalHost();
 
-        // Init Unity Services (auth + Vivox) in the background.
-        await _relay.InitializeAsync();
+        // Cloud auth is deferred until Host/Join. Solo play needs no Cloud connection.
     }
 
     private void OnDestroy()
@@ -103,8 +101,7 @@ public class LobbyController : MonoBehaviour
         Debug.LogWarning("[LobbyController] Transport failure — returning to local host.");
 
         // Clean up voice before the network session fully collapses.
-        try { await VivoxService.Instance.LeaveAllChannelsAsync(); }
-        catch (System.Exception e) { Debug.LogWarning($"[LobbyController] Vivox leave failed: {e.Message}"); }
+        await _relay.LeaveVoiceAsync();
 
         _relay.ResetIsHosting();
         await WaitForShutdown();

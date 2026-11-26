@@ -18,6 +18,7 @@ public class PauseUI : MonoBehaviour
 
     private bool _isPlaying;
     private bool _isPaused;
+    private bool _voiceSubscribed;
 
     private void Start()
     {
@@ -35,7 +36,7 @@ public class PauseUI : MonoBehaviour
     private void OnDestroy()
     {
         GameManager.OnGameStarted -= OnGameStarted;
-        if (VivoxService.Instance != null)
+        if (_voiceSubscribed)
         {
             VivoxService.Instance.ParticipantAddedToChannel -= OnParticipantChanged;
             VivoxService.Instance.ParticipantRemovedFromChannel -= OnParticipantChanged;
@@ -47,8 +48,13 @@ public class PauseUI : MonoBehaviour
         _isPlaying = true;
 
         // Reactively update the player list whenever someone joins or leaves voice.
-        VivoxService.Instance.ParticipantAddedToChannel += OnParticipantChanged;
-        VivoxService.Instance.ParticipantRemovedFromChannel += OnParticipantChanged;
+        var relay = FindFirstObjectByType<RelayManager>();
+        if (relay != null && relay.EnableVoice)
+        {
+            VivoxService.Instance.ParticipantAddedToChannel += OnParticipantChanged;
+            VivoxService.Instance.ParticipantRemovedFromChannel += OnParticipantChanged;
+            _voiceSubscribed = true;
+        }
     }
 
     private void OnParticipantChanged(VivoxParticipant _) => RefreshPlayerList();
@@ -85,6 +91,12 @@ public class PauseUI : MonoBehaviour
     {
         if (_playerList == null) return;
         _playerList.Clear();
+
+        if (!_voiceSubscribed)
+        {
+            _playerList.Add(new Label("Voice disabled for Phase 0"));
+            return;
+        }
 
         bool anyAdded = false;
 

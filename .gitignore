@@ -107,3 +107,8 @@ InitTestScene*.unity*
 
 # AI tooling
 /AI/
+
+# Local Phase 0 tooling and generated evidence
+/.phase0-tools/
+/Evidence/Raw/
+__pycache__/
