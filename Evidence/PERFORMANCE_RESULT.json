@@ -1,0 +1,299 @@
+{
+  "log": "local-host-20261126-175353.log",
+  "context": "One rendered local host, stationary scene, after initial warmup; not an active-play or two-rendered-client benchmark.",
+  "samples": [
+    {
+      "fps": 48.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 58.1,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    }
+  ],
+  "steady_samples": [
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 58.1,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 60.0,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    },
+    {
+      "fps": 59.5,
+      "focused": true,
+      "size": "960x540",
+      "cap": 60
+    }
+  ],
+  "settings": {
+    "retina": false,
+    "ssao": false,
+    "postprocessing": false,
+    "renderScale": 0.75,
+    "shadowDistance": 20,
+    "foregroundFrameCap": 60,
+    "backgroundFrameCap": 30
+  }
+}

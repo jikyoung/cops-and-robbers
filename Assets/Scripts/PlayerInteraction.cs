@@ -61,7 +61,13 @@ public class PlayerInteraction : NetworkBehaviour
     {
         if (_interactAction == null) return;
         if (!_interactAction.WasPressedThisFrame()) return;
+        if (Debug.isDebugBuild) Debug.Log($"PHASE0_INTERACT owner={OwnerClientId} held={_heldItem != null}");
+        Interact();
+    }
 
+    public void Interact()
+    {
+        if (!IsSpawned || !IsOwner) return;
         if (_heldItem != null)
             DropItem();
         else
@@ -70,14 +76,25 @@ public class PlayerInteraction : NetworkBehaviour
 
     private void TryPickUp()
     {
-        if (!Physics.Raycast(_movement.InteractRay, out var hit, _movement.InteractRange)) return;
-
-        var item = hit.collider.GetComponent<PickupItem>();
+        var item = FindPickupTarget(_movement.InteractRay, _movement.InteractRange, transform);
         if (item == null) return;
 
         item.PickUpRpc(OwnerClientId);
         _heldItem = item;
         _heldRotation = Quaternion.identity;
+    }
+
+    // Ignore only this player's colliders. Other players and walls still block the ray.
+    public static PickupItem FindPickupTarget(Ray ray, float range, Transform playerRoot)
+    {
+        var hits = Physics.RaycastAll(ray, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
+        System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
+        foreach (var hit in hits)
+        {
+            if (hit.collider.transform.IsChildOf(playerRoot)) continue;
+            return hit.collider.GetComponentInParent<PickupItem>();
+        }
+        return null;
     }
 
     private void DropItem()

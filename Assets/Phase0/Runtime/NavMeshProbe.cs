@@ -10,6 +10,8 @@ namespace CopsAndRobbers.Phase0
     {
         private string _status = "Preparing NavMesh";
         private NavMeshSurface _surface;
+        public bool Finished { get; private set; }
+        public bool Passed { get; private set; }
 
         private IEnumerator Start()
         {
@@ -67,8 +69,10 @@ namespace CopsAndRobbers.Phase0
                     elapsed += 0.2f;
                     travelled += Vector3.Distance(previous, police.transform.position);
                     previous = police.transform.position;
+                    // Agent transform is at capsule centre; the sampled goal is on the floor.
+                    float horizontalDistance = Vector3.ProjectOnPlane(police.transform.position - goal.position, Vector3.up).magnitude;
                     if (!agent.pathPending && agent.pathStatus == NavMeshPathStatus.PathComplete &&
-                        Vector3.Distance(police.transform.position, goal.position) < 0.9f && travelled > 2)
+                        agent.remainingDistance <= agent.stoppingDistance + 0.3f && horizontalDistance < 0.9f && travelled > 2)
                     {
                         arrived = true;
                         Debug.Log($"PHASE0_NAV leg={leg + 1} PASS travelled={travelled:F2} elapsed={elapsed:F1}");
@@ -77,11 +81,13 @@ namespace CopsAndRobbers.Phase0
                 }
                 if (!arrived)
                 {
-                    Fail($"Chase {leg + 1} timed out; path={agent.pathStatus}");
+                    Fail($"Chase {leg + 1} timed out; path={agent.pathStatus}, position={police.transform.position:F3}, goal={goal.position:F3}, travelled={travelled:F2}, remaining={agent.remainingDistance:F2}, pending={agent.pathPending}, velocity={agent.velocity:F2}");
                     yield break;
                 }
             }
             _status = "PASS: obstacle avoidance and chasing a relocated target";
+            Passed = true;
+            Finished = true;
             Debug.Log("PHASE0_NAV PASS legs=2 (isolated local experiment, not networked police)");
         }
 
@@ -97,6 +103,7 @@ namespace CopsAndRobbers.Phase0
         private void Fail(string reason)
         {
             _status = "FAIL: " + reason;
+            Finished = true;
             Debug.LogError("PHASE0_NAV FAIL " + reason);
         }
 

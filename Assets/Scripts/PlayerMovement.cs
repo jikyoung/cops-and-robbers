@@ -36,6 +36,18 @@ public class PlayerMovement : MonoBehaviour
     public Ray InteractRay { get; private set; }
     public float InteractRange => _settings != null ? _settings.interactRange : 5f;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+    // Used only by the opt-in Phase 0 integration scenario, not normal player input.
+    public void LookAtPointForProbe(Vector3 point)
+    {
+        Vector3 delta = point - _cameraPoint.position;
+        transform.rotation = Quaternion.Euler(0, Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg, 0);
+        _cameraPitch = Mathf.Clamp(-Mathf.Atan2(delta.y, new Vector2(delta.x, delta.z).magnitude) * Mathf.Rad2Deg, -80, 80);
+        _cameraPoint.localEulerAngles = new Vector3(_cameraPitch, 0, 0);
+        InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
+    }
+#endif
+
     private void Awake()
     {
         _cc = GetComponent<CharacterController>();
@@ -101,7 +113,7 @@ public class PlayerMovement : MonoBehaviour
             _playerCamera.nearClipPlane = 0.1f;
 
             if (_playerCamera.TryGetComponent<UniversalAdditionalCameraData>(out var urpData))
-                urpData.renderPostProcessing = true;
+                urpData.renderPostProcessing = false;
 
             _playerCamera.enabled = true;
 

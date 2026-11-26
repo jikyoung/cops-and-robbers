@@ -38,6 +38,7 @@ namespace CopsAndRobbers.Phase0
 
         private IEnumerator Start()
         {
+            Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
             // Let upstream PlayerSpawnManager.Start register its approval callbacks first.
             yield return null;
             _network = NetworkManager.Singleton;
@@ -69,8 +70,28 @@ namespace CopsAndRobbers.Phase0
             var lobbyUI = FindFirstObjectByType<LobbyUI>();
             if (lobbyUI != null) lobbyUI.gameObject.SetActive(false);
             if (_network.IsServer) GameManager.Instance.StartGameRpc();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            if (!_network.IsServer && Argument("-phase0-scenario") == "interaction")
+                StartCoroutine(RunInteractionScenario());
+#endif
+            int lastFrame = Time.frameCount;
+            float lastTime = Time.realtimeSinceStartup;
             while (_network != null && _network.IsListening)
             {
+                Debug.Log($"PHASE0_VIEW cameras={Camera.allCamerasCount} splashFinished={UnityEngine.Rendering.SplashScreen.isFinished} frame={Time.frameCount}");
+                float now = Time.realtimeSinceStartup;
+                if (now - lastTime > 1)
+                    Debug.Log($"PHASE0_FRAME fps={(Time.frameCount - lastFrame) / (now - lastTime):F1} focused={Application.isFocused} size={Screen.width}x{Screen.height} cap={Application.targetFrameRate}");
+                lastFrame = Time.frameCount;
+                lastTime = now;
+                var localPlayer = _network.LocalClient?.PlayerObject;
+                var movement = localPlayer != null ? localPlayer.GetComponent<PlayerMovement>() : null;
+                if (movement != null)
+                {
+                    var ray = movement.InteractRay;
+                    string hitName = Physics.Raycast(ray, out var hit, movement.InteractRange) ? hit.collider.name : "none";
+                    Debug.Log($"PHASE0_RAY origin={ray.origin:F3} forward={ray.direction:F3} hit={hitName}");
+                }
                 foreach (var bridge in FindObjectsByType<PlayerNetworkBridge>(FindObjectsSortMode.None))
                     Debug.Log($"PHASE0_NET player id={bridge.NetworkObjectId} owner={bridge.OwnerClientId} position={bridge.transform.position:F3}");
                 foreach (var item in FindObjectsByType<PickupItem>(FindObjectsSortMode.None))
@@ -78,6 +99,58 @@ namespace CopsAndRobbers.Phase0
                 yield return new WaitForSeconds(2);
             }
         }
+
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private IEnumerator RunInteractionScenario()
+        {
+            yield return new WaitForSeconds(2);
+            var player = _network.LocalClient.PlayerObject;
+            var movement = player.GetComponent<PlayerMovement>();
+            var interaction = player.GetComponent<PlayerInteraction>();
+            var controller = player.GetComponent<CharacterController>();
+            var item = FindFirstObjectByType<PickupItem>();
+            if (item == null) { Debug.LogError("PHASE0_SCENARIO FAIL no item"); yield break; }
+            var before = player.transform.position;
+            var direction = Vector3.ProjectOnPlane(item.transform.position - before, Vector3.up).normalized;
+            float timer = 0;
+            while (timer < 1.5f)
+            {
+                controller.Move(direction * 4 * Time.deltaTime);
+                timer += Time.deltaTime;
+                yield return null;
+            }
+            yield return new WaitForSeconds(1);
+            float distance = Vector3.ProjectOnPlane(player.transform.position - before, Vector3.up).magnitude;
+            if (distance < 1) { Debug.LogError("PHASE0_SCENARIO FAIL movement blocked"); yield break; }
+            Debug.Log($"PHASE0_SCENARIO movement={distance:F2} (scripted CharacterController movement)");
+            int step = 0;
+            foreach (bool pickup in new[] { true, false, true, false })
+            {
+                if (pickup)
+                {
+                    movement.LookAtPointForProbe(item.transform.position);
+                    Physics.SyncTransforms();
+                    if (PlayerInteraction.FindPickupTarget(movement.InteractRay, movement.InteractRange, player.transform) != item)
+                    {
+                        Debug.LogError("PHASE0_SCENARIO FAIL item occluded or out of range");
+                        yield break;
+                    }
+                }
+                interaction.Interact();
+                ulong expected = pickup ? _network.LocalClientId : ulong.MaxValue;
+                float deadline = Time.realtimeSinceStartup + 5;
+                while (item.HeldBy.Value != expected && Time.realtimeSinceStartup < deadline) yield return null;
+                if (item.HeldBy.Value != expected)
+                {
+                    Debug.LogError($"PHASE0_SCENARIO FAIL step={step} expected holder={expected} actual={item.HeldBy.Value}");
+                    yield break;
+                }
+                Debug.Log($"PHASE0_SCENARIO step={++step} holder={expected} PASS");
+                yield return new WaitForSeconds(3);
+            }
+            Debug.Log("PHASE0_SCENARIO PASS movement/pickup/throw/reacquire (scripted integration, not manual feel)");
+        }
+#endif
 
         private void Connected(ulong clientId) => Debug.Log($"PHASE0_NET connected id={clientId} role={_role}");
         private void Disconnected(ulong clientId) => Debug.Log($"PHASE0_NET disconnected id={clientId} role={_role}");

@@ -1,0 +1,51 @@
+{
+  "host": {
+    "log": "local-host-20261126-175302.log",
+    "holder_sequence": [
+      null,
+      1,
+      null,
+      1,
+      null
+    ],
+    "last_item": {
+      "id": 2,
+      "holder": null,
+      "position": [
+        117.871,
+        0.458,
+        98.09
+      ]
+    },
+    "scenario": []
+  },
+  "client": {
+    "log": "local-client-20261126-175302.log",
+    "holder_sequence": [
+      null,
+      1,
+      null,
+      1,
+      null
+    ],
+    "last_item": {
+      "id": 2,
+      "holder": null,
+      "position": [
+        117.874,
+        0.464,
+        98.088
+      ]
+    },
+    "scenario": [
+      "PHASE0_SCENARIO movement=6.00 (scripted CharacterController movement)",
+      "PHASE0_SCENARIO step=1 holder=1 PASS",
+      "PHASE0_SCENARIO step=2 holder=18446744073709551615 PASS",
+      "PHASE0_SCENARIO step=3 holder=1 PASS",
+      "PHASE0_SCENARIO step=4 holder=18446744073709551615 PASS",
+      "PHASE0_SCENARIO PASS movement/pickup/throw/reacquire (scripted integration, not manual feel)"
+    ]
+  },
+  "item_position_difference_metres": 0.007000000000002782,
+  "scope": "Real two-process loopback NGO/physics integration, scripted interaction; not manual feel or external Relay."
+}
