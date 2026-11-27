@@ -19,10 +19,13 @@ def main():
     parser.add_argument('--scenario', action='store_true', help='Opt-in scripted client interaction integration scenario')
     parser.add_argument('--headless', action='store_true', help='Run a network test process without rendering')
     parser.add_argument('--stability', choices=['host', 'client', 'reconnect'], help='Opt-in real-process item and reusable-slot checks')
-    parser.add_argument('--movement-sample', action='store_true', help='Rendered injected-W/S performance sample, not manual feel')
+    parser.add_argument('--movement-sample', action='store_true', help='Rendered W/S input sample (45 seconds in the chase scene)')
     parser.add_argument('--chase', action='store_true', help='Run the small police-chase build instead of the original sample')
     parser.add_argument('--chase-test', action='store_true', help='Opt-in real-process police checks')
+    parser.add_argument('--port', type=int, default=7777, help='Loopback host/client port')
     args = parser.parse_args()
+    if not 1 <= args.port <= 65535:
+        parser.error('--port must be between 1 and 65535')
     if args.action == 'check':
         print(f'Editor installed: {args.editor.is_file()}')
         print(f'Mac build exists: {(ROOT / "Builds/Mac/Phase0.app").is_dir()}')
@@ -33,11 +36,12 @@ def main():
     timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     log = evidence / f'{args.action}-{timestamp}.log'
     if args.action.startswith('local-'):
-        app_name = 'ChasePrototype' if args.chase else 'Phase0'
+        app_name = 'ChasePrototypeV2' if args.chase else 'Phase0'
         app = ROOT / f'Builds/Mac/{app_name}.app'
         info = app / 'Contents/Info.plist'
         if not info.is_file():
-            print('BLOCKED: build the Mac sample first.', file=sys.stderr)
+            build = 'build-chase' if args.chase else 'build-mac'
+            print(f'Build missing. Run python3 tools/phase0.py {build} first.', file=sys.stderr)
             return 2
         if args.action == 'local-client':
             # A distinct bundle id lets macOS and UI tools select the client independently.
@@ -58,7 +62,7 @@ def main():
         with info.open('rb') as stream:
             executable = plistlib.load(stream)['CFBundleExecutable']
         command = [str(app / 'Contents/MacOS' / executable), '-phase0-role', args.action[6:],
-                   '-phase0-port', '7777', '-screen-fullscreen', '0',
+                   '-phase0-port', str(args.port), '-screen-fullscreen', '0',
                    '-screen-width', '960', '-screen-height', '540', '-logFile', str(log)]
         if args.scenario:
             command.extend(['-phase0-scenario', 'interaction'])

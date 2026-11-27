@@ -1,0 +1,83 @@
+{
+  "date_kst": "2026-11-27",
+  "base_commit": "3c36ba2",
+  "branch": "codex/chase-v2",
+  "build": {
+    "log": "Evidence/Raw/build-chase-20261127-172126.log",
+    "errors": 0,
+    "pickup_raycast_checks": 4
+  },
+  "chase": {
+    "host_log": "Evidence/Raw/chase-v2-chase-7794-host.log",
+    "client_log": "Evidence/Raw/chase-v2-chase-7794-client.log",
+    "passed": [
+      "NavMesh patrol moves",
+      "wall blocks discovery",
+      "discovery/chase replicated; client agent disabled",
+      "replicated warning, committed lunge, injected sidestep, miss and recovery",
+      "warning and actual successful grab replicate capture, drop and stun",
+      "stun recovery and capture cooldown",
+      "client vault via W + Space replicated to host",
+      "host vault via W + Space"
+    ],
+    "scope": "Mac loopback real host and client. Input System W/Space and Shift/D injection. Client landing checked after NetworkTransform interpolation."
+  },
+  "item_regression": {
+    "log": "Evidence/Raw/chase-v2-items-7791-host.log",
+    "passed": [
+      "out-of-range and forged sender rejected",
+      "occluded pickup rejected without optimistic cache",
+      "simultaneous pickup single winner",
+      "non-holder drop/rotation/pickup rejected",
+      "real wall auto-drop clears both caches",
+      "E input binding reacquires after automatic drop (injected keyboard)",
+      "E input binding throws (injected keyboard)",
+      "reacquire after throw",
+      "holder disconnect releases item"
+    ],
+    "scope": "Same game source. Final rebuild changed only the chase probe wait."
+  },
+  "rendered_movement": {
+    "log": "Evidence/Raw/chase-v2-render-7796-host.log",
+    "seconds": 45,
+    "focused_frames": 2682,
+    "frames": 2682,
+    "mean_fps": 59.6,
+    "p95_frame_ms": 17.4,
+    "path_metres": 410.3,
+    "resolution": [
+      960,
+      540
+    ],
+    "scope": "Single rendered v2 host, injected W/S, real NPC windups, misses and captures. Existing v1 process was left running separately."
+  },
+  "focus_limit_check": {
+    "log": "Evidence/Raw/chase-v2-render-7795-host.log",
+    "mean_fps": 38.7,
+    "focused_frames": 815,
+    "frames": 1744,
+    "observed_background_cap": 30,
+    "scope": "First sample changed focus; excluded as a foreground baseline."
+  },
+  "initial_test_fixes": [
+    {
+      "log": "Evidence/Raw/chase-v2-chase-7789-host.log",
+      "resolution": "Positioned the fixture item via Rigidbody so physics would not restore its old position."
+    },
+    {
+      "log": "Evidence/Raw/chase-v2-chase-7790-host.log",
+      "resolution": "Waited for local player creation and client warning-state replication."
+    },
+    {
+      "log": "Evidence/Raw/chase-v2-chase-7792-host.log",
+      "resolution": "Compared vault landing positions after movement and interpolation settled."
+    }
+  ],
+  "manual": [
+    "warning readability",
+    "dodge timing and miss comedy",
+    "vault feel",
+    "sound and music listening test",
+    "two rendered windows"
+  ]
+}

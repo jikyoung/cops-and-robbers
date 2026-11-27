@@ -15,12 +15,12 @@ public static class ChasePrototypeTools
 {
     public static void BuildMac()
     {
-        CreateScene();
+        if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-chase-rebuild-scene") >= 0) CreateScene();
         Phase0Tools.TestPickupRaycast();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scenes/ChasePrototype.unity" },
-            locationPathName = "Builds/Mac/ChasePrototype.app",
+            locationPathName = "Builds/Mac/ChasePrototypeV2.app",
             target = BuildTarget.StandaloneOSX,
             options = BuildOptions.Development
         });
@@ -37,6 +37,9 @@ public static class ChasePrototypeTools
         var player = Object.Instantiate(original);
         player.name = "Chase Player";
         player.AddComponent<PlayerCaptureState>();
+        var movement = new SerializedObject(player.GetComponent<PlayerMovement>());
+        movement.FindProperty("_vaultEnabled").boolValue = true;
+        movement.ApplyModifiedPropertiesWithoutUndo();
         var playerPrefab = PrefabUtility.SaveAsPrefabAsset(player, "Assets/Prefabs/Chase Player.prefab");
         Object.DestroyImmediate(player);
 
@@ -56,6 +59,20 @@ public static class ChasePrototypeTools
         visual.transform.SetParent(police.transform, false);
         visual.transform.localPosition = Vector3.up * 2.9f;
         visual.transform.localScale = new Vector3(1.8f, 2.9f, 1.8f);
+        Object.DestroyImmediate(visual.GetComponent<Collider>());
+        foreach (var side in new[] { -1, 1 })
+        {
+            var hand = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            hand.name = side < 0 ? "Left hand" : "Right hand";
+            hand.transform.SetParent(visual.transform, false);
+            hand.transform.localPosition = new Vector3(side * 0.48f, 0.2f, 0.04f);
+            hand.transform.localScale = new Vector3(0.28f, 0.23f, 0.43f);
+            Object.DestroyImmediate(hand.GetComponent<Collider>());
+        }
+        var direction = Box(police.transform, "Grab direction", new Vector3(0, 0.12f, 3.8f), new Vector3(1.25f, 0.06f, 6.2f));
+        Object.DestroyImmediate(direction.GetComponent<Collider>());
+        Tint(direction, "Warning", new Color(1f, 0.67f, 0.06f));
+        direction.SetActive(false);
         police.AddComponent<PoliceNpc>();
         var policePrefab = PrefabUtility.SaveAsPrefabAsset(police, "Assets/Prefabs/Police.prefab");
         Object.DestroyImmediate(police);
@@ -98,14 +115,19 @@ public static class ChasePrototypeTools
         game.AddComponent<GameManager>();
 
         var geometry = new GameObject("Box arena");
-        Box(geometry.transform, "Floor", new Vector3(0, -0.5f, 0), new Vector3(60, 1, 50));
+        Tint(Box(geometry.transform, "Floor", new Vector3(0, -0.5f, 0), new Vector3(60, 1, 50)), "Floor", new Color(0.64f, 0.74f, 0.78f));
         Box(geometry.transform, "West wall", new Vector3(-30, 4, 0), new Vector3(1, 8, 50));
         Box(geometry.transform, "East wall", new Vector3(30, 4, 0), new Vector3(1, 8, 50));
         Box(geometry.transform, "North wall", new Vector3(0, 4, 25), new Vector3(60, 8, 1));
         Box(geometry.transform, "South wall", new Vector3(0, 4, -25), new Vector3(60, 8, 1));
-        Box(geometry.transform, "Sight-blocking wall", new Vector3(0, 3.5f, 0), new Vector3(2, 7, 16));
-        Box(geometry.transform, "Low jump box", new Vector3(-12, 1.2f, -8), new Vector3(5, 2.4f, 5));
-        Box(geometry.transform, "Cover box", new Vector3(15, 3.5f, 8), new Vector3(5, 7, 5));
+        Tint(Box(geometry.transform, "Sight-blocking wall", new Vector3(0, 3.5f, 0), new Vector3(2, 7, 16)), "Cover", new Color(0.27f, 0.47f, 0.61f));
+        var vault = Box(geometry.transform, "Orange vault wall", new Vector3(-12, 1.1f, -8), new Vector3(7, 2.2f, 1.05f));
+        vault.AddComponent<VaultObstacle>();
+        Tint(vault, "Vault", new Color(0.95f, 0.44f, 0.12f));
+        var secondVault = Box(geometry.transform, "Orange vault wall east", new Vector3(18, 1.1f, -15), new Vector3(1.05f, 2.2f, 7));
+        secondVault.AddComponent<VaultObstacle>();
+        Tint(secondVault, "Vault", new Color(0.95f, 0.44f, 0.12f));
+        Tint(Box(geometry.transform, "Cover box", new Vector3(15, 3.5f, 8), new Vector3(5, 7, 5)), "Cover", new Color(0.27f, 0.47f, 0.61f));
         var surface = geometry.AddComponent<NavMeshSurface>();
         surface.collectObjects = CollectObjects.Children;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
@@ -128,12 +150,26 @@ public static class ChasePrototypeTools
         Debug.Log("CHASE_SETUP box scene and isolated prefabs saved");
     }
 
-    private static void Box(Transform parent, string name, Vector3 position, Vector3 scale)
+    private static GameObject Box(Transform parent, string name, Vector3 position, Vector3 scale)
     {
         var box = GameObject.CreatePrimitive(PrimitiveType.Cube);
         box.name = name;
         box.transform.SetParent(parent);
         box.transform.position = position;
         box.transform.localScale = scale;
+        return box;
+    }
+
+    private static void Tint(GameObject mesh, string name, Color color)
+    {
+        string path = $"Assets/Settings/Chase{name}.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            material.color = color;
+            AssetDatabase.CreateAsset(material, path);
+        }
+        mesh.GetComponent<Renderer>().sharedMaterial = material;
     }
 }

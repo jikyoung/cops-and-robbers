@@ -5,6 +5,8 @@ using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.AI;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace CopsAndRobbers.Phase0
 {
@@ -16,6 +18,7 @@ namespace CopsAndRobbers.Phase0
             public string action;
             public Vector3 position;
             public Vector3 look;
+            public Vector3 playerPosition;
             public int captures;
             public bool blocked;
             public bool held;
@@ -80,6 +83,12 @@ namespace CopsAndRobbers.Phase0
 
         private IEnumerator Execute(Message message)
         {
+            float deadline = Time.realtimeSinceStartup + 4;
+            while (_network.LocalClient?.PlayerObject == null)
+            {
+                Require(Time.realtimeSinceStartup < deadline, "local player ready before test command");
+                yield return null;
+            }
             var player = _network.LocalClient.PlayerObject;
             var interaction = player.GetComponent<PlayerInteraction>();
             switch (message.action)
@@ -93,13 +102,34 @@ namespace CopsAndRobbers.Phase0
                     player.GetComponent<PlayerMovement>().LookAtPointForProbe(message.look);
                     break;
                 case "pickup": interaction.Interact(); break;
+                case "dodge":
+                    yield return HoldKeys(0.55f, Key.D, Key.LeftShift);
+                    break;
+                case "vault":
+                    yield return HoldKeys(0.50f, Key.W, Key.Space);
+                    break;
                 case "report":
                     var capture = player.GetComponent<PlayerCaptureState>();
                     Send(new Message { action = "result", captures = capture.CaptureCount.Value, blocked = player.GetComponent<PlayerMovement>().InputBlocked && interaction.InputBlocked,
                         held = interaction.HeldItem != null, holder = _item.HeldBy.Value, state = _police.State.Value, position = _police.transform.position,
-                        agentEnabled = _police.GetComponent<NavMeshAgent>().enabled });
+                        playerPosition = player.transform.position, agentEnabled = _police.GetComponent<NavMeshAgent>().enabled });
                     break;
             }
+        }
+
+        private static IEnumerator HoldKeys(float duration, params Key[] keys)
+        {
+            var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+            yield return new WaitForSeconds(duration);
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+        }
+
+        private IEnumerator WaitForState(PoliceState state, float timeout = 8)
+        {
+            float deadline = Time.realtimeSinceStartup + timeout;
+            while (_police.State.Value != state && Time.realtimeSinceStartup < deadline) yield return null;
+            Require(_police.State.Value == state, $"expected {state}, got {_police.State.Value}");
         }
 
         private IEnumerator Report()
@@ -138,9 +168,12 @@ namespace CopsAndRobbers.Phase0
             Require(agent.isStopped && Vector3.Distance(_police.transform.position, new Vector3(6, 0, 0)) < 0.5f, "fixture police remains stopped after warp");
             Debug.Log("CHASE_CASE PASS wall blocks discovery");
 
-            _item.transform.position = new Vector3(6, 0.6f, -9);
-            _item.GetComponent<Rigidbody>().linearVelocity = Vector3.zero;
-            Send(new Message { action = "place", position = new Vector3(6, 3.4f, -12), look = _item.transform.position });
+            var itemBody = _item.GetComponent<Rigidbody>();
+            var itemPosition = new Vector3(6, 0.6f, -8.5f);
+            itemBody.position = itemPosition;
+            itemBody.linearVelocity = Vector3.zero;
+            itemBody.angularVelocity = Vector3.zero;
+            Send(new Message { action = "place", position = new Vector3(6, 3.4f, -12), look = itemPosition });
             _police.transform.forward = Vector3.back;
             yield return new WaitForSeconds(1);
             Require(_police.State.Value == PoliceState.Chase && _police.TargetClientId.Value == _peer, "visible client discovered");
@@ -151,21 +184,73 @@ namespace CopsAndRobbers.Phase0
             Require(_report.state == PoliceState.Chase && _report.held && !_report.agentEnabled && Vector3.Distance(_report.position, _police.transform.position) < 0.5f, "client chase replication and server-only agent");
             Debug.Log("CHASE_CASE PASS discovery/chase replicated; client agent disabled");
 
-            before = _police.transform.position;
-            agent.isStopped = false;
             var capture = _network.ConnectedClients[_peer].PlayerObject.GetComponent<PlayerCaptureState>();
-            float deadline = Time.realtimeSinceStartup + 15;
-            while (capture.CaptureCount.Value == 0 && Time.realtimeSinceStartup < deadline) yield return null;
-            Require(capture.CaptureCount.Value == 1 && Vector3.Distance(before, _police.transform.position) > 5 && _item.HeldBy.Value == ulong.MaxValue, "real pursuit contact captures and drops");
-            yield return new WaitForSeconds(0.35f);
+            Require(agent.Warp(new Vector3(6, 0, -8.1f)), "windup fixture starts close");
+            agent.isStopped = false;
+            yield return WaitForState(PoliceState.Windup);
+            Vector3 windupPosition = _police.transform.position;
+            yield return new WaitForSeconds(0.12f);
             yield return Report();
-            Require(_report.captures == 1 && _report.blocked && !_report.held && _report.holder == ulong.MaxValue, "client capture/drop/input block replication");
-            Debug.Log("CHASE_CASE PASS real pursuit/contact capture/drop/stun on both processes");
+            Require(_report.state == PoliceState.Windup && _report.captures == 0 && _report.held, "client sees warning before capture");
+            Send(new Message { action = "dodge" });
+            yield return WaitForState(PoliceState.Grab);
+            yield return WaitForState(PoliceState.Miss);
+            yield return new WaitForSeconds(0.12f);
+            yield return Report();
+            Require(_report.state == PoliceState.Miss && capture.CaptureCount.Value == 0 && _report.held
+                && _report.playerPosition.x > 9 && Vector3.Distance(windupPosition, _police.transform.position) > 2,
+                "real sidestep makes lunge miss while keeping item");
+            Vector3 recovery = _police.transform.position;
+            yield return new WaitForSeconds(0.32f);
+            Require(_police.State.Value == PoliceState.Miss && Vector3.Distance(recovery, _police.transform.position) < 0.15f,
+                "police stays down during recovery");
+            Debug.Log("CHASE_CASE PASS replicated warning, committed lunge, injected sidestep, miss and recovery");
+
+            Send(new Message { action = "place", position = new Vector3(6, 3.4f, -17), look = new Vector3(6, 4, -9) });
+            yield return new WaitForSeconds(0.55f);
+            yield return WaitForState(PoliceState.Windup);
+            windupPosition = _police.transform.position;
+            yield return new WaitForSeconds(0.18f);
+            Require(_police.State.Value == PoliceState.Windup && capture.CaptureCount.Value == 0 && _item.HeldBy.Value == _peer,
+                "approach alone does not capture during warning");
+            yield return WaitForState(PoliceState.Grab);
+            yield return WaitForState(PoliceState.Caught);
+            Require(capture.CaptureCount.Value == 1 && Vector3.Distance(windupPosition, _police.transform.position) > 0.5f
+                && _item.HeldBy.Value == ulong.MaxValue, "lunge catches and drops");
+            yield return new WaitForSeconds(0.2f);
+            yield return Report();
+            Require(_report.captures == 1 && _report.blocked && !_report.held && _report.holder == ulong.MaxValue,
+                "client capture/drop/input block replication");
+            Debug.Log("CHASE_CASE PASS warning and actual successful grab replicate capture, drop and stun");
             yield return new WaitForSeconds(2.2f);
             yield return Report();
             Require(_report.captures == 1 && !_report.blocked, "stun ends without duplicate capture");
             Debug.Log("CHASE_CASE PASS stun recovery and capture cooldown");
-            Debug.Log("CHASE_SUITE PASS scripted real two-process police prototype; manual chase feel unverified");
+
+            agent.isStopped = true;
+            Require(agent.Warp(new Vector3(20, 0, 14)), "park police for vault check");
+            agent.isStopped = true;
+            var vault = new Message { action = "place", position = new Vector3(-12, 3.4f, -11.4f), look = new Vector3(-12, 5.8f, -5) };
+            Send(vault);
+            yield return new WaitForSeconds(0.8f);
+            Send(new Message { action = "vault" });
+            // Compare owner/server positions after landing and NetworkTransform interpolation.
+            yield return new WaitForSeconds(1.1f);
+            yield return Report();
+            var peerPosition = _network.ConnectedClients[_peer].PlayerObject.transform.position;
+            Require(_report.playerPosition.z > -5.75f && Vector3.Distance(peerPosition, _report.playerPosition) < 0.45f,
+                $"client vault and host replication: client={_report.playerPosition} server={peerPosition}");
+            Debug.Log("CHASE_CASE PASS client vault via W + Space replicated to host");
+
+            Send(new Message { action = "place", position = new Vector3(-18, 3.4f, -16), look = Vector3.left });
+            yield return new WaitForSeconds(0.35f);
+            yield return Execute(vault);
+            yield return HoldKeys(0.50f, Key.W, Key.Space);
+            yield return new WaitForSeconds(0.18f);
+            var hostPosition = _network.LocalClient.PlayerObject.transform.position;
+            Require(hostPosition.z > -5.75f, $"host vault position {hostPosition}");
+            Debug.Log("CHASE_CASE PASS host vault via W + Space");
+            Debug.Log("CHASE_SUITE PASS scripted real two-process chase v2; manual play pending");
         }
 
         private static void Require(bool condition, string name)

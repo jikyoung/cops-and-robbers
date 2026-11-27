@@ -14,6 +14,7 @@ public class PlayerMovement : MonoBehaviour
     [SerializeField] private Camera _playerCamera;
     [SerializeField] private CinemachineCamera _playerVCam;
     [SerializeField] private PlayerMovementSettings _settings;
+    [SerializeField] private bool _vaultEnabled;
 
     private CharacterController _cc;
     private PlayerInteraction _interaction;
@@ -32,6 +33,9 @@ public class PlayerMovement : MonoBehaviour
     private float _coyoteTimer;
     private float _jumpBufferTimer;
     private bool _slamming;
+    private const float VaultDuration = 0.49f;
+    private float _vaultTime;
+    private Vector3 _vaultOrigin, _vaultRise, _vaultCross, _vaultLand;
 
     public Ray InteractRay { get; private set; }
     public bool InputBlocked { get; set; }
@@ -133,6 +137,7 @@ public class PlayerMovement : MonoBehaviour
         InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
         if (InputBlocked)
         {
+            _vaultTime = 0;
             _horizontalVelocity = Vector3.zero;
             _verticalVelocity = 0;
             _jumpBufferTimer = 0;
@@ -161,10 +166,28 @@ public class PlayerMovement : MonoBehaviour
         float speed = (_sprintAction != null && _sprintAction.IsPressed()) ? _settings.sprintSpeed : _settings.walkSpeed;
         Vector3 inputDir = ReadMoveInput();
 
+        if (_vaultTime > 0)
+        {
+            MoveThroughVault();
+            return;
+        }
+
         UpdateJumpTimers(grounded);
 
         bool canJump = _coyoteTimer > 0f;
         bool wantsJump = _jumpBufferTimer > 0f;
+
+        if (_vaultEnabled && grounded && wantsJump && inputDir != Vector3.zero &&
+            VaultObstacle.TryFindPath(_cc, inputDir, out _vaultRise, out _vaultCross, out _vaultLand))
+        {
+            _vaultOrigin = transform.position;
+            _vaultTime = VaultDuration;
+            _jumpBufferTimer = _coyoteTimer = _verticalVelocity = 0f;
+            _horizontalVelocity = inputDir * _settings.walkSpeed * 0.65f;
+            if (Debug.isDebugBuild) Debug.Log("CHASE_VAULT start");
+            MoveThroughVault();
+            return;
+        }
 
         HandleJump(canJump, wantsJump);
         HandleSlam(grounded);
@@ -172,6 +195,33 @@ public class PlayerMovement : MonoBehaviour
         HandleGravity(grounded);
 
         _cc.Move((_horizontalVelocity + Vector3.up * _verticalVelocity) * Time.deltaTime);
+    }
+
+    private void MoveThroughVault()
+    {
+        _vaultTime = Mathf.Max(0, _vaultTime - Time.deltaTime);
+        float progress = 1 - _vaultTime / VaultDuration;
+        Vector3 offset;
+        if (progress < 0.28f)
+        {
+            offset = Vector3.Lerp(Vector3.zero, _vaultRise, Mathf.SmoothStep(0, 1, progress / 0.28f));
+        }
+        else if (progress < 0.79f)
+        {
+            offset = Vector3.Lerp(_vaultRise, _vaultCross, Mathf.SmoothStep(0, 1, (progress - 0.28f) / 0.51f));
+        }
+        else
+        {
+            offset = Vector3.Lerp(_vaultCross, _vaultLand, Mathf.SmoothStep(0, 1, (progress - 0.79f) / 0.21f));
+        }
+        // Use the regular controller so a moving obstruction can still stop the vault.
+        Vector3 next = _vaultOrigin + offset;
+        _cc.Move(next - transform.position);
+        if ((next - transform.position).sqrMagnitude > 0.2f)
+        {
+            _vaultTime = 0;
+            _horizontalVelocity = Vector3.zero;
+        }
     }
 
     private Vector3 ReadMoveInput()

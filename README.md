@@ -1,6 +1,6 @@
 # 3D 경찰과 도둑
 
-1~4명이 NPC 경찰을 피해 물건을 가져와 탈출하는 협동 게임을 1~2주 안에 플레이 가능한 프로토타입으로 만든다. 이동/물건은 사용자 수동 확인을 받았고, 별도 박스 맵에서 경찰 순찰/발견/추격/접촉 검거를 구현해 로컬 두 프로세스로 자동 검증했다. 경찰 체감은 수동 확인 대기이며 탈출 승리 라운드는 아직 없다.
+NPC 경찰을 피해 물건을 가져와 탈출하는 협동 게임을 만든다. 현재 Chase Prototype v2는 작은 박스 맵에서 수십 초간 추격, 잡기 회피와 낮은 벽 넘기의 재미를 검증하는 단계다.
 
 - [확정 기획](GAME_DESIGN.md): 게임 규칙과 방향
 - [개발 범위](MVP_SCOPE.md): 이번 작업과 제외 범위
@@ -26,13 +26,13 @@ python3 tools/phase0.py build-mac
 
 WASD 이동, 마우스 시점, Shift 달리기, Space 점프, E 집기/던지기, 우클릭 물건 회전. 원본의 내려놓기와 던지기는 아직 분리하지 않았다. 로컬 시험은 Cloud 없이 시작하며 PauseUI가 꺼져 있으므로 Cmd+Tab으로 창 전환하고 창 닫기로 종료한다.
 
-## 작은 경찰 추격 맵 실행
+## Chase Prototype v2 실행
 
-기존 검증 앱을 닫고 `python3 tools/phase0.py local-host --chase`를 실행한다. 별도 `Builds/Mac/ChasePrototype.app`을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 같은 맵에 두 번째 로컬 창을 붙일 때는 `local-client --chase`를 사용한다.
+프로젝트 루트에서 `python3 tools/phase0.py local-host --chase --port 7789`를 실행한다. `Builds/Mac/ChasePrototypeV2.app`을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 두 번째 로컬 창은 `local-client --chase --port 7789`로 같은 포트에 접속한다.
 
-파란 경찰은 순찰, 빨간 경찰은 추격이다. 벽과 상자로 시야를 가리고 Shift로 도망가거나 점프 박스를 사용한다. 접촉 검거 시 물건을 떨어뜨리고 2초 이동/상호작용 정지 후 회복한다. 이후 3초는 재검거되지 않는다. 이 효과는 추격 시험용이며 감옥/잡기 애니메이션/탈출 승패는 아직 없다.
+빨간 경찰이 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 보라색으로 기울어진 채 회복한다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 주황색 낮은 벽 정면 가까이에서 벽 쪽으로 이동하면서 Space를 누르면 넘는다. 파란 벽과 높은 상자로 시야를 가릴 수 있다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
 
-경찰 자동 검사는 `local-host --chase --headless --chase-test`, 이어서 `local-client --chase --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 자동 검사와 수동 추격 체감은 구분한다.
+경찰 자동 검사는 `local-host --chase --port 7789 --headless --chase-test`, 이어서 `local-client --chase --port 7789 --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
 
 ## 필요한 검사만 실행
 
@@ -58,7 +58,7 @@ Codex에서 **“$game-daily Daily Start 실행”**, **“$game-daily Daily Clo
 
 ## Git과 GitHub
 
-- 현재 개발 브랜치: `codex/police-chase`, 게임 코드 `d8c37ba`. 기존 안정화 `834da84`, P0/Phase0 브랜치와 운영 파일을 보존했다.
+- Chase Prototype v2는 로컬 `codex/chase-v2`에서 개발한다. 원격 공유 기준 `main`과 v1 브랜치 `codex/police-chase`는 `3c36ba2`다.
 - 사용자 승인으로 `main`을 최신 공유 스냅샷으로 fast-forward하고 main/개발 브랜치를 최초 push했다. 기본 브랜치는 main이다. 이후 main 반영도 기존 승인 규칙을 유지한다.
 - 개인 `origin`: `https://github.com/jikyoung/cops-and-robbers.git`, 공개 범위 **비공개**. `upstream`은 Unity 공식 원격이며 push URL은 `DISABLED`다.
 - 다음 게임 작업은 공유된 최신 main 또는 검증된 개발 기준점에서 `codex/<기능>` 브랜치를 만든다. 커밋은 `feat: 경찰 추격 기능 구현`처럼 Conventional Commits + 한글 설명을 사용한다. 기존 영어 커밋은 재작성하지 않는다.

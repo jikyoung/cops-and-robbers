@@ -20,7 +20,18 @@ namespace CopsAndRobbers.Phase0
         private IEnumerator Start()
         {
             while (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsListening) yield return null;
-            if (!NetworkManager.Singleton.IsServer) yield break;
+            if (NetworkManager.Singleton.IsServer) SpawnActors();
+            if (Application.isBatchMode) yield break;
+            while (_police == null || !_police.IsSpawned)
+            {
+                _police = FindFirstObjectByType<PoliceNpc>();
+                yield return null;
+            }
+            gameObject.AddComponent<ChaseAudio>().Follow(_police);
+        }
+
+        private void SpawnActors()
+        {
             var item = Instantiate(_itemPrefab, new Vector3(-17, 0.6f, -15), Quaternion.identity);
             item.GetComponent<NetworkObject>().Spawn();
             var police = Instantiate(_policePrefab, new Vector3(10, 0, 8), Quaternion.identity);
@@ -38,9 +49,17 @@ namespace CopsAndRobbers.Phase0
             var player = network.LocalClient?.PlayerObject;
             if (player == null || _police == null) return;
             var capture = player.GetComponent<PlayerCaptureState>();
-            string status = capture.IsStunned ? "CAUGHT! Dropped item. 2-second prototype stun." :
-                _police.TargetClientId.Value == network.LocalClientId ? "POLICE CHASING YOU - Shift to sprint, use cover!" : "Police patrolling / searching";
-            GUI.Box(new Rect(15, 65, 650, 75), status + $"\nCaught: {capture.CaptureCount.Value} | Blue: patrol, Red: chase\nWASD / Shift / Space / E | No jail or victory rules yet");
+            bool targeted = _police.TargetClientId.Value == network.LocalClientId;
+            string status = capture.IsStunned ? "Caught! Item dropped" : _police.State.Value switch
+            {
+                PoliceState.Windup when targeted => "Grab incoming! Dodge sideways",
+                PoliceState.Grab when targeted => "Dodge!",
+                PoliceState.Miss => "Missed! Run past while police recovers",
+                PoliceState.Chase when targeted => "Police is chasing you",
+                PoliceState.Patrol => "Police is patrolling",
+                _ => "Stay out of sight"
+            };
+            GUI.Box(new Rect(15, 65, 470, 58), status + "\nShift: sprint  |  Toward orange wall + Space: vault");
         }
 
         private void OnDestroy() => GetComponent<NavMeshSurface>()?.RemoveData();

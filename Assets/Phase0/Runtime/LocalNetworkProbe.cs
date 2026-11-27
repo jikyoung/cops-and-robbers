@@ -120,7 +120,8 @@ namespace CopsAndRobbers.Phase0
             int focusedFrames = 0;
             float start = Time.realtimeSinceStartup;
             int previousPhase = -1;
-            while (Time.realtimeSinceStartup - start < 20)
+            int seconds = SceneManager.GetActiveScene().name == "ChasePrototype" ? 45 : 20;
+            while (Time.realtimeSinceStartup - start < seconds)
             {
                 int phase = (int)(Time.realtimeSinceStartup - start) % 2;
                 if (phase != previousPhase)

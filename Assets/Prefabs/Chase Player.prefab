@@ -968,6 +968,7 @@ MonoBehaviour:
   _playerCamera: {fileID: 2383853613000241735}
   _playerVCam: {fileID: 917518982760521341}
   _settings: {fileID: 11400000, guid: 4911b0824aafa4a4281a95aad41f8a2b, type: 2}
+  _vaultEnabled: 1
 --- !u!114 &7155736717020391001
 MonoBehaviour:
   m_ObjectHideFlags: 0
