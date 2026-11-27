@@ -1,0 +1,21 @@
+{
+  "date_kst": "2026-11-27",
+  "scope": "Single rendered local host, 20 seconds injected W/S through Input System and PlayerMovement after 5 second warmup. Not manual feel or two rendered clients.",
+  "frames": 1190,
+  "mean_fps": 59.5,
+  "frame_time_p95_ms": 17.5,
+  "path_length_metres": 183.2,
+  "focused_frames": 1190,
+  "resolution": [
+    960,
+    540
+  ],
+  "frame_cap": 60,
+  "log": "Evidence/Raw/local-host-20261127-130802.log",
+  "settings": {
+    "render_scale": 0.75,
+    "ssao": false,
+    "postprocessing": false,
+    "shadow_distance": 20
+  }
+}

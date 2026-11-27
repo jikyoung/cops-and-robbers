@@ -1,0 +1,94 @@
+{
+  "date_kst": "2026-11-27",
+  "base_commit": "f0a1f07",
+  "branch": "codex/interaction-stability",
+  "scope": "Actual Mac two-process loopback NGO/Physics and injected Input System E. Not physical keyboard/manual feel, Relay, latency or four-player verification.",
+  "source_sha256": {
+    "Assets/Scripts/PickupItem.cs": "24ff8796bd96afbb350688c36b478935c4cff4445d215dae89bbca51deb22445",
+    "Assets/Scripts/PlayerInteraction.cs": "d23be6cb55bbf22fdbb2c4cf28230cf46679a1cd6a9f6f73a360cecf7676ccca",
+    "Assets/Scripts/PlayerSpawnManager.cs": "fb320fbf4e35769c9034c01b24c396ca84130c22bf512c4e779191fab1c6f146",
+    "Assets/Phase0/Runtime/InteractionStabilityProbe.cs": "681f80f28fc7292cdfe43942e50f183f19d816f708b6be1693373bf221e56c2b",
+    "Assets/Phase0/Runtime/LocalNetworkProbe.cs": "86f6b2e56fd98bd8a4c2688a56979975919f7b3942b2b2637f264e2ade4aff62"
+  },
+  "mac_build": {
+    "result": "PASS",
+    "errors": 0,
+    "raycast_regressions": 4,
+    "log": "Evidence/Raw/build-mac-20261127-130449.log"
+  },
+  "stability": {
+    "result": "PASS",
+    "cases": [
+      "out-of-range and forged sender rejected",
+      "occluded pickup rejected without optimistic cache",
+      "simultaneous pickup single winner",
+      "non-holder drop/rotation/pickup rejected",
+      "real wall auto-drop clears both caches",
+      "E input binding reacquires after automatic drop (injected keyboard)",
+      "E input binding throws (injected keyboard)",
+      "reacquire after throw",
+      "holder disconnect releases item"
+    ],
+    "host_log": "Evidence/Raw/local-host-20261127-130558.log",
+    "client_log": "Evidence/Raw/local-client-20261127-130558.log"
+  },
+  "reconnect": {
+    "result": "PASS",
+    "cycles": 6,
+    "slot": 1,
+    "each_cycle": [
+      {
+        "cycle": 1,
+        "exit_code": 0,
+        "pass": true,
+        "log": "Evidence/Raw/reconnect-20261127-1.log"
+      },
+      {
+        "cycle": 2,
+        "exit_code": 0,
+        "pass": true,
+        "log": "Evidence/Raw/reconnect-20261127-2.log"
+      },
+      {
+        "cycle": 3,
+        "exit_code": 0,
+        "pass": true,
+        "log": "Evidence/Raw/reconnect-20261127-3.log"
+      },
+      {
+        "cycle": 4,
+        "exit_code": 0,
+        "pass": true,
+        "log": "Evidence/Raw/reconnect-20261127-4.log"
+      },
+      {
+        "cycle": 5,
+        "exit_code": 0,
+        "pass": true,
+        "log": "Evidence/Raw/reconnect-20261127-5.log"
+      },
+      {
+        "cycle": 6,
+        "exit_code": 0,
+        "pass": true,
+        "log": "Evidence/Raw/reconnect-20261127-6.log"
+      }
+    ]
+  },
+  "original_regression": {
+    "result": "PASS",
+    "movement_metres": 6.03,
+    "client_log": "Evidence/Raw/local-client-20261127-130723.log",
+    "host_log": "Evidence/Raw/local-host-20261127-130723.log"
+  },
+  "failed_attempt": {
+    "log": "Evidence/Raw/local-host-20261127-130347.log",
+    "failure": "Race had no winner because aim was set before the scaled capsule settled on the test floor. Fixed the fixture to settle, then aim and assert a visible target before positive/negative requests. Subsequent complete suite passed."
+  },
+  "manual_validation": {
+    "physical_E": "UNVERIFIED",
+    "rotation_with_mouse": "UNVERIFIED",
+    "movement_feel": "UNVERIFIED",
+    "two_rendered_windows": "UNVERIFIED"
+  }
+}

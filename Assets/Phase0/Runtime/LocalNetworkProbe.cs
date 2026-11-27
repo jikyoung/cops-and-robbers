@@ -1,9 +1,12 @@
 using System;
 using System.Collections;
+using System.Collections.Generic;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
 
 namespace CopsAndRobbers.Phase0
 {
@@ -39,6 +42,7 @@ namespace CopsAndRobbers.Phase0
         private IEnumerator Start()
         {
             Application.SetStackTraceLogType(LogType.Log, StackTraceLogType.None);
+            if (Application.isBatchMode) Application.targetFrameRate = 60;
             // Let upstream PlayerSpawnManager.Start register its approval callbacks first.
             yield return null;
             _network = NetworkManager.Singleton;
@@ -73,6 +77,8 @@ namespace CopsAndRobbers.Phase0
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!_network.IsServer && Argument("-phase0-scenario") == "interaction")
                 StartCoroutine(RunInteractionScenario());
+            if (Argument("-phase0-scenario") == "movement")
+                StartCoroutine(RunMovementSample());
 #endif
             int lastFrame = Time.frameCount;
             float lastTime = Time.realtimeSinceStartup;
@@ -101,6 +107,39 @@ namespace CopsAndRobbers.Phase0
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        private IEnumerator RunMovementSample()
+        {
+            if (Application.isBatchMode) { Debug.LogError("MOVEMENT_SAMPLE FAIL rendering required"); yield break; }
+            yield return new WaitForSeconds(5);
+            var player = _network.LocalClient.PlayerObject;
+            var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            var samples = new List<float>();
+            var before = player.transform.position;
+            float travelled = 0;
+            int focusedFrames = 0;
+            float start = Time.realtimeSinceStartup;
+            int previousPhase = -1;
+            while (Time.realtimeSinceStartup - start < 20)
+            {
+                int phase = (int)(Time.realtimeSinceStartup - start) % 2;
+                if (phase != previousPhase)
+                {
+                    InputSystem.QueueStateEvent(keyboard, new KeyboardState(phase == 0 ? Key.W : Key.S));
+                    previousPhase = phase;
+                }
+                yield return null;
+                samples.Add(Time.unscaledDeltaTime * 1000);
+                if (Application.isFocused) focusedFrames++;
+                travelled += Vector3.ProjectOnPlane(player.transform.position - before, Vector3.up).magnitude;
+                before = player.transform.position;
+            }
+            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            float total = 0;
+            foreach (float ms in samples) total += ms;
+            samples.Sort();
+            Debug.Log($"MOVEMENT_SAMPLE frames={samples.Count} meanFps={1000 * samples.Count / total:F1} p95ms={samples[(int)(samples.Count * 0.95f)]:F1} travelled={travelled:F1}m focusedFrames={focusedFrames} size={Screen.width}x{Screen.height} (injected W/S, rendered, not manual feel)");
+        }
+
         private IEnumerator RunInteractionScenario()
         {
             yield return new WaitForSeconds(2);
@@ -130,6 +169,8 @@ namespace CopsAndRobbers.Phase0
                 {
                     movement.LookAtPointForProbe(item.transform.position);
                     Physics.SyncTransforms();
+                    // Let owner-authoritative CameraPoint reach the server before validation.
+                    yield return new WaitForSeconds(0.3f);
                     if (PlayerInteraction.FindPickupTarget(movement.InteractRay, movement.InteractRange, player.transform) != item)
                     {
                         Debug.LogError("PHASE0_SCENARIO FAIL item occluded or out of range");
@@ -158,6 +199,7 @@ namespace CopsAndRobbers.Phase0
         private void OnGUI()
         {
             GUI.Label(new Rect(15, 15, 800, 40), $"Phase 0 loopback: {_role} | WASD / Shift / Space / E | Cmd+Tab to switch client");
+            GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 10, 20, 20), "+");
         }
 
         private void OnDestroy()

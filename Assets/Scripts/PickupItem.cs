@@ -58,14 +58,15 @@ public class PickupItem : NetworkBehaviour
 
         _col.enabled = !held;
 
-        if (held)
+        if (held && !_rb.isKinematic)
         {
             // Clear velocities before making kinematic — Unity 6 blocks writes on kinematic bodies.
             _rb.linearVelocity = Vector3.zero;
             _rb.angularVelocity = Vector3.zero;
         }
 
-        _rb.isKinematic = held;
+        // NetworkTransform replicates server physics; clients must not simulate a second body.
+        _rb.isKinematic = held || !IsServer;
         _rb.interpolation = held ? RigidbodyInterpolation.None
                                  : RigidbodyInterpolation.Interpolate;
     }
@@ -77,7 +78,7 @@ public class PickupItem : NetworkBehaviour
         if (!NetworkManager.Singleton.ConnectedClients.TryGetValue(HeldBy.Value, out var client)
             || client.PlayerObject == null)
         {
-            HeldBy.Value = ulong.MaxValue;
+            Release(false);
             return;
         }
 
@@ -105,11 +106,7 @@ public class PickupItem : NetworkBehaviour
             _stuckTimer += Time.deltaTime;
             if (_stuckTimer >= _stuckDropTime)
             {
-                _holderCamPoint = null;
-                _holderRoot = null;
-                _heldRotation = Quaternion.identity;
-                _stuckTimer = 0f;
-                HeldBy.Value = ulong.MaxValue;
+                Release(false);
                 return;
             }
         }
@@ -126,18 +123,34 @@ public class PickupItem : NetworkBehaviour
         transform.rotation = client.PlayerObject.transform.rotation * _heldRotation;
     }
 
-    [Rpc(SendTo.Server)]
-    public void SetHeldRotationRpc(Quaternion rotation) => _heldRotation = rotation;
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void SetHeldRotationRpc(Quaternion rotation, RpcParams rpcParams = default)
+    {
+        if (HeldBy.Value == ulong.MaxValue || HeldBy.Value != rpcParams.Receive.SenderClientId) return;
+        float magnitude = Quaternion.Dot(rotation, rotation);
+        if (float.IsNaN(magnitude) || float.IsInfinity(magnitude) || magnitude < 0.0001f) return;
+        _heldRotation = rotation.normalized;
+    }
 
-    [Rpc(SendTo.Server)]
-    public void PickUpRpc(ulong clientId)
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void PickUpRpc(RpcParams rpcParams = default)
     {
         if (HeldBy.Value != ulong.MaxValue) return;
-
+        ulong clientId = rpcParams.Receive.SenderClientId;
         if (!NetworkManager.Singleton.ConnectedClients.TryGetValue(clientId, out var client)
             || client.PlayerObject == null) return;
 
-        _holderCamPoint = client.PlayerObject.transform.Find("CameraPoint");
+        // A player may hold one item. Validate range and occlusion against the server's view.
+        foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
+            if (spawned.TryGetComponent<PickupItem>(out var other) && other.HeldBy.Value == clientId) return;
+        var player = client.PlayerObject;
+        var cameraPoint = player.transform.Find("CameraPoint");
+        var movement = player.GetComponent<PlayerMovement>();
+        if (cameraPoint == null || movement == null) return;
+        var ray = new Ray(cameraPoint.position, cameraPoint.forward);
+        if (PlayerInteraction.FindPickupTarget(ray, movement.InteractRange + 0.25f, player.transform) != this) return;
+
+        _holderCamPoint = cameraPoint;
         _holderRoot = client.PlayerObject.gameObject;
         _currentDist = _holdDistance;
         _distVelocity = 0f;
@@ -145,11 +158,15 @@ public class PickupItem : NetworkBehaviour
         HeldBy.Value = clientId;
     }
 
-    [Rpc(SendTo.Server)]
-    public void DropRpc()
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
+    public void DropRpc(RpcParams rpcParams = default)
     {
-        if (HeldBy.Value == ulong.MaxValue) return;
+        if (HeldBy.Value == ulong.MaxValue || HeldBy.Value != rpcParams.Receive.SenderClientId) return;
+        Release(true);
+    }
 
+    private void Release(bool throwItem)
+    {
         Vector3 throwDir = _holderCamPoint != null ? _holderCamPoint.forward : Vector3.forward;
 
         _holderCamPoint = null;
@@ -157,6 +174,6 @@ public class PickupItem : NetworkBehaviour
         _heldRotation = Quaternion.identity;
         _stuckTimer = 0f;
         HeldBy.Value = ulong.MaxValue;
-        _rb.AddForce(throwDir * 4f, ForceMode.Impulse);
+        if (throwItem) _rb.AddForce(throwDir * 4f, ForceMode.Impulse);
     }
 }

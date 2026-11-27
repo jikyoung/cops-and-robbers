@@ -18,6 +18,8 @@ def main():
     parser.add_argument('--editor', type=pathlib.Path, default=EDITOR)
     parser.add_argument('--scenario', action='store_true', help='Opt-in scripted client interaction integration scenario')
     parser.add_argument('--headless', action='store_true', help='Run a network test process without rendering')
+    parser.add_argument('--stability', choices=['host', 'client', 'reconnect'], help='Opt-in real-process item and reusable-slot checks')
+    parser.add_argument('--movement-sample', action='store_true', help='Rendered injected-W/S performance sample, not manual feel')
     args = parser.parse_args()
     if args.action == 'check':
         print(f'Editor installed: {args.editor.is_file()}')
@@ -57,6 +59,10 @@ def main():
                    '-screen-width', '960', '-screen-height', '540', '-logFile', str(log)]
         if args.scenario:
             command.extend(['-phase0-scenario', 'interaction'])
+        if args.stability:
+            command.extend(['-phase0-stability', args.stability])
+        if args.movement_sample:
+            command.extend(['-phase0-scenario', 'movement'])
         if args.headless:
             command.extend(['-batchmode', '-nographics'])
         process = subprocess.Popen(command, cwd=ROOT, start_new_session=True,

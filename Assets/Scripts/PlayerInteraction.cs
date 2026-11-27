@@ -19,6 +19,7 @@ public class PlayerInteraction : NetworkBehaviour
     private InputAction _rotateAction;
 
     public bool IsRotatingItem { get; private set; }
+    public PickupItem HeldItem => _heldItem;
 
     private void Awake()
     {
@@ -39,6 +40,7 @@ public class PlayerInteraction : NetworkBehaviour
 
         var playerInput = GetComponent<PlayerInput>();
         _interactAction = playerInput.actions["Interact"];
+        _interactAction.Enable();
         _rotateAction.Enable();
     }
 
@@ -53,6 +55,7 @@ public class PlayerInteraction : NetworkBehaviour
 
     private void Update()
     {
+        RefreshHeldItem();
         HandlePickup();
         HandleItemRotation();
     }
@@ -68,6 +71,7 @@ public class PlayerInteraction : NetworkBehaviour
     public void Interact()
     {
         if (!IsSpawned || !IsOwner) return;
+        RefreshHeldItem();
         if (_heldItem != null)
             DropItem();
         else
@@ -79,9 +83,26 @@ public class PlayerInteraction : NetworkBehaviour
         var item = FindPickupTarget(_movement.InteractRay, _movement.InteractRange, transform);
         if (item == null) return;
 
-        item.PickUpRpc(OwnerClientId);
-        _heldItem = item;
+        item.PickUpRpc();
+        RefreshHeldItem();
+    }
+
+    // Only the replicated server decision establishes possession, including automatic drops.
+    private void RefreshHeldItem()
+    {
+        if (_heldItem != null && _heldItem.IsSpawned && _heldItem.HeldBy.Value == OwnerClientId) return;
+        _heldItem = null;
         _heldRotation = Quaternion.identity;
+        IsRotatingItem = false;
+        if (!IsSpawned) return;
+        foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
+        {
+            if (spawned.TryGetComponent<PickupItem>(out var item) && item.HeldBy.Value == OwnerClientId)
+            {
+                _heldItem = item;
+                break;
+            }
+        }
     }
 
     // Ignore only this player's colliders. Other players and walls still block the ray.
@@ -100,8 +121,7 @@ public class PlayerInteraction : NetworkBehaviour
     private void DropItem()
     {
         _heldItem.DropRpc();
-        _heldItem = null;
-        _heldRotation = Quaternion.identity;
+        RefreshHeldItem();
     }
 
     private void HandleItemRotation()
