@@ -1,6 +1,6 @@
 # 3D 경찰과 도둑
 
-NPC 경찰을 피해 물건을 가져와 탈출하는 협동 게임을 만든다. 현재 Chase Prototype v2는 작은 박스 맵에서 수십 초간 추격, 잡기 회피와 높이별 장애물 넘기의 재미를 검증하는 단계다.
+NPC 경찰을 피해 물건을 가져와 탈출하는 협동 게임을 만든다. Chase Prototype v3는 놀이터 옆 골목에서 경찰의 잡기를 피하고 높이별 장애물을 넘는 1인칭 추격 프로토타입이다.
 
 - [확정 기획](GAME_DESIGN.md): 게임 규칙과 방향
 - [개발 범위](MVP_SCOPE.md): 이번 작업과 제외 범위
@@ -26,11 +26,11 @@ python3 tools/phase0.py build-mac
 
 WASD 이동, 마우스 시점, Shift 달리기, Space 점프, E 집기/던지기, 우클릭 물건 회전. 원본의 내려놓기와 던지기는 아직 분리하지 않았다. 로컬 시험은 Cloud 없이 시작하며 PauseUI가 꺼져 있으므로 Cmd+Tab으로 창 전환하고 창 닫기로 종료한다.
 
-## Chase Prototype v2 실행
+## Chase Prototype v3 실행
 
-기존 게임 창을 닫은 뒤 프로젝트 루트에서 `python3 tools/phase0.py local-host --chase`를 실행한다. 높이 구분이 적용된 `Builds/Mac/ChasePrototypeV2Climb.app`과 기본 포트 7777을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 혼자 플레이할 때 게임 창 하나면 된다.
+기존 게임 창을 닫은 뒤 프로젝트 루트에서 `python3 tools/phase0.py local-host --chase`를 실행한다. 놀이터와 캐릭터 아트를 적용한 `Builds/Mac/ChasePrototypeV3.app`과 기본 포트 7777을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 혼자 플레이할 때 게임 창 하나면 된다.
 
-빨간 경찰이 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 보라색으로 기울어진 채 회복한다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 왼쪽의 낮은 노란 장애물은 달려가며 W + Space로 점프한다. 키 높이 주황 벽은 가까이 가서 `SPACE Climb`이 뜰 때 Space만 눌러도 손을 짚고 오른다. 파란 벽은 시야를 가리는 엄폐물이다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
+제복 경찰의 모자 띠가 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 모자 띠가 보라색으로 바뀌고 몸을 기울였다가 일어선다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 왼쪽의 낮은 노란 장애물은 달려가며 W + Space로 점프한다. 키 높이 주황 벽은 가까이 가서 `SPACE Climb`이 뜰 때 Space만 눌러도 손을 짚고 오른다. 파란 벽은 시야를 가리는 엄폐물이다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
 
 경찰 자동 검사는 `local-host --chase --headless --chase-test`, 이어서 `local-client --chase --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
 
@@ -58,7 +58,7 @@ Codex에서 **“$game-daily Daily Start 실행”**, **“$game-daily Daily Clo
 
 ## Git과 GitHub
 
-- Chase Prototype v2의 개발·공유 브랜치는 `codex/chase-v2`다. 기본 브랜치 `main`과 v1 브랜치 `codex/police-chase`는 `3c36ba2`다.
+- 현재 v3 개발·공유 브랜치는 `codex/chase-v3-art`다. 게임 코드는 `f1def6b`, v2 공유 기준은 `codex/chase-v2`의 `a6d2d00`이다. 기본 브랜치 `main`과 v1 브랜치 `codex/police-chase`는 `3c36ba2`다.
 - 사용자 승인으로 `main`을 최신 공유 스냅샷으로 fast-forward하고 main/개발 브랜치를 최초 push했다. 기본 브랜치는 main이다. 이후 main 반영도 기존 승인 규칙을 유지한다.
 - 개인 `origin`: `https://github.com/jikyoung/cops-and-robbers.git`, 공개 범위 **비공개**. `upstream`은 Unity 공식 원격이며 push URL은 `DISABLED`다.
 - 다음 게임 작업은 공유된 최신 main 또는 검증된 개발 기준점에서 `codex/<기능>` 브랜치를 만든다. 커밋은 `feat: 경찰 추격 기능 구현`처럼 Conventional Commits + 한글 설명을 사용한다. 기존 영어 커밋은 재작성하지 않는다.
@@ -66,12 +66,14 @@ Codex에서 **“$game-daily Daily Start 실행”**, **“$game-daily Daily Clo
 
 ## ChatGPT에서 개발 상태 검토
 
-공유 대상은 [비공개 jikyoung/cops-and-robbers](https://github.com/jikyoung/cops-and-robbers)다. 생성/origin 연결/main 반영/최초 push와 원격 문서 일치 확인을 완료했다. 공유 기준은 `main`, 개발 브랜치는 `codex/police-chase`다.
+창업 프로젝트에서 검토할 소스와 개발 기록은 비공개 저장소의 [v3 공유 브랜치](https://github.com/jikyoung/cops-and-robbers/tree/codex/chase-v3-art)에 있다.
 
 핵심 기능 완료/방향 변경 → PROJECT_STATE.md 갱신 → 기존 Daily Close로 `docs/daily/YYYY-MM-DD.md` 기록 → 별도 Git 작업에서 검토/커밋/허용된 push 순서로 유지한다. Daily 자체는 커밋/push하지 않으며 main 병합 등 승인 규칙도 유지한다. 원격에 올라간 내용만 ChatGPT가 읽을 수 있다.
 
-ChatGPT의 GitHub 저장소 접근 목록에 해당 비공개 저장소를 허용한다. 창업 프로젝트에서 저장소 URL과 v2 브랜치 `codex/chase-v2`를 지정해 `PROJECT_STATE.md`, 최신 일일 기록, 필요할 때 `MVP_SCOPE.md`/`GAME_DESIGN.md`를 읽고 기준 커밋을 함께 제시하도록 요청한다. 연결이 완료돼도 로컬 파일이나 과거 대화가 자동 복사되지는 않는다. GitHub API 원격 확인과 ChatGPT 커넥터의 실제 조회 성공은 별도로 확인한다.
+창업 프로젝트에서 저장소 `jikyoung/cops-and-robbers`와 브랜치 `codex/chase-v3-art`를 지정한다. `PROJECT_STATE.md`에 현재 상태와 검증 결과가 있고, `docs/chase-v3-playtest-review.md`에 두 차례 v3 밸런스 피드백, 현재 수치와 캐릭터 캡처가 있다.
 
 ## 출처와 라이선스
 
 [Unity 공식 First Person Multiplayer 예제](https://github.com/Unity-Technologies/U6-First-Person-Multiplayer), 원본 `a69cb8d70da855fa8396f0d37068a8470430f640`에서 시작했다. 원본 README와 변경 전 파일은 Git 이력에서 확인할 수 있다. [LICENSE.md](LICENSE.md)의 Unity Companion License와 각 패키지 고지를 유지한다.
+
+놀이터 미끄럼틀은 [Tiny Treats Fun Playground](https://tinytreats.itch.io/fun-playground), 주택은 [Kenney City Kit (Suburban)](https://kenney.nl/assets/city-kit-suburban), 경찰과 도둑의 기본 모델 및 이동 클립은 [Quaternius Ultimate Animated Character Pack](https://quaternius.com/packs/ultimatedanimatedcharacter)에서 가져왔다. 세 팩의 해당 무료 모델은 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)으로 배포된다. 게임에서 제복 색, 모자와 가방을 추가했다.
