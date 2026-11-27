@@ -79,5 +79,28 @@
     "vault feel",
     "sound and music listening test",
     "two rendered windows"
-  ]
+  ],
+  "parkour_followup": {
+    "base_commit": "99ecbfa",
+    "user_feedback": "주황 벽은 이전에도 점프로 넘을 수 있었고, 손을 짚는 등 더 구체적인 파쿠르 동작을 원함.",
+    "previous_log_observation": "local-host-20261127-173000.log에 이전 vault 시작 기록과 벽 앞/위 위치가 관찰됨. 각 실패 입력과 원인은 특정하지 않음.",
+    "build_log": "Evidence/Raw/build-chase-20261127-173542.log",
+    "host_rendered": "Evidence/Raw/chase-parkour-hands-7797-host.log",
+    "client_headless": "Evidence/Raw/chase-parkour-hands-7797-client.log",
+    "cases": [
+      "NavMesh patrol moves",
+      "wall blocks discovery",
+      "discovery/chase replicated; client agent disabled",
+      "replicated warning, committed lunge, injected sidestep, miss and recovery",
+      "warning and actual successful grab replicate capture, drop and stun",
+      "stun recovery and capture cooldown",
+      "client presses Space at an angle after walking up, plants hands and replicates landing",
+      "host Space vault plants hands then releases on landing",
+      "Space on flat ground jumps without the vault pose"
+    ],
+    "item_regression_log": "Evidence/Raw/chase-parkour-items-7798-host.log",
+    "item_regression_passed": 9,
+    "screenshot_checked": "Evidence/Raw/chase-parkour-hands-7797.png",
+    "scope": "Mac 실프로세스 2개, 자동 입력. 렌더링 화면에서 두 손의 윗면 접촉 확인. 손 연출은 본인 시점, 위치는 기존 이동 복제. 새 빌드 수동 체감과 물건을 든 채 한 손 넘기는 별도 확인 필요."
+  }
 }

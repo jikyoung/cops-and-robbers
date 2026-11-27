@@ -19,6 +19,8 @@ namespace CopsAndRobbers.Phase0
             public Vector3 position;
             public Vector3 look;
             public Vector3 playerPosition;
+            public bool vaultReady;
+            public bool plantedHands;
             public int captures;
             public bool blocked;
             public bool held;
@@ -31,6 +33,7 @@ namespace CopsAndRobbers.Phase0
         private PickupItem _item;
         private ulong _peer;
         private Message _report;
+        private bool _plantedHands;
         private const string Channel = "chase-prototype-test";
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
@@ -105,14 +108,22 @@ namespace CopsAndRobbers.Phase0
                 case "dodge":
                     yield return HoldKeys(0.55f, Key.D, Key.LeftShift);
                     break;
-                case "vault":
-                    yield return HoldKeys(0.50f, Key.W, Key.Space);
+                case "approach":
+                    yield return HoldKeys(0.48f, Key.W);
+                    break;
+                case "space-vault":
+                    _plantedHands = false;
+                    StartCoroutine(HoldKeys(0.12f, Key.Space));
+                    yield return new WaitForSeconds(0.25f);
+                    _plantedHands = player.GetComponent<PlayerMovement>().HasPlantedVaultHands;
                     break;
                 case "report":
                     var capture = player.GetComponent<PlayerCaptureState>();
+                    var movement = player.GetComponent<PlayerMovement>();
                     Send(new Message { action = "result", captures = capture.CaptureCount.Value, blocked = player.GetComponent<PlayerMovement>().InputBlocked && interaction.InputBlocked,
                         held = interaction.HeldItem != null, holder = _item.HeldBy.Value, state = _police.State.Value, position = _police.transform.position,
-                        playerPosition = player.transform.position, agentEnabled = _police.GetComponent<NavMeshAgent>().enabled });
+                        playerPosition = player.transform.position, agentEnabled = _police.GetComponent<NavMeshAgent>().enabled,
+                        vaultReady = movement.VaultReady, plantedHands = _plantedHands });
                     break;
             }
         }
@@ -230,26 +241,49 @@ namespace CopsAndRobbers.Phase0
             agent.isStopped = true;
             Require(agent.Warp(new Vector3(20, 0, 14)), "park police for vault check");
             agent.isStopped = true;
-            var vault = new Message { action = "place", position = new Vector3(-12, 3.4f, -11.4f), look = new Vector3(-12, 5.8f, -5) };
+            var vault = new Message { action = "place", position = new Vector3(-13.8f, 3.4f, -12.5f), look = new Vector3(-11.25f, 5.8f, -7) };
             Send(vault);
             yield return new WaitForSeconds(0.8f);
-            Send(new Message { action = "vault" });
+            Send(new Message { action = "approach" });
+            yield return new WaitForSeconds(0.9f);
+            yield return Report();
+            Require(_report.vaultReady && _report.playerPosition.z > -10.5f && _report.playerPosition.z < -9.6f,
+                $"client walks diagonally up to wall and sees hint: {_report.playerPosition} ready={_report.vaultReady}");
+            Send(new Message { action = "space-vault" });
             // Compare owner/server positions after landing and NetworkTransform interpolation.
             yield return new WaitForSeconds(1.1f);
             yield return Report();
             var peerPosition = _network.ConnectedClients[_peer].PlayerObject.transform.position;
-            Require(_report.playerPosition.z > -5.75f && Vector3.Distance(peerPosition, _report.playerPosition) < 0.45f,
+            Require(_report.plantedHands && _report.playerPosition.z > -5.75f && Vector3.Distance(peerPosition, _report.playerPosition) < 0.45f,
                 $"client vault and host replication: client={_report.playerPosition} server={peerPosition}");
-            Debug.Log("CHASE_CASE PASS client vault via W + Space replicated to host");
+            Debug.Log("CHASE_CASE PASS client presses Space at an angle after walking up, plants hands and replicates landing");
 
             Send(new Message { action = "place", position = new Vector3(-18, 3.4f, -16), look = Vector3.left });
             yield return new WaitForSeconds(0.35f);
-            yield return Execute(vault);
-            yield return HoldKeys(0.50f, Key.W, Key.Space);
-            yield return new WaitForSeconds(0.18f);
+            yield return Execute(new Message { action = "place", position = new Vector3(-12, 3.4f, -13.5f), look = new Vector3(-12, 5.8f, -5) });
+            yield return HoldKeys(0.43f, Key.W);
+            yield return new WaitForSeconds(0.3f);
+            var hostMovement = _network.LocalClient.PlayerObject.GetComponent<PlayerMovement>();
+            Require(hostMovement.VaultReady, "host shows hint at contact");
+            StartCoroutine(HoldKeys(0.12f, Key.Space));
+            yield return new WaitForSeconds(0.25f);
+            Require(hostMovement.IsVaulting && hostMovement.HasPlantedVaultHands, "host hands planted during a dedicated vault");
+            int captureArgument = Array.IndexOf(Environment.GetCommandLineArgs(), "-vault-screenshot");
+            if (!Application.isBatchMode && captureArgument >= 0 && captureArgument + 1 < Environment.GetCommandLineArgs().Length)
+                ScreenCapture.CaptureScreenshot(Environment.GetCommandLineArgs()[captureArgument + 1]);
+            yield return new WaitForSeconds(0.72f);
             var hostPosition = _network.LocalClient.PlayerObject.transform.position;
-            Require(hostPosition.z > -5.75f, $"host vault position {hostPosition}");
-            Debug.Log("CHASE_CASE PASS host vault via W + Space");
+            Require(hostPosition.z > -5.75f && !hostMovement.HasPlantedVaultHands, $"host vault position {hostPosition}");
+            Debug.Log("CHASE_CASE PASS host Space vault plants hands then releases on landing");
+
+            yield return Execute(new Message { action = "place", position = new Vector3(-23, 3.4f, -15), look = new Vector3(-23, 5.8f, -5) });
+            yield return new WaitForSeconds(0.2f);
+            float standingY = _network.LocalClient.PlayerObject.transform.position.y;
+            Require(!hostMovement.VaultReady, "empty floor has no vault hint");
+            yield return HoldKeys(0.12f, Key.Space);
+            Require(!hostMovement.IsVaulting && !hostMovement.HasPlantedVaultHands &&
+                _network.LocalClient.PlayerObject.transform.position.y > standingY + 0.75f, "empty floor still uses regular jump");
+            Debug.Log("CHASE_CASE PASS Space on flat ground jumps without the vault pose");
             Debug.Log("CHASE_SUITE PASS scripted real two-process chase v2; manual play pending");
         }
 

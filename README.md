@@ -28,11 +28,11 @@ WASD 이동, 마우스 시점, Shift 달리기, Space 점프, E 집기/던지기
 
 ## Chase Prototype v2 실행
 
-프로젝트 루트에서 `python3 tools/phase0.py local-host --chase --port 7789`를 실행한다. `Builds/Mac/ChasePrototypeV2.app`을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 두 번째 로컬 창은 `local-client --chase --port 7789`로 같은 포트에 접속한다.
+프로젝트 루트에서 `python3 tools/phase0.py local-host --chase --port 7797`을 실행한다. 손 짚기가 들어간 `Builds/Mac/ChasePrototypeV2Parkour.app`을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 두 번째 로컬 창은 `local-client --chase --port 7797`로 같은 포트에 접속한다.
 
-빨간 경찰이 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 보라색으로 기울어진 채 회복한다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 주황색 낮은 벽 정면 가까이에서 벽 쪽으로 이동하면서 Space를 누르면 넘는다. 파란 벽과 높은 상자로 시야를 가릴 수 있다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
+빨간 경찰이 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 보라색으로 기울어진 채 회복한다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 주황색 낮은 벽을 바라보고 가까이 가서 `SPACE Vault` 표시가 뜨면 Space를 누른다. 멈춰 있어도 손을 짚고 넘어가며, 빈 바닥에서는 일반 점프를 한다. 파란 벽과 높은 상자로 시야를 가릴 수 있다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
 
-경찰 자동 검사는 `local-host --chase --port 7789 --headless --chase-test`, 이어서 `local-client --chase --port 7789 --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
+경찰 자동 검사는 `local-host --chase --port 7797 --headless --chase-test`, 이어서 `local-client --chase --port 7797 --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
 
 ## 필요한 검사만 실행
 

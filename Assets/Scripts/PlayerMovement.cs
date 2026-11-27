@@ -33,12 +33,18 @@ public class PlayerMovement : MonoBehaviour
     private float _coyoteTimer;
     private float _jumpBufferTimer;
     private bool _slamming;
-    private const float VaultDuration = 0.49f;
+    private const float VaultDuration = 0.62f;
     private float _vaultTime;
-    private Vector3 _vaultOrigin, _vaultRise, _vaultCross, _vaultLand;
+    private float _nextVaultHint;
+    private Vector3 _vaultOrigin;
+    private VaultObstacle.Path _vaultPath;
+    private VaultHands _vaultHands;
 
     public Ray InteractRay { get; private set; }
     public bool InputBlocked { get; set; }
+    public bool VaultReady { get; private set; }
+    public bool IsVaulting => _vaultTime > 0;
+    public bool HasPlantedVaultHands => _vaultHands != null && _vaultHands.Planted;
     public float InteractRange => _settings != null ? _settings.interactRange : 5f;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -137,7 +143,8 @@ public class PlayerMovement : MonoBehaviour
         InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
         if (InputBlocked)
         {
-            _vaultTime = 0;
+            if (IsVaulting) EndVault(false);
+            VaultReady = false;
             _horizontalVelocity = Vector3.zero;
             _verticalVelocity = 0;
             _jumpBufferTimer = 0;
@@ -177,16 +184,26 @@ public class PlayerMovement : MonoBehaviour
         bool canJump = _coyoteTimer > 0f;
         bool wantsJump = _jumpBufferTimer > 0f;
 
-        if (_vaultEnabled && grounded && wantsJump && inputDir != Vector3.zero &&
-            VaultObstacle.TryFindPath(_cc, inputDir, out _vaultRise, out _vaultCross, out _vaultLand))
+        Vector3 vaultIntent = inputDir == Vector3.zero ? transform.forward : inputDir;
+        bool canVault = _vaultEnabled && (grounded || (canJump && _verticalVelocity <= 0));
+        if (canVault && wantsJump && VaultObstacle.TryFindPath(_cc, vaultIntent, out _vaultPath))
         {
             _vaultOrigin = transform.position;
             _vaultTime = VaultDuration;
             _jumpBufferTimer = _coyoteTimer = _verticalVelocity = 0f;
-            _horizontalVelocity = inputDir * _settings.walkSpeed * 0.65f;
+            _slamming = false;
+            VaultReady = false;
+            _horizontalVelocity = inputDir == Vector3.zero ? Vector3.zero : _vaultPath.Direction * _settings.walkSpeed * 0.65f;
             if (Debug.isDebugBuild) Debug.Log("CHASE_VAULT start");
             MoveThroughVault();
             return;
+        }
+
+        if (!canVault || wantsJump) VaultReady = false;
+        else if (Time.time >= _nextVaultHint)
+        {
+            VaultReady = VaultObstacle.TryFindPath(_cc, vaultIntent, out _);
+            _nextVaultHint = Time.time + 0.13f;
         }
 
         HandleJump(canJump, wantsJump);
@@ -202,25 +219,52 @@ public class PlayerMovement : MonoBehaviour
         _vaultTime = Mathf.Max(0, _vaultTime - Time.deltaTime);
         float progress = 1 - _vaultTime / VaultDuration;
         Vector3 offset;
-        if (progress < 0.28f)
+        if (progress < 0.20f)
         {
-            offset = Vector3.Lerp(Vector3.zero, _vaultRise, Mathf.SmoothStep(0, 1, progress / 0.28f));
+            offset = Vector3.Lerp(Vector3.zero, _vaultPath.Retreat, Mathf.SmoothStep(0, 1, progress / 0.20f));
+        }
+        else if (progress < 0.47f)
+        {
+            offset = Vector3.Lerp(_vaultPath.Retreat, _vaultPath.Rise, Mathf.SmoothStep(0, 1, (progress - 0.20f) / 0.27f));
         }
         else if (progress < 0.79f)
         {
-            offset = Vector3.Lerp(_vaultRise, _vaultCross, Mathf.SmoothStep(0, 1, (progress - 0.28f) / 0.51f));
+            offset = Vector3.Lerp(_vaultPath.Rise, _vaultPath.Cross, Mathf.SmoothStep(0, 1, (progress - 0.47f) / 0.32f));
         }
         else
         {
-            offset = Vector3.Lerp(_vaultCross, _vaultLand, Mathf.SmoothStep(0, 1, (progress - 0.79f) / 0.21f));
+            offset = Vector3.Lerp(_vaultPath.Cross, _vaultPath.Land, Mathf.SmoothStep(0, 1, (progress - 0.79f) / 0.21f));
         }
         // Use the regular controller so a moving obstruction can still stop the vault.
         Vector3 next = _vaultOrigin + offset;
         _cc.Move(next - transform.position);
-        if ((next - transform.position).sqrMagnitude > 0.2f)
+        bool obstructed = (next - transform.position).sqrMagnitude > 0.2f;
+        if (obstructed || _vaultTime <= 0)
         {
-            _vaultTime = 0;
-            _horizontalVelocity = Vector3.zero;
+            EndVault(!obstructed);
+            return;
+        }
+        if (_playerCamera == null) return;
+        if (_vaultHands == null) _vaultHands = gameObject.AddComponent<VaultHands>();
+        Vector3 grip = (_vaultPath.LeftGrip + _vaultPath.RightGrip) * 0.5f - _cameraPoint.position;
+        float gripPitch = Mathf.Atan2(-grip.y, Mathf.Max(0.1f, Vector3.ProjectOnPlane(grip, Vector3.up).magnitude)) * Mathf.Rad2Deg;
+        float down = Mathf.Clamp(gripPitch - 17f, _cameraPitch, Mathf.Max(_cameraPitch, 59));
+        float lean = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.02f, 0.24f, progress)) *
+            (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.62f, 0.97f, progress)));
+        _cameraPoint.localEulerAngles = new Vector3(Mathf.Lerp(_cameraPitch, down, lean), 0, 0);
+        _vaultHands.Show(_playerCamera, _vaultPath, progress, _interaction != null && _interaction.HeldItem != null);
+    }
+
+    private void EndVault(bool landed)
+    {
+        _vaultTime = 0;
+        _verticalVelocity = -1f;
+        if (!landed) _horizontalVelocity = Vector3.zero;
+        if (_vaultHands != null) _vaultHands.Clear();
+        _cameraPoint.localEulerAngles = new Vector3(_cameraPitch, 0, 0);
+        if (Debug.isDebugBuild)
+        {
+            Debug.Log(landed ? "CHASE_VAULT land" : "CHASE_VAULT interrupted");
         }
     }
 

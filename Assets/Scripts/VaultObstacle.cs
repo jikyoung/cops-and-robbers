@@ -1,13 +1,18 @@
 using UnityEngine;
 
-// Attach only to low, solid obstacles meant to be crossed with the jump button.
+// Attach to low, solid obstacles with a clear top and a landing on the other side.
 [RequireComponent(typeof(BoxCollider))]
 public sealed class VaultObstacle : MonoBehaviour
 {
-    public static bool TryFindPath(CharacterController controller, Vector3 direction,
-        out Vector3 rise, out Vector3 cross, out Vector3 land)
+    public struct Path
     {
-        rise = cross = land = default;
+        public Vector3 Retreat, Rise, Cross, Land;
+        public Vector3 LeftGrip, RightGrip, Direction;
+    }
+
+    public static bool TryFindPath(CharacterController controller, Vector3 direction, out Path path)
+    {
+        path = default;
         Transform player = controller.transform;
         Vector3 scale = player.lossyScale;
         float radius = controller.radius * Mathf.Max(Mathf.Abs(scale.x), Mathf.Abs(scale.z));
@@ -18,43 +23,59 @@ public sealed class VaultObstacle : MonoBehaviour
         const QueryTriggerInteraction triggers = QueryTriggerInteraction.Ignore;
         RaycastHit front = default;
         float nearest = float.PositiveInfinity;
-        // Rays can hit the player's other capsule, so select the first non-player surface.
-        foreach (var hit in Physics.RaycastAll(origin, direction, radius + 2.1f, layers, triggers))
+        foreach (var hit in Physics.RaycastAll(origin, direction, radius + 1.25f, layers, triggers))
         {
             if (hit.collider.transform.IsChildOf(player) || hit.distance >= nearest) continue;
             nearest = hit.distance;
             front = hit;
         }
-        if (front.collider == null || !front.collider.TryGetComponent<VaultObstacle>(out _) ||
-            Vector3.Dot(-front.normal, direction) < 0.65f) return false;
+        if (front.collider == null || !front.collider.TryGetComponent<VaultObstacle>(out _)) return false;
 
+        Vector3 across = Vector3.ProjectOnPlane(-front.normal, Vector3.up).normalized;
+        if (Vector3.Dot(across, direction) < 0.55f) return false;
         Bounds box = front.collider.bounds;
         float top = box.max.y;
         if (top - feet.y < 0.7f || top - feet.y > 2.8f) return false;
-        float backProbe = Vector3.Distance(origin, box.center) + box.extents.magnitude + 0.5f;
-        if (!front.collider.Raycast(new Ray(origin + direction * backProbe, -direction), out var back, backProbe))
+        // Cross perpendicular to the wall so a diagonal approach still has a predictable exit.
+        const float depthProbe = 3.35f;
+        if (!front.collider.Raycast(new Ray(front.point + across * depthProbe, -across), out var back, depthProbe))
             return false;
-        if (Vector3.Distance(front.point, back.point) > 3.2f) return false;
-        Vector3 touchdown = back.point + direction * (radius + 0.35f);
-        Vector3 landingRay = new Vector3(touchdown.x, top + 0.35f, touchdown.z);
+
+        Vector3 touchdown = back.point + across * (radius + 0.4f);
+        Vector3 landingRay = new Vector3(touchdown.x, top + 0.5f, touchdown.z);
         if (!Physics.Raycast(landingRay, Vector3.down, out var ground, top - feet.y + 1.15f, layers, triggers) ||
             ground.collider == front.collider || Mathf.Abs(ground.point.y - feet.y) > 0.65f ||
             Vector3.Angle(ground.normal, Vector3.up) > controller.slopeLimit) return false;
 
-        rise = Vector3.up * (top - feet.y + 0.32f);
-        cross = new Vector3(touchdown.x - feet.x, rise.y, touchdown.z - feet.z);
-        land = new Vector3(cross.x, ground.point.y + 0.14f - feet.y, cross.z);
-        float sweepRadius = Mathf.Max(0.05f, radius - 0.06f);
-        Vector3 lower = feet + Vector3.up * (radius + 0.06f);
+        float frontGap = Vector3.Dot(front.point - feet, across);
+        path.Direction = across;
+        path.Retreat = -across * Mathf.Max(0, radius + 0.12f - frontGap);
+        path.Rise = path.Retreat + Vector3.up * (top - feet.y + 0.34f);
+        path.Cross = new Vector3(touchdown.x - feet.x, path.Rise.y, touchdown.z - feet.z);
+        path.Land = new Vector3(path.Cross.x, ground.point.y + 0.16f - feet.y, path.Cross.z);
+        float sweepRadius = Mathf.Max(0.05f, radius - 0.10f);
+        Vector3 lower = feet + Vector3.up * (radius + 0.10f);
         Vector3 upper = feet + Vector3.up * (height - radius);
-        return Clear(player, lower, upper, sweepRadius, rise) &&
-            Clear(player, lower + rise, upper + rise, sweepRadius, cross - rise) &&
-            Clear(player, lower + cross, upper + cross, sweepRadius, land - cross);
+        if (!Clear(player, lower, upper, sweepRadius, Vector3.zero, path.Retreat) ||
+            !Clear(player, lower, upper, sweepRadius, path.Retreat, path.Rise) ||
+            !Clear(player, lower, upper, sweepRadius, path.Rise, path.Cross) ||
+            !Clear(player, lower, upper, sweepRadius, path.Cross, path.Land)) return false;
+
+        Vector3 topEdge = new Vector3(front.point.x, top + 0.08f, front.point.z) + across * 0.28f;
+        Vector3 right = Vector3.Cross(Vector3.up, across);
+        path.LeftGrip = Grip(front.collider, topEdge - right * 0.44f);
+        path.RightGrip = Grip(front.collider, topEdge + right * 0.44f);
+        return true;
     }
 
-    private static bool Clear(Transform player, Vector3 lower, Vector3 upper, float radius, Vector3 delta)
+    private static Vector3 Grip(Collider wall, Vector3 candidate)
+        => wall.ClosestPoint(candidate) + Vector3.up * 0.08f;
+
+    private static bool Clear(Transform player, Vector3 lower, Vector3 upper, float radius, Vector3 from, Vector3 to)
     {
-        foreach (var hit in Physics.CapsuleCastAll(lower, upper, radius, delta.normalized, delta.magnitude,
+        Vector3 delta = to - from;
+        if (delta.sqrMagnitude < 0.0001f) return true;
+        foreach (var hit in Physics.CapsuleCastAll(lower + from, upper + from, radius, delta.normalized, delta.magnitude,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
         {
             if (!hit.collider.transform.IsChildOf(player)) return false;

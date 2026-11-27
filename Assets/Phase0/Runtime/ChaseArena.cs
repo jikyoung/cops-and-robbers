@@ -59,7 +59,9 @@ namespace CopsAndRobbers.Phase0
                 PoliceState.Patrol => "Police is patrolling",
                 _ => "Stay out of sight"
             };
-            GUI.Box(new Rect(15, 65, 470, 58), status + "\nShift: sprint  |  Toward orange wall + Space: vault");
+            GUI.Box(new Rect(15, 65, 470, 58), status + "\nShift: sprint  |  Face an orange wall and press Space");
+            if (player.GetComponent<PlayerMovement>().VaultReady)
+                GUI.Box(new Rect(Screen.width * 0.5f - 86, Screen.height * 0.64f, 172, 28), "SPACE   Vault");
         }
 
         private void OnDestroy() => GetComponent<NavMeshSurface>()?.RemoveData();

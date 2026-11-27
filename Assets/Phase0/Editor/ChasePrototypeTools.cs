@@ -20,7 +20,7 @@ public static class ChasePrototypeTools
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scenes/ChasePrototype.unity" },
-            locationPathName = "Builds/Mac/ChasePrototypeV2.app",
+            locationPathName = "Builds/Mac/ChasePrototypeV2Parkour.app",
             target = BuildTarget.StandaloneOSX,
             options = BuildOptions.Development
         });
