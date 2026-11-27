@@ -108,12 +108,23 @@ namespace CopsAndRobbers.Phase0
         }
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Only opt-in probes use these devices. Physical input can otherwise steer the rendered host.
+        internal static Keyboard PairTestInput(NetworkObject player)
+        {
+            var input = player.GetComponent<PlayerInput>();
+            var keyboard = InputSystem.AddDevice<Keyboard>("Chase test keyboard");
+            var mouse = InputSystem.AddDevice<Mouse>("Chase test mouse");
+            input.neverAutoSwitchControlSchemes = true;
+            input.SwitchCurrentControlScheme("Keyboard&Mouse", keyboard, mouse);
+            return keyboard;
+        }
+
         private IEnumerator RunMovementSample()
         {
             if (Application.isBatchMode) { Debug.LogError("MOVEMENT_SAMPLE FAIL rendering required"); yield break; }
             yield return new WaitForSeconds(5);
             var player = _network.LocalClient.PlayerObject;
-            var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
+            var keyboard = PairTestInput(player);
             var samples = new List<float>();
             var before = player.transform.position;
             float travelled = 0;

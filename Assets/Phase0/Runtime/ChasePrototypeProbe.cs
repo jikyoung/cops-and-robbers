@@ -1,6 +1,7 @@
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
 using System;
 using System.Collections;
+using System.Linq;
 using Unity.Collections;
 using Unity.Netcode;
 using UnityEngine;
@@ -33,6 +34,7 @@ namespace CopsAndRobbers.Phase0
         private PickupItem _item;
         private ulong _peer;
         private Message _report;
+        private Keyboard _keyboard;
         private bool _plantedHands;
         private const string Channel = "chase-prototype-test";
 
@@ -55,6 +57,7 @@ namespace CopsAndRobbers.Phase0
                 Require(Time.realtimeSinceStartup < deadline, "startup timeout");
                 yield return null;
             }
+            _keyboard = LocalNetworkProbe.PairTestInput(_network.LocalClient.PlayerObject);
             _item = FindFirstObjectByType<PickupItem>();
             if (!_network.IsServer) yield break;
             while (_network.ConnectedClientsIds.Count < 2)
@@ -128,12 +131,11 @@ namespace CopsAndRobbers.Phase0
             }
         }
 
-        private static IEnumerator HoldKeys(float duration, params Key[] keys)
+        private IEnumerator HoldKeys(float duration, params Key[] keys)
         {
-            var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(keys));
             yield return new WaitForSeconds(duration);
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
         }
 
         private IEnumerator WaitForState(PoliceState state, float timeout = 8)
@@ -167,6 +169,9 @@ namespace CopsAndRobbers.Phase0
             Vector3 before = _police.transform.position;
             yield return new WaitForSeconds(2);
             Require(_police.State.Value == PoliceState.Patrol && Vector3.Distance(before, _police.transform.position) > 2, "real patrol movement");
+            var patrolAnimator = _police.GetComponentInChildren<Animator>();
+            Require(patrolAnimator.GetFloat("Speed") > 1 && patrolAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime > 0,
+                "walk animation progresses during real NavMesh patrol");
             Debug.Log("CHASE_CASE PASS NavMesh patrol moves");
             agent.isStopped = true;
             Require(agent.Warp(new Vector3(6, 0, 0)), "agent warp onto baked mesh");
@@ -277,12 +282,11 @@ namespace CopsAndRobbers.Phase0
             Debug.Log("CHASE_CASE PASS host Space vault plants hands then releases on landing");
 
             yield return Execute(new Message { action = "place", position = new Vector3(-21, 3.4f, -14.25f), look = new Vector3(-21, 5.8f, -5) });
-            var keyboard = Keyboard.current ?? InputSystem.AddDevice<Keyboard>();
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W));
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W));
             yield return new WaitForSeconds(0.20f);
             Require(!hostMovement.VaultReady, "low yellow barrier has no climb hint");
             Vector3 jumpStart = _network.LocalClient.PlayerObject.transform.position;
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState(Key.W, Key.Space));
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.Space));
             float jumpDeadline = Time.time + 0.62f;
             float maxY = jumpStart.y;
             while (Time.time < jumpDeadline)
@@ -291,7 +295,7 @@ namespace CopsAndRobbers.Phase0
                 maxY = Mathf.Max(maxY, _network.LocalClient.PlayerObject.transform.position.y);
                 yield return null;
             }
-            InputSystem.QueueStateEvent(keyboard, new KeyboardState());
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
             var jumpEnd = _network.LocalClient.PlayerObject.transform.position;
             Require(maxY > jumpStart.y + 2.2f && jumpEnd.z > -6.8f,
                 $"normal jump clears yellow barrier: {jumpStart} -> {jumpEnd}; peak={maxY}");
@@ -304,7 +308,90 @@ namespace CopsAndRobbers.Phase0
             Require(!hostMovement.IsVaulting && _network.LocalClient.PlayerObject.transform.position.x < -1.5f,
                 "cover wall blocks jumping and never starts a climb");
             Debug.Log("CHASE_CASE PASS blue cover wall stays solid");
-            Debug.Log("CHASE_SUITE PASS scripted real two-process chase v2; manual play pending");
+            yield return CheckSprintPressure(agent);
+            yield return CheckPlanterRoutes(agent);
+            yield return CheckArt(agent);
+            Debug.Log("CHASE_SUITE PASS scripted real two-process chase v3; manual play pending");
+        }
+
+        private IEnumerator CheckSprintPressure(NavMeshAgent agent)
+        {
+            agent.isStopped = true;
+            Require(agent.Warp(new Vector3(10, 0, 22)), "police starts on the straight lane");
+            _police.transform.forward = Vector3.back;
+            _police.TargetClientId.Value = ulong.MaxValue;
+            var start = new Vector3(10, 3.4f, 10);
+            yield return Execute(new Message { action = "place", position = start, look = new Vector3(10, 5.8f, 0) });
+            agent.isStopped = false;
+            yield return HoldKeys(0.65f, Key.W, Key.LeftShift);
+            var runner = _network.LocalClient.PlayerObject.transform.position;
+            float gap = Vector3.ProjectOnPlane(runner - _police.transform.position, Vector3.up).magnitude;
+            Require(_police.State.Value == PoliceState.Chase && agent.velocity.magnitude > 16
+                && start.z - runner.z > 8 && gap < 16,
+                $"police maintains sprint pressure: speed={agent.velocity.magnitude:F1}, runner={runner}, gap={gap:F1}");
+            Debug.Log($"CHASE_CASE PASS straight sprint keeps police nearby: speed={agent.velocity.magnitude:F1}, gap={gap:F1}");
+        }
+
+        private IEnumerator CheckPlanterRoutes(NavMeshAgent agent)
+        {
+            agent.isStopped = true;
+            Require(agent.Warp(new Vector3(20, 0, 14)), "park police for route check");
+            agent.isStopped = true;
+            Vector3 start = new Vector3(-17, 0, 1);
+            Vector3 exit = new Vector3(-17, 0, 10);
+            var route = new NavMeshPath();
+            Require(NavMesh.Raycast(start, exit, out _, NavMesh.AllAreas)
+                && NavMesh.CalculatePath(start, exit, NavMesh.AllAreas, route) && route.status == NavMeshPathStatus.PathComplete
+                && route.corners.Any(corner => Mathf.Abs(corner.x - start.x) > 4.5f),
+                "police can route around a planter that blocks the direct path");
+
+            var player = _network.LocalClient.PlayerObject;
+            var movement = player.GetComponent<PlayerMovement>();
+            yield return Execute(new Message { action = "place", position = start + Vector3.up * 3.4f, look = exit + Vector3.up * 5.8f });
+            yield return HoldKeys(0.35f, Key.W);
+            Require(player.transform.position.z < 4.25f && !movement.VaultReady, "walking stops at the planter with no climb hint");
+
+            yield return Execute(new Message { action = "place", position = start + Vector3.up * 3.4f, look = exit + Vector3.up * 5.8f });
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W));
+            yield return new WaitForSeconds(0.16f);
+            yield return HoldKeys(0.68f, Key.W, Key.LeftShift, Key.Space);
+            Require(player.transform.position.z > 8.2f && !movement.IsVaulting && !movement.HasPlantedVaultHands,
+                $"regular sprint jump clears the planter: {player.transform.position}");
+            Debug.Log("CHASE_CASE PASS police routes around the planter and a regular jump takes the shortcut");
+        }
+
+        private IEnumerator CheckArt(NavMeshAgent agent)
+        {
+            var lane = GameObject.Find("Box arena/Playground Lane");
+            Require(lane != null && lane.GetComponentsInChildren<Collider>().Length == 0, "decorative street has no collision");
+            var local = _network.LocalClient.PlayerObject;
+            var remote = _network.ConnectedClients[_peer].PlayerObject;
+            var camera = local.GetComponentInChildren<Camera>();
+            int ownerLayer = LayerMask.NameToLayer("FPV Cull");
+            foreach (var actor in new[] { _police.gameObject, local.gameObject, remote.gameObject })
+            {
+                var view = actor.GetComponentInChildren<ChaseCharacterView>();
+                var skin = view.GetComponentInChildren<SkinnedMeshRenderer>();
+                var animator = view.GetComponentInChildren<Animator>();
+                Require(animator.avatar.isValid && !animator.applyRootMotion &&
+                    animator.runtimeAnimatorController.animationClips.Select(c => c.name).Distinct().OrderBy(n => n).SequenceEqual(new[] { "Idle", "Run", "Walk" }),
+                    "visual actor has three locomotion clips and no root motion");
+                Require(skin.bounds.size.y > 4 && skin.bounds.size.y < 8, "visual actor fits collision height: " + skin.bounds);
+                Require(actor == local.gameObject ? skin.gameObject.layer == ownerLayer && (camera.cullingMask & (1 << ownerLayer)) == 0 :
+                    (camera.cullingMask & (1 << skin.gameObject.layer)) != 0, "FPS camera sees police and peer only");
+            }
+            Debug.Log("CHASE_ART PASS decoration colliders, actor scale, clips, root motion and FPS visibility");
+            var args = Environment.GetCommandLineArgs();
+            int index = Array.IndexOf(args, "-chase-art-screenshot");
+            if (Application.isBatchMode || index < 0 || index + 1 >= args.Length) yield break;
+            Require(agent.Warp(new Vector3(-9, 0, 13)), "police in art preview");
+            agent.isStopped = true;
+            _police.transform.forward = Vector3.back;
+            Send(new Message { action = "place", position = new Vector3(-15, 3.4f, 12), look = new Vector3(-14, 5, -12) });
+            yield return Execute(new Message { action = "place", position = new Vector3(-22, 3.4f, -0.2f), look = new Vector3(-15, 4.6f, 18) });
+            yield return new WaitForSeconds(0.5f);
+            ScreenCapture.CaptureScreenshot(args[index + 1]);
+            yield return new WaitForSeconds(0.4f);
         }
 
         private static void Require(bool condition, string name)

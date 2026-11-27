@@ -6,6 +6,8 @@ public enum PoliceState { Patrol, Chase, Windup, Grab, Miss, Caught }
 
 public class PoliceNpc : NetworkBehaviour
 {
+    [SerializeField, Min(0.1f)] private float _chaseSpeed = 19f;
+
     [Header("Grab tuning")]
     [SerializeField, Min(0.1f)] private float _windupRange = 4.8f;
     [SerializeField, Min(0.05f)] private float _windupSeconds = 0.55f;
@@ -21,7 +23,7 @@ public class PoliceNpc : NetworkBehaviour
     public bool IsPursuing => State.Value != PoliceState.Patrol;
 
     private NavMeshAgent _agent;
-    private Renderer[] _visuals;
+    private Renderer _accent;
     private Vector3[] _route;
     private int _routeIndex;
     private float _nextThink;
@@ -29,7 +31,6 @@ public class PoliceNpc : NetworkBehaviour
     private Vector3 _lastSeenPosition;
     private Vector3 _grabDirection;
     private Transform _body;
-    private Transform _leftHand, _rightHand;
     private GameObject _tell;
     private MaterialPropertyBlock _tint;
 
@@ -39,9 +40,7 @@ public class PoliceNpc : NetworkBehaviour
     {
         _agent = GetComponent<NavMeshAgent>();
         _body = transform.Find("Police body");
-        _visuals = _body.GetComponentsInChildren<Renderer>();
-        _leftHand = _body.Find("Left hand");
-        _rightHand = _body.Find("Right hand");
+        _accent = _body.GetComponentInChildren<ChaseCharacterView>().Accent;
         _tell = transform.Find("Grab direction")?.gameObject;
         _tint = new MaterialPropertyBlock();
     }
@@ -66,7 +65,7 @@ public class PoliceNpc : NetworkBehaviour
         };
         _tint.SetColor("_BaseColor", color);
         _tint.SetColor("_Color", color);
-        foreach (var visual in _visuals) visual.SetPropertyBlock(_tint);
+        _accent.SetPropertyBlock(_tint);
         if (_tell != null) _tell.SetActive(current == PoliceState.Windup);
     }
 
@@ -131,7 +130,7 @@ public class PoliceNpc : NetworkBehaviour
             if (Time.time - _lastSeen < 3)
             {
                 Enter(PoliceState.Chase);
-                _agent.speed = 12;
+                _agent.speed = _chaseSpeed;
                 if (NavMesh.SamplePosition(_lastSeenPosition, out var goal, 8, NavMesh.AllAreas)) _agent.SetDestination(goal.position);
                 return;
             }
@@ -227,16 +226,5 @@ public class PoliceNpc : NetworkBehaviour
         };
         _body.localRotation = Quaternion.Euler(lean, 0, State.Value == PoliceState.Miss ? -lean * 0.5f : 0);
         _body.localPosition = new Vector3(0, 2.9f - Mathf.Max(0, lean) * 0.025f, Mathf.Max(0, lean) * 0.018f);
-        if (_leftHand == null || _rightHand == null) return;
-        float extend = State.Value switch
-        {
-            PoliceState.Windup => -0.18f * phase,
-            PoliceState.Grab => 0.65f,
-            PoliceState.Miss => 0.52f * (1 - phase),
-            PoliceState.Caught => 0.4f * (1 - phase),
-            _ => 0
-        };
-        _leftHand.localPosition = new Vector3(-0.48f, 0.2f + extend * 0.14f, 0.04f + extend);
-        _rightHand.localPosition = new Vector3(0.48f, 0.2f + extend * 0.14f, 0.04f + extend);
     }
 }
