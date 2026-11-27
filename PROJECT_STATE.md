@@ -1,8 +1,8 @@
 # 현재 개발 상태
 
-갱신: 2026-11-27 KST, 게임 코드 `d8c37ba`, 개발 브랜치 `codex/police-chase` (`834da84`에서 이어짐). **기존 조작은 사용자 수동 확인을 받았고, 작은 박스 맵의 경찰 순찰/발견/추격/접촉 검거를 구현해 자동 검증했다. 새 경찰의 수동 추격 체감은 확인 대기이며 승패가 있는 한 라운드는 아직 없다.** GitHub 공유는 아직 저장소 생성/최초 push 승인 대기다.
+갱신: 2026-11-27 KST, 게임 코드 `d8c37ba`, 개발 브랜치 `codex/police-chase` (`834da84`에서 이어짐). **기존 조작은 사용자 수동 확인을 받았고, 작은 박스 맵의 경찰 순찰/발견/추격/접촉 검거를 구현해 자동 검증했다. 새 경찰의 수동 추격 체감은 확인 대기이며 승패가 있는 한 라운드는 아직 없다.** 비공개 GitHub에 main/개발 브랜치 최초 공유를 완료했다. ChatGPT GitHub 앱을 통한 실제 조회는 별도 확인이 필요하다.
 
-오늘 Daily Start는 11/26 기록과 Git을 읽어 완료했다. P0 구축은 반복하지 않았고 기존 미커밋 변경을 보존했다. `834da84`의 물건 안정화 뒤 사용자가 안내한 수동 확인에 “응 다 잘돼.”라고 답해 E/회전/자동 드롭 후 재획득/기본 이동 체감을 사용자 보고 통과로 기록했다. 이후 경찰 프로토타입을 위 커밋으로 기록했다. push/main 병합은 하지 않았다. 다음은 경찰 수동 피드백, 그 뒤 최소 라운드 연결이다.
+오늘 Daily Start는 11/26 기록과 Git을 읽어 완료했다. P0 구축은 반복하지 않았고 기존 변경을 `a74f6f5`에 함께 보존했다. `834da84`의 물건 안정화 뒤 사용자가 안내한 수동 확인에 “응 다 잘돼.”라고 답해 E/회전/자동 드롭 후 재획득/기본 이동 체감을 사용자 보고 통과로 기록했다. 이후 경찰 프로토타입을 위 게임 커밋으로 기록했다. 별도 사용자 승인으로 개인 비공개 저장소 생성/origin 연결/main fast-forward/두 브랜치 최초 push를 완료했다. 다음은 경찰 수동 피드백, 그 뒤 최소 라운드 연결이다.
 
 ## 구현과 검증
 
@@ -42,23 +42,23 @@
 ## P0 운영 환경과 Git
 
 - 감사 시작 시 `codex/phase0`, `f0a1f07`, 작업 트리 깨끗함. 이전 로컬 커밋은 `5221fb6`, `f0a1f07`이며 영어 이력은 재작성하지 않았다.
-- P0는 `codex/p0-ops`, 안정화는 `codex/interaction-stability`, 현재 개발은 `codex/police-chase`. 기존 브랜치를 보존했고 `main`은 원본 `a69cb8d`다. main 병합은 하지 않았다.
-- 기존 origin은 Unity 공식 저장소였다. `upstream`으로 변경하고 push URL을 `DISABLED`로 차단. 사용자 원격 origin/개인 저장소는 아직 연결하지 않았다.
-- 로컬 gh는 샌드박스 밖에서 `jikyoung` 인증과 공식 원격 읽기를 확인했다. 샌드박스 안의 인증 실패 출력은 실제 토큰 만료로 확정하지 않는다. 소유 저장소 12개 중 게임명 후보는 발견되지 않았다.
-- 11/27 공유 준비에서 공식 upstream을 `fetch --unshallow --no-tags`로 읽어 전체 이력을 확보했다. 현재 shallow=false, 게임 HEAD까지 커밋14개다. 이력 재작성/main 병합/push는 하지 않았다.
-- 공유 대상 `jikyoung/cops-and-robbers`는 11/27 인증 계정 jikyoung에서 API404이며 소유 저장소 게임명 조회에도 없다. 개인 origin과 push는 없고 ChatGPT의 해당 저장소 조회도 미검증이다. 저장소 생성/최초 push/main 병합/공개 범위 변경은 승인 전이다. 사용자 Git 작성자는 미설정이고 기존 작업 커밋은 Codex 로컬 작성자로 기록됐다.
+- P0는 `codex/p0-ops`, 안정화는 `codex/interaction-stability`, 현재 개발은 `codex/police-chase`. 기존 브랜치를 보존했다. 사용자 승인 후 `main`을 원본 `a69cb8d`에서 공유 스냅샷으로 fast-forward했고 원격 기본 브랜치도 main이다. 향후 main 반영은 기존 승인 규칙을 유지한다.
+- `origin`: `https://github.com/jikyoung/cops-and-robbers.git` (개인 비공개). Unity 공식 원격은 `upstream`이며 push URL은 계속 `DISABLED`다.
+- 로컬 gh의 jikyoung 인증, 개인 저장소 읽기와 HTTPS Git 실제 쓰기를 확인했다. 원격 private=true/default_branch=main과 두 브랜치 조회가 성공했다. ChatGPT GitHub 연결 권한은 로컬 gh 인증과 별개다.
+- 11/27 공식 upstream을 `fetch --unshallow --no-tags`로 읽어 전체 이력을 확보했다. shallow=false, 게임 HEAD d8c37ba까지14커밋이며 이후 운영/공유 문서 커밋이 이어진다. 이력 재작성/강제 push는 하지 않았다.
+- 비공개 저장소: [jikyoung/cops-and-robbers](https://github.com/jikyoung/cops-and-robbers). 최초 공유 `a74f6f5`의 main/codex/police-chase 커밋과 PROJECT_STATE.md/11월27일 일일 기록을 GitHub API로 읽어 로컬과 내용 일치를 확인했다. 이 완료 기록도 같은 두 브랜치에 함께 반영하며 최신 문서 커밋은 원격 브랜치에서 확인한다. 사용자 Git 작성자 설정은 바꾸지 않고 Codex 로컬 작성자를 사용했다.
 - 재생성 디렉터리/원본 로그/빌드는 Git 제외. 새 비밀 파일 무시 규칙 추가. 추적 파일 478개 검사에서 명백한 키 형식 발견 없음(완전한 보안 보장은 아님). Unity가 무시하는 숨김 `.sample.json`을 제외한 에셋의 .meta 존재 확인.
 - 원본 소개용 `.github/media/multi.gif`가 약 62MiB로 가장 크다. 기존 파일/이력은 보존했고 LFS나 이력 재작성은 추가하지 않았다. 새 대용량 원본 영상은 커밋 전에 별도 검토한다.
 - 일상 작업은 프로젝트 Skill `game-daily`와 `tools/dev_daily.py`를 사용한다. 예약은 사용자 선택으로 보류했으며 별도 서버/cron/CI를 만들지 않는다. 수동 검증 결과와 다음 작업은 아래 최신 기록 블록에서 연결한다.
 
-핵심 기능 완료/방향 변경 때 이 문서를 갱신하고 기존 Daily Close로 실제 구현/검사/미해결 문제/다음 작업을 기록한다. 공유용 문서와 P0 운영 파일은 별도 로컬 Git 작업으로 정리하며 Daily가 자동 커밋/push/병합하지 않는다. 현재까지 원격 반영은 없다. 최초 공유 승인 후 비공개 origin 생성/연결, 최신 스냅샷의 main fast-forward 및 main/개발 브랜치 push, 원격 문서 일치 검증을 진행할 계획이다. 그 뒤 ChatGPT GitHub 앱의 저장소 허용 및 창업 프로젝트에서 실제 조회가 필요하다.
+핵심 기능 완료/방향 변경 때 이 문서를 갱신하고 기존 Daily Close로 실제 구현/검사/미해결 문제/다음 작업을 기록한다. 커밋/push/main 반영은 승인 범위 내 별도 Git 작업이며 Daily가 자동 실행하지 않는다. ChatGPT 창업 프로젝트에서는 GitHub 저장소 접근 허용 후 main의 이 문서와 최신 docs/daily 기록을 요청 시 읽는다. GitHub 원격 문서 확인은 완료했지만 ChatGPT 커넥터를 통한 읽기 성공은 아직 확인하지 못했다. 원본 로그/빌드는 로컬에만 있다.
 
 <!-- game-daily:begin -->
 ## 최근 개발 종료: 2026-11-27 (KST)
-기록: [일일 개발 기록](docs/daily/2026-11-27.md). 기준 `d8c37ba`, 브랜치 `codex/police-chase`.
+기록: [일일 개발 기록](docs/daily/2026-11-27.md). 기준 `a74f6f5`, 브랜치 `codex/police-chase`.
 
 다음 우선 작업:
-1. 개인 비공개 GitHub에 최초 공유 완료 — 완료: 승인 후 저장소/origin/main·개발 브랜치 업로드와 원격 PROJECT_STATE/최신 일일 기록 일치를 확인하고 창업 프로젝트에서 기준 커밋과 함께 읽기 성공 / 선행: 사용자의 저장소 생성·main fast-forward·최초 push 승인 및 ChatGPT GitHub 앱의 저장소 접근 허용
-2. 경찰 추격 프로토타입 수동 피드백 확인 및 필요한 튜닝 — 완료: 발견/엄폐/추격/접촉 검거/드롭·회복을 직접 플레이하고 문제와 수정 결과를 자동 검증과 구분해 기록 / 선행: d8c37ba Mac ChasePrototype 빌드와 사용자 플레이 피드백
-3. 60초 탐색부터 탈출 팀 승리까지 최소 라운드 연결 — 완료: 서버가 탐색→추격 전환, 후보 목표/출구, 소지자 탈출의 팀 승리를 한 번만 확정하고 두 프로세스에 표시 / 선행: 경찰 체감 확인과 GAME_DESIGN.md의 확정 규칙. 감옥/구출/성장 등은 이번 라운드에 확장하지 않음
+1. 경찰 추격 프로토타입 수동 피드백 확인 및 필요한 튜닝 — 완료: 발견/엄폐/추격/접촉 검거/드롭·회복을 직접 플레이하고 문제와 수정 결과를 자동 검증과 구분해 기록 / 선행: d8c37ba Mac ChasePrototype 빌드와 사용자 플레이 피드백
+2. 60초 탐색부터 탈출 팀 승리까지 최소 라운드 연결 — 완료: 서버가 탐색→추격 전환, 후보 목표/출구, 소지자 탈출의 팀 승리를 한 번만 확정하고 두 프로세스에 표시 / 선행: 경찰 체감 확인과 GAME_DESIGN.md 확정 규칙. 감옥/구출/성장 등은 별도
+3. 창업 프로젝트에서 GitHub 기반 개발 상태 조회 확인 — 완료: ChatGPT가 main의 PROJECT_STATE.md와 최신 일일 기록을 읽고 기준 커밋 및 미검증 사항을 제시 / 선행: ChatGPT GitHub 앱에서 jikyoung/cops-and-robbers 접근 허용. GitHub 원격 업로드/문서 일치는 확인 완료
 <!-- game-daily:end -->

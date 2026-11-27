@@ -58,20 +58,19 @@ Codex에서 **“$game-daily Daily Start 실행”**, **“$game-daily Daily Clo
 
 ## Git과 GitHub
 
-- 현재 개발 브랜치: `codex/police-chase`, 게임 코드 `d8c37ba`. 기존 안정화 `834da84`, P0/Phase0 브랜치와 미커밋 변경을 보존했다.
-- `main`은 공식 원본 기준점 `a69cb8d`다. Phase 0/P0 작업을 승인 없이 main으로 병합하지 않았다.
-- `upstream`은 Unity 공식 원격이며 push URL은 `DISABLED`다. 사용자 저장소인 `origin`은 아직 없다.
-- 사용자 저장소 생성과 최초 push는 승인 전이다. 저장소명 후보는 `jikyoung/cops-and-robbers`, 공개 범위는 **비공개**로 준비했다. 이름 후보는 사용자 확정 사항이 아니다.
-- 다음 게임 작업은 최신 검증 개발 기준점에서 `codex/<기능>` 브랜치를 만든다. 현재 `main`에는 개발 수정이 없으므로 그대로 분기하지 않는다. 커밋은 `feat: 경찰 추격 기능 구현`처럼 Conventional Commits + 한글 설명을 사용한다. 기존 영어 커밋은 재작성하지 않는다.
+- 현재 개발 브랜치: `codex/police-chase`, 게임 코드 `d8c37ba`. 기존 안정화 `834da84`, P0/Phase0 브랜치와 운영 파일을 보존했다.
+- 사용자 승인으로 `main`을 최신 공유 스냅샷으로 fast-forward하고 main/개발 브랜치를 최초 push했다. 기본 브랜치는 main이다. 이후 main 반영도 기존 승인 규칙을 유지한다.
+- 개인 `origin`: `https://github.com/jikyoung/cops-and-robbers.git`, 공개 범위 **비공개**. `upstream`은 Unity 공식 원격이며 push URL은 `DISABLED`다.
+- 다음 게임 작업은 공유된 최신 main 또는 검증된 개발 기준점에서 `codex/<기능>` 브랜치를 만든다. 커밋은 `feat: 경찰 추격 기능 구현`처럼 Conventional Commits + 한글 설명을 사용한다. 기존 영어 커밋은 재작성하지 않는다.
 - 이슈, PR, 리뷰, 개발 기록도 한글로 쓴다. 커밋, push, main 병합은 Daily 작업에 포함하지 않는다.
 
 ## ChatGPT에서 개발 상태 검토
 
-공유 대상은 비공개 `https://github.com/jikyoung/cops-and-robbers`다. 현재 생성/최초 push 승인 전이므로 아직 조회 가능한 개인 원격은 없다. 승인 후 `main`을 공유 기준으로 맞추고 현재 개발 브랜치도 올리는 방안으로 준비했다.
+공유 대상은 [비공개 jikyoung/cops-and-robbers](https://github.com/jikyoung/cops-and-robbers)다. 생성/origin 연결/main 반영/최초 push와 원격 문서 일치 확인을 완료했다. 공유 기준은 `main`, 개발 브랜치는 `codex/police-chase`다.
 
 핵심 기능 완료/방향 변경 → PROJECT_STATE.md 갱신 → 기존 Daily Close로 `docs/daily/YYYY-MM-DD.md` 기록 → 별도 Git 작업에서 검토/커밋/허용된 push 순서로 유지한다. Daily 자체는 커밋/push하지 않으며 main 병합 등 승인 규칙도 유지한다. 원격에 올라간 내용만 ChatGPT가 읽을 수 있다.
 
-최초 공유 후 ChatGPT의 GitHub 저장소 접근 목록에 해당 비공개 저장소를 허용한다. 창업 프로젝트에서 저장소 URL과 브랜치를 지정해 `PROJECT_STATE.md`, 최신 일일 기록, 필요할 때 `MVP_SCOPE.md`/`GAME_DESIGN.md`를 읽고 기준 커밋을 함께 제시하도록 요청한다. 연결이 완료돼도 로컬 파일이나 과거 대화가 자동 복사되지는 않는다. 연결 권한과 실제 조회 성공은 별도로 확인한다.
+ChatGPT의 GitHub 저장소 접근 목록에 해당 비공개 저장소를 허용한다. 창업 프로젝트에서 저장소 URL과 main을 지정해 `PROJECT_STATE.md`, 최신 일일 기록, 필요할 때 `MVP_SCOPE.md`/`GAME_DESIGN.md`를 읽고 기준 커밋을 함께 제시하도록 요청한다. 연결이 완료돼도 로컬 파일이나 과거 대화가 자동 복사되지는 않는다. GitHub API 원격 확인과 ChatGPT 커넥터의 실제 조회 성공은 별도로 확인한다.
 
 ## 출처와 라이선스
 
