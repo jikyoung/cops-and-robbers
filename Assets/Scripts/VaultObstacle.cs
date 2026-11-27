@@ -1,9 +1,12 @@
 using UnityEngine;
 
-// Attach to low, solid obstacles with a clear top and a landing on the other side.
+// Marks a solid obstacle that can be climbed if the top is in reach and the exit is clear.
 [RequireComponent(typeof(BoxCollider))]
 public sealed class VaultObstacle : MonoBehaviour
 {
+    private const float MinHeightRatio = 0.82f;
+    private const float MaxHeightRatio = 1.15f;
+
     public struct Path
     {
         public Vector3 Retreat, Rise, Cross, Land;
@@ -35,7 +38,8 @@ public sealed class VaultObstacle : MonoBehaviour
         if (Vector3.Dot(across, direction) < 0.55f) return false;
         Bounds box = front.collider.bounds;
         float top = box.max.y;
-        if (top - feet.y < 0.7f || top - feet.y > 2.8f) return false;
+        float heightRatio = (top - feet.y) / height;
+        if (heightRatio < MinHeightRatio || heightRatio > MaxHeightRatio) return false;
         // Cross perpendicular to the wall so a diagonal approach still has a predictable exit.
         const float depthProbe = 3.35f;
         if (!front.collider.Raycast(new Ray(front.point + across * depthProbe, -across), out var back, depthProbe))

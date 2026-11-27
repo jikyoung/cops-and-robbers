@@ -1,6 +1,6 @@
 # 3D 경찰과 도둑
 
-NPC 경찰을 피해 물건을 가져와 탈출하는 협동 게임을 만든다. 현재 Chase Prototype v2는 작은 박스 맵에서 수십 초간 추격, 잡기 회피와 낮은 벽 넘기의 재미를 검증하는 단계다.
+NPC 경찰을 피해 물건을 가져와 탈출하는 협동 게임을 만든다. 현재 Chase Prototype v2는 작은 박스 맵에서 수십 초간 추격, 잡기 회피와 높이별 장애물 넘기의 재미를 검증하는 단계다.
 
 - [확정 기획](GAME_DESIGN.md): 게임 규칙과 방향
 - [개발 범위](MVP_SCOPE.md): 이번 작업과 제외 범위
@@ -28,11 +28,11 @@ WASD 이동, 마우스 시점, Shift 달리기, Space 점프, E 집기/던지기
 
 ## Chase Prototype v2 실행
 
-프로젝트 루트에서 `python3 tools/phase0.py local-host --chase --port 7797`을 실행한다. 손 짚기가 들어간 `Builds/Mac/ChasePrototypeV2Parkour.app`을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 두 번째 로컬 창은 `local-client --chase --port 7797`로 같은 포트에 접속한다.
+프로젝트 루트에서 `python3 tools/phase0.py local-host --chase --port 7801`을 실행한다. 높이 구분이 적용된 `Builds/Mac/ChasePrototypeV2Climb.app`을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 두 번째 로컬 창은 `local-client --chase --port 7801`로 같은 포트에 접속한다.
 
-빨간 경찰이 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 보라색으로 기울어진 채 회복한다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 주황색 낮은 벽을 바라보고 가까이 가서 `SPACE Vault` 표시가 뜨면 Space를 누른다. 멈춰 있어도 손을 짚고 넘어가며, 빈 바닥에서는 일반 점프를 한다. 파란 벽과 높은 상자로 시야를 가릴 수 있다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
+빨간 경찰이 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 보라색으로 기울어진 채 회복한다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 왼쪽의 낮은 노란 장애물은 달려가며 W + Space로 점프한다. 키 높이 주황 벽은 가까이 가서 `SPACE Climb`이 뜰 때 Space만 눌러도 손을 짚고 오른다. 파란 벽은 시야를 가리는 엄폐물이다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
 
-경찰 자동 검사는 `local-host --chase --port 7797 --headless --chase-test`, 이어서 `local-client --chase --port 7797 --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
+경찰 자동 검사는 `local-host --chase --port 7801 --headless --chase-test`, 이어서 `local-client --chase --port 7801 --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
 
 ## 필요한 검사만 실행
 

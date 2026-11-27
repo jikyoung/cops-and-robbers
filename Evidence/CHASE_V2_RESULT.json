@@ -102,5 +102,34 @@
     "item_regression_passed": 9,
     "screenshot_checked": "Evidence/Raw/chase-parkour-hands-7797.png",
     "scope": "Mac 실프로세스 2개, 자동 입력. 렌더링 화면에서 두 손의 윗면 접촉 확인. 손 연출은 본인 시점, 위치는 기존 이동 복제. 새 빌드 수동 체감과 물건을 든 채 한 손 넘기는 별도 확인 필요."
+  },
+  "height_split": {
+    "base_commit": "ab197b7",
+    "build_log": "Evidence/Raw/build-chase-20261127-174305.log",
+    "rendered_host_log": "Evidence/Raw/chase-height-hands-7802-host.log",
+    "client_log": "Evidence/Raw/chase-height-hands-7802-client.log",
+    "low_barrier_height": 2.2,
+    "climb_wall_height": 6.5,
+    "character_capsule_height": 6.3842,
+    "climb_height_ratio": [
+      0.82,
+      1.15
+    ],
+    "cases": [
+      "NavMesh patrol moves",
+      "wall blocks discovery",
+      "discovery/chase replicated; client agent disabled",
+      "replicated warning, committed lunge, injected sidestep, miss and recovery",
+      "warning and actual successful grab replicate capture, drop and stun",
+      "stun recovery and capture cooldown",
+      "client presses Space at an angle after walking up, plants hands and replicates landing",
+      "host Space vault plants hands then releases on landing",
+      "running Space jump clears low yellow barrier without a climb",
+      "blue cover wall stays solid"
+    ],
+    "items_passed": 9,
+    "items_log": "Evidence/Raw/chase-height-items-7803-host.log",
+    "screenshot_checked": "Evidence/Raw/chase-height-hands-7802.png",
+    "scope": "Mac local two-process input injection and rendered host screenshot. Manual timing/feel remains unverified."
   }
 }

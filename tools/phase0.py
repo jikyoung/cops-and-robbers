@@ -36,7 +36,7 @@ def main():
     timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     log = evidence / f'{args.action}-{timestamp}.log'
     if args.action.startswith('local-'):
-        app_name = 'ChasePrototypeV2Parkour' if args.chase else 'Phase0'
+        app_name = 'ChasePrototypeV2Climb' if args.chase else 'Phase0'
         app = ROOT / f'Builds/Mac/{app_name}.app'
         info = app / 'Contents/Info.plist'
         if not info.is_file():

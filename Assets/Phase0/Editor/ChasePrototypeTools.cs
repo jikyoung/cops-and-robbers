@@ -20,7 +20,7 @@ public static class ChasePrototypeTools
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scenes/ChasePrototype.unity" },
-            locationPathName = "Builds/Mac/ChasePrototypeV2Parkour.app",
+            locationPathName = "Builds/Mac/ChasePrototypeV2Climb.app",
             target = BuildTarget.StandaloneOSX,
             options = BuildOptions.Development
         });
@@ -121,12 +121,11 @@ public static class ChasePrototypeTools
         Box(geometry.transform, "North wall", new Vector3(0, 4, 25), new Vector3(60, 8, 1));
         Box(geometry.transform, "South wall", new Vector3(0, 4, -25), new Vector3(60, 8, 1));
         Tint(Box(geometry.transform, "Sight-blocking wall", new Vector3(0, 3.5f, 0), new Vector3(2, 7, 16)), "Cover", new Color(0.27f, 0.47f, 0.61f));
-        var vault = Box(geometry.transform, "Orange vault wall", new Vector3(-12, 1.1f, -8), new Vector3(7, 2.2f, 1.05f));
+        var vault = Box(geometry.transform, "Orange climb wall", new Vector3(-12, 3.25f, -8), new Vector3(7, 6.5f, 1.05f));
         vault.AddComponent<VaultObstacle>();
         Tint(vault, "Vault", new Color(0.95f, 0.44f, 0.12f));
-        var secondVault = Box(geometry.transform, "Orange vault wall east", new Vector3(18, 1.1f, -15), new Vector3(1.05f, 2.2f, 7));
-        secondVault.AddComponent<VaultObstacle>();
-        Tint(secondVault, "Vault", new Color(0.95f, 0.44f, 0.12f));
+        var jump = Box(geometry.transform, "Yellow jump barrier", new Vector3(-21, 1.1f, -9), new Vector3(5, 2.2f, 1.05f));
+        Tint(jump, "Warning", new Color(1f, 0.67f, 0.06f));
         Tint(Box(geometry.transform, "Cover box", new Vector3(15, 3.5f, 8), new Vector3(5, 7, 5)), "Cover", new Color(0.27f, 0.47f, 0.61f));
         var surface = geometry.AddComponent<NavMeshSurface>();
         surface.collectObjects = CollectObjects.Children;

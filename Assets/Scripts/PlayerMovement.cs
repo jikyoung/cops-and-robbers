@@ -33,7 +33,7 @@ public class PlayerMovement : MonoBehaviour
     private float _coyoteTimer;
     private float _jumpBufferTimer;
     private bool _slamming;
-    private const float VaultDuration = 0.62f;
+    private const float VaultDuration = 1.05f;
     private float _vaultTime;
     private float _nextVaultHint;
     private Vector3 _vaultOrigin;
@@ -248,10 +248,10 @@ public class PlayerMovement : MonoBehaviour
         if (_vaultHands == null) _vaultHands = gameObject.AddComponent<VaultHands>();
         Vector3 grip = (_vaultPath.LeftGrip + _vaultPath.RightGrip) * 0.5f - _cameraPoint.position;
         float gripPitch = Mathf.Atan2(-grip.y, Mathf.Max(0.1f, Vector3.ProjectOnPlane(grip, Vector3.up).magnitude)) * Mathf.Rad2Deg;
-        float down = Mathf.Clamp(gripPitch - 17f, _cameraPitch, Mathf.Max(_cameraPitch, 59));
+        float ledgePitch = Mathf.Clamp(gripPitch - 17f, -34f, 59f);
         float lean = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.02f, 0.24f, progress)) *
             (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.62f, 0.97f, progress)));
-        _cameraPoint.localEulerAngles = new Vector3(Mathf.Lerp(_cameraPitch, down, lean), 0, 0);
+        _cameraPoint.localEulerAngles = new Vector3(Mathf.Lerp(_cameraPitch, ledgePitch, lean), 0, 0);
         _vaultHands.Show(_playerCamera, _vaultPath, progress, _interaction != null && _interaction.HeldItem != null);
     }
 
