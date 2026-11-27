@@ -20,6 +20,7 @@ public class PlayerInteraction : NetworkBehaviour
 
     public bool IsRotatingItem { get; private set; }
     public PickupItem HeldItem => _heldItem;
+    public bool InputBlocked { get; set; }
 
     private void Awake()
     {
@@ -56,6 +57,7 @@ public class PlayerInteraction : NetworkBehaviour
     private void Update()
     {
         RefreshHeldItem();
+        if (InputBlocked) { IsRotatingItem = false; return; }
         HandlePickup();
         HandleItemRotation();
     }
@@ -70,7 +72,7 @@ public class PlayerInteraction : NetworkBehaviour
 
     public void Interact()
     {
-        if (!IsSpawned || !IsOwner) return;
+        if (!IsSpawned || !IsOwner || InputBlocked) return;
         RefreshHeldItem();
         if (_heldItem != null)
             DropItem();

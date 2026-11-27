@@ -1,0 +1,90 @@
+{
+  "date_kst": "2026-11-27",
+  "base_commit": "834da84",
+  "branch": "codex/police-chase",
+  "scope": "Mac 실제 두 프로세스의 스크립트 기반 검사. 경찰 추격의 수동 조작감, 실제 4인과 외부 Relay는 미검증.",
+  "implementation": {
+    "map": "60x50 박스 맵, 벽/엄폐물/점프 박스, 물건 하나",
+    "police": "호스트 권한 NavMesh 순찰, 시야각130도/거리26m 및 벽 가림, 추격속도12/순찰5, 시야 상실3초 후 순찰",
+    "capture": "현재 캐릭터 캡슐 치수 기반 접촉, 서버 물건 드롭, 2초 이동/상호작용 정지, 이후3초 재검거 유예. 감옥/승패 없음."
+  },
+  "build": {
+    "result": "PASS",
+    "errors": 0,
+    "pickup_raycast_regressions": 4,
+    "log": "Evidence/Raw/build-chase-20261127-132717.log"
+  },
+  "two_process": {
+    "result": "PASS",
+    "cases": [
+      "NavMesh patrol moves",
+      "wall blocks discovery",
+      "discovery/chase replicated; client agent disabled",
+      "real pursuit/contact capture/drop/stun on both processes",
+      "stun recovery and capture cooldown"
+    ],
+    "host_log": "Evidence/Raw/local-host-20261127-132830.log",
+    "client_log": "Evidence/Raw/local-client-20261127-132830.log",
+    "contact_log": [
+      "CHASE_CONTACT police=(6.00, 0.08, -9.90) player=(6.00, 3.27, -12.00) distance=2.09 limit=2.60"
+    ]
+  },
+  "item_regression_on_chase_build": {
+    "result": "PASS",
+    "cases": [
+      "out-of-range and forged sender rejected",
+      "occluded pickup rejected without optimistic cache",
+      "simultaneous pickup single winner",
+      "non-holder drop/rotation/pickup rejected",
+      "real wall auto-drop clears both caches",
+      "E input binding reacquires after automatic drop (injected keyboard)",
+      "E input binding throws (injected keyboard)",
+      "reacquire after throw",
+      "holder disconnect releases item"
+    ],
+    "host_log": "Evidence/Raw/local-host-20261127-132908.log",
+    "client_log": "Evidence/Raw/local-client-20261127-132908.log"
+  },
+  "failed_attempts": [
+    {
+      "log": "Evidence/Raw/local-host-20261127-132333.log",
+      "result": "FAIL",
+      "reason": "순찰 단독 시험의 준비 전에 경찰이 플레이어를 발견. 초기 배치를 시야 밖으로 옮긴 뒤 순찰 검사를 통과."
+    },
+    {
+      "log": "Evidence/Raw/local-host-20261127-132542.log",
+      "result": "FAIL",
+      "reason": "발견 확인 단계에서 예상보다 먼저 검거됨. 워프 후 정지 상태/위치 선행 검사를 추가하고 현재 위치/캡슐 치수의 접촉 거리 계산으로 보완한 뒤 전체 통과."
+    }
+  ],
+  "source_sha256": {
+    "Assets/Scripts/PoliceNpc.cs": "4714d17f9d4698873e3fd4f590e3fe104cd911b8a45e3a2dae218e5756b20cdd",
+    "Assets/Scripts/PlayerCaptureState.cs": "1ac0d6d1504b1e2f35d2d0ffba7c4811c1f676e13f1a9697280f91c47a7eadc3",
+    "Assets/Scripts/PlayerMovement.cs": "98b1c3b6730063a8acfff69c8375d9488a9d541997553a2a85d4a8ad5f8acbfb",
+    "Assets/Scripts/PlayerInteraction.cs": "ccf91ebe4121eba70f74fc4cf2801946e9fda3e95e4b6dcd869fc6875476e184",
+    "Assets/Scripts/PickupItem.cs": "074c629a6037dc398a97ab6208a4e0883c3d40eb26f937a1e04eb693858fc626",
+    "Assets/Phase0/Runtime/ChaseArena.cs": "9e24b6d439d8102093bff5feb052bd2de1a7342012aa026905f402cb1d4a0813",
+    "Assets/Phase0/Runtime/ChasePrototypeProbe.cs": "4f18972087fb4345fd5dcb8363107aa0f24db3744fdc6994f91c56c31e40dd95",
+    "Assets/Phase0/Editor/ChasePrototypeTools.cs": "8c5190defee39d19e2ab77e894e022b2415036971f1d36cc9baf956a40404d1a",
+    "Assets/Scenes/ChasePrototype.unity": "2ccf4e6a0aa9efa6355cf81fbf4ff8965d73bff6c28e9d93b0ad33be5b231bbf",
+    "Assets/Prefabs/Police.prefab": "5ff4f78d6dfa22d1aebf836420ff84b35a3ea9fb15fa3ada051382c090760ef3",
+    "Assets/Prefabs/Chase Player.prefab": "6df0638a09a4ac0cbc6b2857a753402186ccd3f59ec9f5d7e706f988901aaa17"
+  },
+  "manual_police_play": "UNVERIFIED",
+  "manual_previous_interaction": "사용자 “응 다 잘돼.” 확인. Evidence/INTERACTION_STABILITY_RESULT.json에 별도 기록.",
+  "rendered_movement": {
+    "scope": "경찰이 동작하는 단일 렌더링 호스트에서 W/S 입력 주입으로 20초 이동. 수동 조작감이나 두 렌더링 창 성능 검증은 아님.",
+    "frames": 1196,
+    "mean_fps": 59.8,
+    "p95_frame_ms": 17.0,
+    "path_length_metres": 154.8,
+    "focused_frames": 1196,
+    "size": [
+      960,
+      540
+    ],
+    "log": "Evidence/Raw/local-host-20261127-133001.log",
+    "captures_before_sample_end": 1,
+    "capture_count_scope": "앱 시작~20초 이동 표본 종료까지(초기 5초 준비 포함). 표본 종료 후 로그는 제외."
+  }
+}

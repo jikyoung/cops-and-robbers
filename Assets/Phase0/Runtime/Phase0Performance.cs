@@ -12,7 +12,7 @@ namespace CopsAndRobbers.Phase0
         {
             if (Application.isBatchMode) return;
             string scene = SceneManager.GetActiveScene().name;
-            if (scene != "Multiplayer" && scene != "Singleplayer") return;
+            if (scene != "Multiplayer" && scene != "Singleplayer" && scene != "ChasePrototype") return;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             var pipeline = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;

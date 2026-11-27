@@ -14,12 +14,14 @@ EDITOR = pathlib.Path('/Applications/Unity/Hub/Editor/6000.3.5f2/Unity.app/Conte
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'build-mac', 'build-windows', 'local-host', 'local-client'])
+    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'build-mac', 'build-chase', 'build-windows', 'local-host', 'local-client'])
     parser.add_argument('--editor', type=pathlib.Path, default=EDITOR)
     parser.add_argument('--scenario', action='store_true', help='Opt-in scripted client interaction integration scenario')
     parser.add_argument('--headless', action='store_true', help='Run a network test process without rendering')
     parser.add_argument('--stability', choices=['host', 'client', 'reconnect'], help='Opt-in real-process item and reusable-slot checks')
     parser.add_argument('--movement-sample', action='store_true', help='Rendered injected-W/S performance sample, not manual feel')
+    parser.add_argument('--chase', action='store_true', help='Run the small police-chase build instead of the original sample')
+    parser.add_argument('--chase-test', action='store_true', help='Opt-in real-process police checks')
     args = parser.parse_args()
     if args.action == 'check':
         print(f'Editor installed: {args.editor.is_file()}')
@@ -31,7 +33,8 @@ def main():
     timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     log = evidence / f'{args.action}-{timestamp}.log'
     if args.action.startswith('local-'):
-        app = ROOT / 'Builds/Mac/Phase0.app'
+        app_name = 'ChasePrototype' if args.chase else 'Phase0'
+        app = ROOT / f'Builds/Mac/{app_name}.app'
         info = app / 'Contents/Info.plist'
         if not info.is_file():
             print('BLOCKED: build the Mac sample first.', file=sys.stderr)
@@ -39,16 +42,16 @@ def main():
         if args.action == 'local-client':
             # A distinct bundle id lets macOS and UI tools select the client independently.
             source = app
-            app = ROOT / 'Builds/Mac/Phase0Client.app'
+            app = ROOT / f'Builds/Mac/{app_name}Client.app'
             if app.exists():
                 shutil.rmtree(app)
             shutil.copytree(source, app, symlinks=True)
             info = app / 'Contents/Info.plist'
             with info.open('rb') as stream:
                 client_info = plistlib.load(stream)
-            client_info['CFBundleIdentifier'] = 'com.copsandrobbers.phase0.client'
-            client_info['CFBundleName'] = 'Phase0Client'
-            client_info['CFBundleDisplayName'] = 'Phase0Client'
+            client_info['CFBundleIdentifier'] = f'com.copsandrobbers.{app_name.lower()}.client'
+            client_info['CFBundleName'] = app_name + 'Client'
+            client_info['CFBundleDisplayName'] = app_name + 'Client'
             with info.open('wb') as stream:
                 plistlib.dump(client_info, stream)
             subprocess.run(['codesign', '--force', '--deep', '--sign', '-', str(app)], check=True)
@@ -63,6 +66,8 @@ def main():
             command.extend(['-phase0-stability', args.stability])
         if args.movement_sample:
             command.extend(['-phase0-scenario', 'movement'])
+        if args.chase_test:
+            command.append('-chase-test')
         if args.headless:
             command.extend(['-batchmode', '-nographics'])
         process = subprocess.Popen(command, cwd=ROOT, start_new_session=True,
@@ -77,6 +82,8 @@ def main():
     if args.action == 'navmesh':
         command.remove('-quit')
         command.extend(['-executeMethod', 'Phase0Tools.RunNavMeshProbeBatch'])
+    elif args.action == 'build-chase':
+        command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildMac'])
     elif args.action != 'compile':
         target, method = ('OSXUniversal', 'BuildMac') if args.action == 'build-mac' else ('Win64', 'BuildWindows')
         command.extend(['-buildTarget', target, '-executeMethod', f'Phase0Tools.{method}'])

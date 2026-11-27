@@ -86,9 +86,15 @@
     "failure": "Race had no winner because aim was set before the scaled capsule settled on the test floor. Fixed the fixture to settle, then aim and assert a visible target before positive/negative requests. Subsequent complete suite passed."
   },
   "manual_validation": {
-    "physical_E": "UNVERIFIED",
-    "rotation_with_mouse": "UNVERIFIED",
-    "movement_feel": "UNVERIFIED",
-    "two_rendered_windows": "UNVERIFIED"
-  }
+    "physical_E": "PASS_USER_REPORTED",
+    "rotation_with_mouse": "PASS_USER_REPORTED",
+    "movement_feel": "PASS_USER_REPORTED",
+    "automatic_drop_reacquire": "PASS_USER_REPORTED",
+    "two_rendered_windows": "UNVERIFIED",
+    "evidence": {
+      "date_kst": "2026-11-27",
+      "source": "사용자가 수동 확인 안내 후 “응 다 잘돼.”라고 응답. 단일 창에서 안내한 E/회전/자동 드롭 후 재획득/이동 체감의 사용자 확인이며 측정 FPS나 외부 멀티 검증은 아님."
+    }
+  },
+  "validated_commit": "834da84"
 }

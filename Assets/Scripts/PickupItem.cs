@@ -144,6 +144,7 @@ public class PickupItem : NetworkBehaviour
         foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
             if (spawned.TryGetComponent<PickupItem>(out var other) && other.HeldBy.Value == clientId) return;
         var player = client.PlayerObject;
+        if (player.TryGetComponent<PlayerCaptureState>(out var capture) && capture.IsStunned) return;
         var cameraPoint = player.transform.Find("CameraPoint");
         var movement = player.GetComponent<PlayerMovement>();
         if (cameraPoint == null || movement == null) return;
@@ -175,5 +176,10 @@ public class PickupItem : NetworkBehaviour
         _stuckTimer = 0f;
         HeldBy.Value = ulong.MaxValue;
         if (throwItem) _rb.AddForce(throwDir * 4f, ForceMode.Impulse);
+    }
+
+    public void DropForCapture(ulong playerId)
+    {
+        if (IsServer && HeldBy.Value == playerId) Release(false);
     }
 }

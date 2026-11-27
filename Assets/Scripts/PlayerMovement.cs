@@ -34,6 +34,7 @@ public class PlayerMovement : MonoBehaviour
     private bool _slamming;
 
     public Ray InteractRay { get; private set; }
+    public bool InputBlocked { get; set; }
     public float InteractRange => _settings != null ? _settings.interactRange : 5f;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -130,6 +131,13 @@ public class PlayerMovement : MonoBehaviour
 
         HandleLook();
         InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
+        if (InputBlocked)
+        {
+            _horizontalVelocity = Vector3.zero;
+            _verticalVelocity = 0;
+            _jumpBufferTimer = 0;
+            return;
+        }
         HandleMovement();
     }
 

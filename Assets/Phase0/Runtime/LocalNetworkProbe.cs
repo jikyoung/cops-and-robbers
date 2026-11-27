@@ -20,8 +20,9 @@ namespace CopsAndRobbers.Phase0
         private static void Bootstrap()
         {
             string role = Argument("-phase0-role");
+            if (role == null && SceneManager.GetActiveScene().name == "ChasePrototype") role = "host";
             if (role != "host" && role != "client") return;
-            if (SceneManager.GetActiveScene().name != "Multiplayer") return;
+            if (SceneManager.GetActiveScene().name != "Multiplayer" && SceneManager.GetActiveScene().name != "ChasePrototype") return;
 
             foreach (var lobby in FindObjectsByType<LobbyController>(FindObjectsSortMode.None))
                 lobby.enabled = false;
