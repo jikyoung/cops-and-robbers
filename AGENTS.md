@@ -9,6 +9,7 @@
 - 이어서 작업할 때 PROJECT_STATE.md의 현재 상태와 다음 작업을 확인한다.
 - 규칙 변경은 GAME_DESIGN.md, 범위 판단은 MVP_SCOPE.md, 실행은 README.md를 참조한다.
 - 개발 시작/종료 요청은 .agents/skills/game-daily/SKILL.md를 사용한다.
+- 기능 검증·플레이 피드백·공유는 .agents/skills/feature-close/SKILL.md를 사용한다.
 - 관련 없는 문서를 매번 읽거나 모든 문서를 일괄 갱신하지 않는다.
 - 핵심 기능 완료나 개발 방향 변경 시 PROJECT_STATE.md를 현재 상태로 갱신한다.
 

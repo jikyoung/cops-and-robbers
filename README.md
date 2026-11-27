@@ -28,11 +28,11 @@ WASD 이동, 마우스 시점, Shift 달리기, Space 점프, E 집기/던지기
 
 ## Chase Prototype v2 실행
 
-프로젝트 루트에서 `python3 tools/phase0.py local-host --chase --port 7801`을 실행한다. 높이 구분이 적용된 `Builds/Mac/ChasePrototypeV2Climb.app`을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 두 번째 로컬 창은 `local-client --chase --port 7801`로 같은 포트에 접속한다.
+기존 게임 창을 닫은 뒤 프로젝트 루트에서 `python3 tools/phase0.py local-host --chase`를 실행한다. 높이 구분이 적용된 `Builds/Mac/ChasePrototypeV2Climb.app`과 기본 포트 7777을 사용한다. 빌드가 없으면 Editor를 닫고 `python3 tools/phase0.py build-chase`를 실행한다. 혼자 플레이할 때 게임 창 하나면 된다.
 
 빨간 경찰이 노란색으로 바뀌고 방향 표시와 예고음이 나오면 A/D나 Shift로 옆으로 피한다. 경찰은 표시한 방향으로 돌진하며, 헛손질하면 보라색으로 기울어진 채 회복한다. 잡히면 물건을 떨어뜨리고 2초 동안 이동·상호작용이 멈춘다. 왼쪽의 낮은 노란 장애물은 달려가며 W + Space로 점프한다. 키 높이 주황 벽은 가까이 가서 `SPACE Climb`이 뜰 때 Space만 눌러도 손을 짚고 오른다. 파란 벽은 시야를 가리는 엄폐물이다. 발견·경고·성공·실패 효과음과 기본/추격 음악은 프로젝트 코드에서 합성한다.
 
-경찰 자동 검사는 `local-host --chase --port 7801 --headless --chase-test`, 이어서 `local-client --chase --port 7801 --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
+경찰 자동 검사는 `local-host --chase --headless --chase-test`, 이어서 `local-client --chase --headless --chase-test`다. 모든 인자는 `python3 tools/phase0.py` 뒤에 붙인다. 예고 거리·시간, 돌진 속도·시간, 잡기 거리와 실패 회복은 Unity의 Police 프리팹에 있는 Grab tuning에서 바꾸고 다시 빌드할 수 있다.
 
 ## 필요한 검사만 실행
 
@@ -58,7 +58,7 @@ Codex에서 **“$game-daily Daily Start 실행”**, **“$game-daily Daily Clo
 
 ## Git과 GitHub
 
-- Chase Prototype v2는 로컬 `codex/chase-v2`에서 개발한다. 원격 공유 기준 `main`과 v1 브랜치 `codex/police-chase`는 `3c36ba2`다.
+- Chase Prototype v2의 개발·공유 브랜치는 `codex/chase-v2`다. 기본 브랜치 `main`과 v1 브랜치 `codex/police-chase`는 `3c36ba2`다.
 - 사용자 승인으로 `main`을 최신 공유 스냅샷으로 fast-forward하고 main/개발 브랜치를 최초 push했다. 기본 브랜치는 main이다. 이후 main 반영도 기존 승인 규칙을 유지한다.
 - 개인 `origin`: `https://github.com/jikyoung/cops-and-robbers.git`, 공개 범위 **비공개**. `upstream`은 Unity 공식 원격이며 push URL은 `DISABLED`다.
 - 다음 게임 작업은 공유된 최신 main 또는 검증된 개발 기준점에서 `codex/<기능>` 브랜치를 만든다. 커밋은 `feat: 경찰 추격 기능 구현`처럼 Conventional Commits + 한글 설명을 사용한다. 기존 영어 커밋은 재작성하지 않는다.
@@ -70,7 +70,7 @@ Codex에서 **“$game-daily Daily Start 실행”**, **“$game-daily Daily Clo
 
 핵심 기능 완료/방향 변경 → PROJECT_STATE.md 갱신 → 기존 Daily Close로 `docs/daily/YYYY-MM-DD.md` 기록 → 별도 Git 작업에서 검토/커밋/허용된 push 순서로 유지한다. Daily 자체는 커밋/push하지 않으며 main 병합 등 승인 규칙도 유지한다. 원격에 올라간 내용만 ChatGPT가 읽을 수 있다.
 
-ChatGPT의 GitHub 저장소 접근 목록에 해당 비공개 저장소를 허용한다. 창업 프로젝트에서 저장소 URL과 main을 지정해 `PROJECT_STATE.md`, 최신 일일 기록, 필요할 때 `MVP_SCOPE.md`/`GAME_DESIGN.md`를 읽고 기준 커밋을 함께 제시하도록 요청한다. 연결이 완료돼도 로컬 파일이나 과거 대화가 자동 복사되지는 않는다. GitHub API 원격 확인과 ChatGPT 커넥터의 실제 조회 성공은 별도로 확인한다.
+ChatGPT의 GitHub 저장소 접근 목록에 해당 비공개 저장소를 허용한다. 창업 프로젝트에서 저장소 URL과 v2 브랜치 `codex/chase-v2`를 지정해 `PROJECT_STATE.md`, 최신 일일 기록, 필요할 때 `MVP_SCOPE.md`/`GAME_DESIGN.md`를 읽고 기준 커밋을 함께 제시하도록 요청한다. 연결이 완료돼도 로컬 파일이나 과거 대화가 자동 복사되지는 않는다. GitHub API 원격 확인과 ChatGPT 커넥터의 실제 조회 성공은 별도로 확인한다.
 
 ## 출처와 라이선스
 

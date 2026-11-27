@@ -131,5 +131,81 @@
     "items_log": "Evidence/Raw/chase-height-items-7803-host.log",
     "screenshot_checked": "Evidence/Raw/chase-height-hands-7802.png",
     "scope": "Mac local two-process input injection and rendered host screenshot. Manual timing/feel remains unverified."
+  },
+  "feature_close": {
+    "date_kst": "2026-11-27",
+    "reviewed_game_commit": "d3b3549",
+    "branch": "codex/chase-v2",
+    "status": "AUTO_VERIFIED_MANUAL_FEEL_DEFERRED",
+    "compile": {
+      "passed": true,
+      "log": "Evidence/Raw/compile-20261127-175432.log"
+    },
+    "chase": {
+      "checks": [
+        "NavMesh patrol moves",
+        "wall blocks discovery",
+        "discovery/chase replicated; client agent disabled",
+        "replicated warning, committed lunge, injected sidestep, miss and recovery",
+        "warning and actual successful grab replicate capture, drop and stun",
+        "stun recovery and capture cooldown",
+        "client presses Space at an angle after walking up, plants hands and replicates landing",
+        "host Space vault plants hands then releases on landing",
+        "running Space jump clears low yellow barrier without a climb",
+        "blue cover wall stays solid"
+      ],
+      "host_log": "Evidence/Raw/chase-height-hands-7810-host.log",
+      "client_log": "Evidence/Raw/chase-height-hands-7810-client.log",
+      "rendered_host": true
+    },
+    "items": {
+      "checks": [
+        "out-of-range and forged sender rejected",
+        "occluded pickup rejected without optimistic cache",
+        "simultaneous pickup single winner",
+        "non-holder drop/rotation/pickup rejected",
+        "real wall auto-drop clears both caches",
+        "E input binding reacquires after automatic drop (injected keyboard)",
+        "E input binding throws (injected keyboard)",
+        "reacquire after throw",
+        "holder disconnect releases item"
+      ],
+      "host_log": "Evidence/Raw/chase-height-items-7811-host.log",
+      "client_log": "Evidence/Raw/chase-height-items-7811-client.log"
+    },
+    "audio": {
+      "code_review": "발견·예고·성공·실패 효과음과 순찰/추격 음악의 전환 흐름을 확인. 렌더링 호스트에서 관련 예외 표식 없음.",
+      "listening": "미검증"
+    },
+    "user_report_confirmed": [
+      "앞선 손 짚기 적용 빌드에서 주황 벽 오르기 동작이 된다고 확인."
+    ],
+    "manual_session": {
+      "log": "Evidence/Raw/local-host-20261127-175604.log",
+      "run": "python3 tools/phase0.py local-host --chase",
+      "port": 7777,
+      "observed_events": [
+        "잡기 성공 및 벽 오르기 착지가 플레이용 호스트 로그에 기록됨. 체감 통과로 해석하지 않음."
+      ]
+    },
+    "review_limits": [
+      "손 짚기 자세는 로컬 1인칭 표현. 착지 위치는 기존 플레이어 이동 복제로 확인.",
+      "실제 인터넷 지연, 두 렌더링 창, 외부 Relay는 이번 범위 밖."
+    ],
+    "sharing": {
+      "url": "https://github.com/jikyoung/cops-and-robbers",
+      "remote_main": "3c36ba2",
+      "status": "사용자 승인 범위인 개발 브랜치 최초 공유 스냅샷",
+      "approved_branch": "codex/chase-v2"
+    },
+    "user_feedback": {
+      "summary": "사용자가 아직 어색한 점이 있지만 지금은 다듬기를 보류하고 나중에 다시 다루기로 함. 세부 항목별 통과 여부는 전달하지 않음.",
+      "disposition": "후속 조작감·사운드 튜닝으로 이관"
+    },
+    "manual_deferred": [
+      "잡기 예고의 가독성과 회피 시간, 돌진 실패 및 회복의 체감",
+      "발견·예고·성공·실패 소리 및 순찰/추격 음악 전환 청취",
+      "낮은 장애물 일반 점프와 키 높이 벽 오르기 비교, E 조작과 검거 시 드롭의 체감"
+    ]
   }
 }
