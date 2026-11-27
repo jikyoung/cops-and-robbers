@@ -113,3 +113,21 @@ InitTestScene*.unity*
 /Evidence/Raw/
 __pycache__/
 .vscode/
+
+# 로컬 인증 정보와 Unity 라이선스
+.env
+.env.*
+!.env.example
+credentials.json
+service-account*.json
+id_rsa
+id_ed25519
+*.pem
+*.key
+*.p12
+*.pfx
+*.keystore
+*.jks
+*.ulf
+*.alf
+.DS_Store

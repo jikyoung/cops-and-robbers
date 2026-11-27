@@ -1,90 +1,64 @@
-# Phase 0 상태
+# 현재 개발 상태
 
-2026-11-26, Asia/Seoul. **Mac 핵심 실행 검증 통과. 수동 조작감과 외부 온라인 검증은 남아 있다.**
+갱신: 2026-11-27 KST, 게임 코드 `d8c37ba`, 개발 브랜치 `codex/police-chase` (`834da84`에서 이어짐). **기존 조작은 사용자 수동 확인을 받았고, 작은 박스 맵의 경찰 순찰/발견/추격/접촉 검거를 구현해 자동 검증했다. 새 경찰의 수동 추격 체감은 확인 대기이며 승패가 있는 한 라운드는 아직 없다.** GitHub 공유는 아직 저장소 생성/최초 push 승인 대기다.
 
-사용자 최신 범위: Mac 한 대에서만 진행. Windows 빌드, 친구의 외부 접속, Cloud 설정은 보류. 게임 전체나 다음 단계 기능은 구현하지 않았다.
+오늘 Daily Start는 11/26 기록과 Git을 읽어 완료했다. P0 구축은 반복하지 않았고 기존 미커밋 변경을 보존했다. `834da84`의 물건 안정화 뒤 사용자가 안내한 수동 확인에 “응 다 잘돼.”라고 답해 E/회전/자동 드롭 후 재획득/기본 이동 체감을 사용자 보고 통과로 기록했다. 이후 경찰 프로토타입을 위 커밋으로 기록했다. push/main 병합은 하지 않았다. 다음은 경찰 수동 피드백, 그 뒤 최소 라운드 연결이다.
 
-## 실행 결과
+## 구현과 검증
 
-| 항목 | 결과 | 실제 증거와 범위 |
+| 영역 | 구현 상태 | 확인된 실행 증거 / 남은 검증 |
 |---|---|---|
-| Mac 환경/도구 | 확인 | M1 Air, CPU 8/GPU 7코어, RAM 16GB, macOS 26.6.2, Rosetta 설치 |
-| Unity 설치/라이선스 | 확인 | 6000.3.5f2 ARM64, Unity Personal 활성, MacStandaloneSupport만 설치 |
-| import/C# 컴파일 | 통과, 부가 경고 있음 | 최초 compile-20261126-161559.log 종료 코드 0 |
-| Mac 빌드/실행 | 통과 | 최종 build-mac-20261126-173933.log: Succeeded, errors=0, 실제 Metal/M1 실행 |
-| 1인 실행/이동 | 확인 범위 있음 | 멀티 씬의 1인 로컬 호스트 실행. CUA W 입력으로 약 5.4m 이동. 별도 Singleplayer 데모 씬은 미실행 |
-| 두 프로세스 접속/이동 | 통과 | 호스트+클라이언트 접속, 실제 W 이동 전파 및 자동 CharacterController 6m 이동 확인 |
-| 물건 집기/던지기/재획득 | 수정 후 자동 검사 통과 | 실제 두 프로세스에서 동일 상호작용 코드 및 NGO 실행. 수동 E 재시험과 조작감은 미확인 |
-| 물건 상태 동기화 | 통과한 사례 있음 | 양쪽 소지 순서 동일: 없음→클라이언트 1→없음→클라이언트 1→없음. 마지막 위치 차이 0.007m |
-| NavMesh 장애물 우회/추격 | 로컬 실험 통과 | 두 목표 이동 PASS. 네트워크 경찰, 시야, 검거는 미구현 |
-| 렌더링 성능 | 단일 창 정지 장면만 측정 | 960×540, 초기 로딩 후 약 59~60fps. 이동/파쿠르 중 체감과 두 렌더링 창 성능은 미검증 |
-| Relay/외부 접속/4인/Windows | 보류 또는 미검증 | 사용자 지시로 Windows/외부 시험 제외. 최대 4인은 코드 분석 결과이며 실제 4인 시험 아님 |
+| 이동/시점/달리기/점프/슬램 | 기존 컨트롤러 재사용 | 기본 이동 체감은 사용자 확인. 추가 파쿠르와 새 경찰 추격 체감은 미검증 |
+| 물건 집기/회전/던지기/재획득 | 서버 승인 기반 보유, 요청자/거리/벽/단일 소지 검증. 클라이언트 물리는 kinematic | 기존 검사와 사용자 수동 E/회전/자동 드롭 후 재획득 통과. 새 추격 빌드에서도 안정화 9항목 회귀 통과. 내려놓기 분리 없음 |
+| 로컬 멀티플레이 | 승인 때 슬롯 예약, 퇴장 때 반환 | 11/27 동일 호스트에 실제 클라이언트 프로세스 6회 재접속, 모두 slot=1 재사용. 소지자 퇴장 시 드롭 확인. 실제 4인/외부 Relay/지연 환경 미검증 |
+| 박스 맵/경찰/검거 | 별도 ChasePrototype 씬. 경찰 한 명의 서버 NavMesh 순찰/시야 발견/추격/접촉 검거. 물건 드롭+2초 이동/상호작용 정지 후 회복, 3초 재검거 유예 | 실제 두 프로세스에서 순찰, 벽 뒤 미발견, 발견/추격 동기화, 접촉 검거/드롭/정지, 회복 5항목 통과. 클라이언트 Agent 비활성 확인. 수동 체감 미검증. 감옥 대신 임시 효과이며 잡기 동작은 아직 없음 |
+| 게임 상태 | Lobby/Playing만 구현 | 60초 탐색, 무작위 목표/출구, 감옥/구출, 팀 승패, 분노/포인트/순위는 미구현 |
+| Mac 빌드/성능 | 기존 샘플과 별도 ChasePrototype 앱, 오류 0 | 경찰이 동작하는 단일 960×540 창에서 20초 W/S 입력 주입: 평균 59.8fps, p95 17.0ms, 경로154.8m. 실제 두 렌더링 창/수동 경찰 체감은 미검증 |
+| 별도 싱글/음성/Windows | 경로 일부 있음 또는 비활성 | 별도 Singleplayer 데모 씬은 미실행. 음성은 비활성, Windows와 외부 시험은 사용자 지시로 보류 |
 
-원본 실행 로그는 `Evidence/Raw/`에 보존하고 Git에서 제외한다. 공유 가능한 짧은 측정 결과는 `Evidence/NETWORK_RESULT.json`, `Evidence/PERFORMANCE_RESULT.json`에 기록했다. 측정은 통과한 사례의 증거이며 일반적인 안정성/성능 보장은 아니다.
+11/27 증거: `Evidence/INTERACTION_STABILITY_RESULT.json`, `Evidence/MOVEMENT_PERFORMANCE_RESULT.json`. 원본은 `Evidence/Raw/`의 `build-mac-20261127-130449.log`, `local-*-20261127-130558.log` (안정화 9항목), `reconnect-20261127-{1..6}.log`, `local-*-20261127-130723.log` (기존 회귀, 이동6.03m), `local-host-20261127-130802.log` (이동 성능). 검증 앱은 전부 종료했다. 첫 안정화 시도는 테스트 바닥 착지 전 조준으로 경쟁 집기가 실패했으며, 착지 후 조준/가시 대상 선행 검사를 추가한 뒤 전체 통과했다. 자동 입력을 수동 플레이로 기록하지 않는다.
 
-## 지금 사용할 파일과 실행 방법
+경찰 증거: `Evidence/POLICE_PROTOTYPE_RESULT.json`; 원본 `build-chase-20261127-132717.log`, `local-*-20261127-132830.log` (경찰5항목), `local-*-20261127-132908.log` (물건 회귀9항목), `local-host-20261127-133001.log` (렌더링 이동). 순찰 준비 중 사전 발견과 발견 확인 전 조기 검거로 시험이 각각 실패했다. 초기 배치/워프 후 정지 검사를 보완하고 현재 캡슐 치수의 접촉 거리 계산 후 전체 통과했다. 실패 원본도 보존했다. 위 경찰 검사는 스크립트 기반이며 수동 플레이가 아니다.
 
-- Editor: `/Applications/Unity/Hub/Editor/6000.3.5f2/Unity.app`
-- Hub 4.0.2: `.phase0-tools/Unity Hub.app` (공식 ARM64 다운로드, 서명과 macOS 공증 확인). 사용자가 약관 동의와 로그인 직접 완료.
-- Mac 앱: `Builds/Mac/Phase0.app`, 약 376MiB, ARM64+x86_64 universal Mono 개발 빌드.
-- 현재 수정된 게임 창 하나만 실행해 두었다. WASD, 마우스, Shift, Space, E, 우클릭 회전. 원본에서 E로 내려놓는 동작은 힘을 가해 던지는 동작이며 별도 내려놓기는 아직 없다.
-- 로컬 시험 메뉴에서는 PauseUI를 꺼 두었으므로 창 전환은 Cmd+Tab, 종료는 창 닫기를 사용한다.
+이전 11/26 증거: `Evidence/NETWORK_RESULT.json`, `Evidence/PERFORMANCE_RESULT.json`; 원본은 Git 제외된 `Evidence/Raw/`의 `build-mac-20261126-173933.log`, `local-*-20261126-175302.log`, `navmesh-20261126-162759.log`. 독립 NavMesh는 오늘 재실행하지 않았다. 첫 NavMesh 실패는 캡슐 중심/바닥 높이를 함께 비교한 도착 판정 오류였으며 수평 거리+remainingDistance 수정 후 통과했다.
 
-```sh
-python3 tools/phase0.py local-host
-# 필요할 때만 두 번째 앱을 실행한다.
-python3 tools/phase0.py local-client
-# 자동 검사: 기존 시험 앱들을 닫은 후, 렌더링 없이 두 프로세스로 실행한다.
-python3 tools/phase0.py local-host --headless
-python3 tools/phase0.py local-client --headless --scenario
-```
+## 환경과 구조
 
-실행 도구는 PID와 로그 경로를 출력한다. 같은 역할의 앱을 중복 실행하지 않는다. 클라이언트는 별도 bundle ID의 `Phase0Client.app` 시험용 복사본을 만들고 로컬 ad-hoc 서명한다. 외부 배포본이 아니다.
+- 경로: `/Users/nam-youngjik/Documents/ChatGPT/project`. M1 Air, RAM 16GB, macOS 26.6.2, Rosetta. 이번 감사에서 여유 공간 약 45GiB 확인.
+- Unity 6000.3.5f2 ARM64 및 MacStandaloneSupport. C#/URP 17.3.0, NGO 2.12.0, Transport 2.6.0, Multiplayer Services 2.2.3, Input System 1.17.0, Cinemachine 3.1.3, AI Navigation 2.0.9, ProBuilder 6.0.9. Vivox 16.11.0은 기본 비활성화. 원본 issuer/appconfig 메타데이터가 남아 있지만 tokenKey는 빈 값이며, 추후 서비스 연결 시 본인 설정 확인이 필요하다.
+- 플레이어와 CameraPoint 이동은 owner 권한, 물건/경찰 AI/검거/현재 게임 상태는 server 권한이다. 경찰 클라이언트는 NetworkTransform과 상태만 표시한다. 별도 Chase Player prefab이 기존 컨트롤러를 재사용하며 PlayerCaptureState.TryCapture가 향후 잡기 동작의 검거 확정 지점이다. 승패는 아직 없다.
+- Mac Mono 빌드는 전체 Xcode나 별도 .NET SDK 추가 없이 성공했다. 실행 방법은 README.md, 규칙은 GAME_DESIGN.md, 범위는 MVP_SCOPE.md에 둔다.
 
-Editor를 닫은 상태에서 `python3 tools/phase0.py compile`, `navmesh`, `build-mac` 사용 가능. Mac 빌드는 조준 회귀 검사 4개를 먼저 실행한다. Editor 메뉴 `Phase0 > Create NavMesh probe scene`으로 NavMesh 실험을 직접 Play할 수도 있다. Windows 메뉴/명령은 후속용으로만 남기고 실행하지 않았다.
+## 미해결 문제와 병목
 
-## 사용자 피드백과 수정
+1. 기존 보유/요청자/거리 문제는 수정하고 수동 사용자 확인까지 받았다. 경찰 프로토타입의 발견 거리/속도/접촉 검거 체감과 지연 환경 결과는 남아 있다.
+2. 슬롯 반환은 수정했고 같은 호스트에 6회 재접속을 통과했다. 실제 4인 동시 접속/입장 취소 등 전체 접속 안정성 검증은 남아 있다.
+3. NetworkRigidbody를 추가하지 않고 클라이언트 Rigidbody를 kinematic으로 두어 이중 시뮬레이션을 막았다. 서버 NetworkTransform을 유지하며 지연/장시간의 물리 보정은 미검증이다.
+4. 기존 E 실패/렉은 수정 후 사용자가 정상이라고 확인했다. 현재 Retina/SSAO/후처리 끔, 렌더 스케일0.75, 그림자20m, 전경60/배경30fps다. 새 추격 빌드는 단일 렌더링 이동 수치만 확인했으며 수동 체감은 별도다.
+5. CUA 게임 캡처가 로고에 머물렀고 마우스 조작 전달이 확인되지 않았다. 사용자는 실제 회색 맵을 확인했다. 자동 검사를 수동 검증으로 바꾸어 기록하지 않는다.
+6. Terrain 빌드 비용을 피하기 위해 원본 씬은 유지하고 별도 작은 박스 맵을 만들었다. 경찰 튜닝은 이 맵에서 진행한다.
+7. Domain_Reload_Analyzer 내부 경고, Cinemachine HDRP 참조 경고, batch SearchDatabase 인덱서 예외가 기존 로그에 있다. 빌드/자동 시나리오 통과와 구분하며 현시점 수정 대상으로 확대하지 않는다.
 
-1. 사용자가 회색 맵 표시를 확인했지만 **E가 동작하지 않고 렉이 심함**을 보고했다. E 입력은 로그에 도달했으며, 가까운 물건을 내려다볼 때 자기 플레이어 충돌체가 먼저 맞았다.
-2. `PlayerInteraction.FindPickupTarget`에서 거리순 RaycastAll 중 자기 하위 충돌체만 제외했다. 첫 외부 충돌체가 벽/다른 플레이어면 차단을 유지한다. 물건의 하위 충돌체도 인식한다. 실제 Physics 회귀 검사에서 자기 충돌체 제외, 벽 차단, 트리거 제외, 하위 물건 충돌체 인식 **4개 통과**.
-3. 실제 네트워크 자동 시나리오에서는 CharacterController로 6m 이동하고, 조준한 다음 동일 `Interact()` 경로로 집기/던지기/재획득/마지막 드롭을 수행했다. `local-client-20261126-175302.log`에 4단계 및 최종 PASS, 호스트 로그에도 같은 소지 상태 순서가 남았다. OS 키보드/마우스의 수동 조작 시험을 대체했다고 표시하지 않는다.
-4. 렉 완화를 위해 Retina, SSAO, 카메라 후처리를 비활성화하고 URP 렌더 스케일 0.75, 그림자 거리 20m, 활성 앱 60fps/비활성 앱 30fps 상한을 적용했다. `local-host-20261126-175353.log`에서 초기 로딩 후 정지 장면 약 59~60fps 확인. 체감 개선을 확정하지는 않았다.
+## P0 운영 환경과 Git
 
-CUA의 게임 캡처는 Unity 로고에 머물렀으나 사용자는 실제 회색 맵을 확인했고, 런타임에도 카메라 1개/splashFinished=True가 기록됐다. 한 차례 CUA 호출이 장시간 응답 후 연결 만료로 실패했다. 초기화 후 키보드 전달은 확인했지만 마우스 시점 자동 조작은 확인되지 않아 추가 수동 조작을 요구하지 않고 자동 시나리오로 검사했다.
+- 감사 시작 시 `codex/phase0`, `f0a1f07`, 작업 트리 깨끗함. 이전 로컬 커밋은 `5221fb6`, `f0a1f07`이며 영어 이력은 재작성하지 않았다.
+- P0는 `codex/p0-ops`, 안정화는 `codex/interaction-stability`, 현재 개발은 `codex/police-chase`. 기존 브랜치를 보존했고 `main`은 원본 `a69cb8d`다. main 병합은 하지 않았다.
+- 기존 origin은 Unity 공식 저장소였다. `upstream`으로 변경하고 push URL을 `DISABLED`로 차단. 사용자 원격 origin/개인 저장소는 아직 연결하지 않았다.
+- 로컬 gh는 샌드박스 밖에서 `jikyoung` 인증과 공식 원격 읽기를 확인했다. 샌드박스 안의 인증 실패 출력은 실제 토큰 만료로 확정하지 않는다. 소유 저장소 12개 중 게임명 후보는 발견되지 않았다.
+- 11/27 공유 준비에서 공식 upstream을 `fetch --unshallow --no-tags`로 읽어 전체 이력을 확보했다. 현재 shallow=false, 게임 HEAD까지 커밋14개다. 이력 재작성/main 병합/push는 하지 않았다.
+- 공유 대상 `jikyoung/cops-and-robbers`는 11/27 인증 계정 jikyoung에서 API404이며 소유 저장소 게임명 조회에도 없다. 개인 origin과 push는 없고 ChatGPT의 해당 저장소 조회도 미검증이다. 저장소 생성/최초 push/main 병합/공개 범위 변경은 승인 전이다. 사용자 Git 작성자는 미설정이고 기존 작업 커밋은 Codex 로컬 작성자로 기록됐다.
+- 재생성 디렉터리/원본 로그/빌드는 Git 제외. 새 비밀 파일 무시 규칙 추가. 추적 파일 478개 검사에서 명백한 키 형식 발견 없음(완전한 보안 보장은 아님). Unity가 무시하는 숨김 `.sample.json`을 제외한 에셋의 .meta 존재 확인.
+- 원본 소개용 `.github/media/multi.gif`가 약 62MiB로 가장 크다. 기존 파일/이력은 보존했고 LFS나 이력 재작성은 추가하지 않았다. 새 대용량 원본 영상은 커밋 전에 별도 검토한다.
+- 일상 작업은 프로젝트 Skill `game-daily`와 `tools/dev_daily.py`를 사용한다. 예약은 사용자 선택으로 보류했으며 별도 서버/cron/CI를 만들지 않는다. 수동 검증 결과와 다음 작업은 아래 최신 기록 블록에서 연결한다.
 
-## 환경/의존성과 코드 구조
+핵심 기능 완료/방향 변경 때 이 문서를 갱신하고 기존 Daily Close로 실제 구현/검사/미해결 문제/다음 작업을 기록한다. 공유용 문서와 P0 운영 파일은 별도 로컬 Git 작업으로 정리하며 Daily가 자동 커밋/push/병합하지 않는다. 현재까지 원격 반영은 없다. 최초 공유 승인 후 비공개 origin 생성/연결, 최신 스냅샷의 main fast-forward 및 main/개발 브랜치 push, 원격 문서 일치 검증을 진행할 계획이다. 그 뒤 ChatGPT GitHub 앱의 저장소 허용 및 창업 프로젝트에서 실제 조회가 필요하다.
 
-- 작업 시작 여유 공간 약 57GiB, 설치 직후 약 49GiB, 이후 측정 약 45GiB. Git 2.50.1, Python, Homebrew, VS Code, Apple Command Line Tools 확인. 전체 Xcode/.NET SDK는 추가 설치하지 않고 Mono 빌드에 성공했다.
-- 원본: https://github.com/Unity-Technologies/U6-First-Person-Multiplayer
-- 원본 커밋: `a69cb8d70da855fa8396f0d37068a8470430f640`, 브랜치 `codex/phase0`. 로컬 Git 관리만 하며 공식 저장소로 push하지 않는다.
-- NGO 2.12.0, Transport 2.6.0, Multiplayer Services 2.2.3, Vivox 16.11.0, Input System 1.17.0, Cinemachine 3.1.3, URP 17.3.0, AI Navigation 2.0.9, ProBuilder 6.0.9.
-- PlayerMovement/설정 ScriptableObject/InputAction/Cinemachine/prefab이 함께 동작한다. PlayerNetworkBridge가 소유자 입력을 연결한다. 스크립트만 복사해 바로 동작하는 구조는 아니다.
-- 플레이어와 CameraPoint NetworkTransform은 owner 권한, 물건은 server 권한과 HeldBy NetworkVariable 사용. README의 전체 서버 권한 설명과 구분한다.
-- 별도 Singleplayer 씬에는 물건 상호작용이 연결되지 않아, 싱글 물건 시험도 멀티 씬의 로컬 호스트를 우선 사용했다.
+<!-- game-daily:begin -->
+## 최근 개발 종료: 2026-11-27 (KST)
+기록: [일일 개발 기록](docs/daily/2026-11-27.md). 기준 `d8c37ba`, 브랜치 `codex/police-chase`.
 
-원본 대비: 불필요한 AI Assistant(pre-release)/Unity Version Control 및 도달 불가능한 lock 항목 제외, 제작자 Cloud 연결 정보 제거, 존재하지 않는 빌드 씬 제거. Vivox는 기본 비활성화하고 Cloud 인증은 Host/Join 요청 때만 시작한다. 로컬 검증은 UGS를 초기화하지 않는다. 추가 서버/유료 서비스는 사용하지 않았다.
-
-라이선스는 Unity Companion License. 유효한 Unity 엔진 라이선스로 게임 제작/배포에 사용하는 조건이며 MIT처럼 엔진과 무관한 재사용 허가는 아니다. 게임 자체와 샘플 코드 파생물의 권리 조항이 구분된다. 원본 LICENSE/저작권 및 패키지별 고지를 유지한다. [공식 UCL](https://unity.com/legal/licenses/unity-companion-license).
-
-## 실패 기록과 남은 위험
-
-- 최초 GitHub DNS/DMG 마운트/앱 실행/Git 쓰기 제한은 승인된 권한 호출로 해결. 범용 Hub URL 404는 ARM64 주소로 해결. 보안 설정을 변경하지 않았다.
-- NavMesh 첫 실패: 18.09m 이동해 목표에 도착했지만 캡슐 중심과 바닥 목표 높이 1m를 함께 비교해 타임아웃. 수평 거리+remainingDistance 판정으로 수정한 재실행에서 17.24m/4.4초, 15.17m/4.0초 및 최종 PASS. 시간은 0.2초 샘플 누적값이며 성능 벤치마크가 아니다.
-- Domain_Reload_Analyzer AD0001 내부 예외 경고, Cinemachine HDRP 샘플 참조 경고, batch 시작 시 Editor SearchDatabase 인덱서 예외가 있었다. 게임 코드 컴파일/빌드 성공 및 실제 실행 증거와 구분한다.
-- 원본 PlayerSpawnManager는 반복 입퇴장 시 슬롯을 재사용하지 않는다. 실제 반복 재접속 시험/수정은 남아 있다.
-- 경쟁 집기 시 로컬 보유 캐시를 서버 승인 전에 설정하며 서버의 요청자/거리 검증이 부족하다. 자동 드롭 후 캐시 정합성, 동시 집기, 소지자 퇴장 시험은 남아 있다.
-- 물건에 NetworkRigidbody가 없으므로 장시간/지연 환경의 떨어진 물건 물리와 위치 보정은 추가 확인해야 한다. 이번 로컬 사례만 통과했다.
-- 예제의 Terrain/그래픽 설정은 첫 Metal 빌드가 오래 걸렸다. 그래픽 설정 변경 시 일부 셰이더를 다시 컴파일했다. 작은 박스 맵으로 개발하는 편이 다음 반복 작업에 적합하다.
-
-## 개발 방식 판단과 다음 최소 단계
-
-| 방식 | 판단 |
-|---|---|
-| 현재 예제 기반 | 이동/입력/prefab/물건/NGO 연결을 실제로 재사용할 수 있어 14일 일정에 유리. 전체 Terrain과 부가 기능을 그대로 제품 범위로 삼지는 않는다. |
-| 새 URP 프로젝트에 이식 | 서비스 결합을 단순화할 수 있지만 prefab/GUID/입력/카메라/네트워크 등록을 다시 연결해야 한다. 지금 바로 재작성할 이점은 확인되지 않았다. |
-
-**현재 저장소의 검증된 코드와 prefab을 유지하고 작은 회색 박스 맵으로 이어가는 방식을 우선한다.** 다음 구현은 작은 맵 하나, 목표 물건 하나, 호스트 권한 경찰 한 명의 추격/접촉 검거, 60초 탐색→추격→탈출 승리의 최소 라운드다. 원본의 내려놓기/던지기 분리와 보유 상태 정합성을 먼저 정리한다. 감옥/구출은 그 라운드 이후 작은 단위로 추가한다. 이번에 구현하지는 않았다.
-
-외부 접속은 후속 단계에서 본인 Cloud 프로젝트를 연결하고 Relay 설정 후, 호스트 Host→참가 코드→친구 Join→Start로 시험한다. 로컬 `-phase0-role` 인자를 제거하고 같은 커밋/Cloud 설정의 빌드를 사용해야 한다. 포트포워딩 대신 Relay 경로를 사용하며 호스트 이전은 원본에 없다. 결제 정보나 유료 플랜은 설정하지 않았다.
-
-준비 첫 커밋 `5221fb6`. 사용자 Git 이름/이메일이 없어 이 작업 커밋에만 `Codex <codex@local.invalid>`를 사용하며 전역 Git 설정은 바꾸지 않았다.
+다음 우선 작업:
+1. 개인 비공개 GitHub에 최초 공유 완료 — 완료: 승인 후 저장소/origin/main·개발 브랜치 업로드와 원격 PROJECT_STATE/최신 일일 기록 일치를 확인하고 창업 프로젝트에서 기준 커밋과 함께 읽기 성공 / 선행: 사용자의 저장소 생성·main fast-forward·최초 push 승인 및 ChatGPT GitHub 앱의 저장소 접근 허용
+2. 경찰 추격 프로토타입 수동 피드백 확인 및 필요한 튜닝 — 완료: 발견/엄폐/추격/접촉 검거/드롭·회복을 직접 플레이하고 문제와 수정 결과를 자동 검증과 구분해 기록 / 선행: d8c37ba Mac ChasePrototype 빌드와 사용자 플레이 피드백
+3. 60초 탐색부터 탈출 팀 승리까지 최소 라운드 연결 — 완료: 서버가 탐색→추격 전환, 후보 목표/출구, 소지자 탈출의 팀 승리를 한 번만 확정하고 두 프로세스에 표시 / 선행: 경찰 체감 확인과 GAME_DESIGN.md의 확정 규칙. 감옥/구출/성장 등은 이번 라운드에 확장하지 않음
+<!-- game-daily:end -->
