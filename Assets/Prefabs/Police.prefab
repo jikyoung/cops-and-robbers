@@ -175,10 +175,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PoliceNpc
   ShowTopMostFoldoutHeaderGroup: 1
-  _chaseSpeed: 19
+  _chaseSpeed: 22.5
   _windupRange: 4.8
-  _windupSeconds: 0.55
-  _lungeSpeed: 17
+  _windupSeconds: 0.4
+  _lungeSpeed: 31
   _lungeSeconds: 0.28
   _missRecoverySeconds: 1.05
   _grabReach: 1.35

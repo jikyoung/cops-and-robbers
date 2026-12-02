@@ -1,17 +1,25 @@
+using Unity.Netcode;
 using UnityEngine;
 
-// Marks a solid obstacle that can be climbed if the top is in reach and the exit is clear.
-[RequireComponent(typeof(BoxCollider))]
-public sealed class VaultObstacle : MonoBehaviour
+public static class VaultObstacle
 {
-    private const float MinHeightRatio = 0.82f;
-    private const float MaxHeightRatio = 1.15f;
+    public enum MoveKind { Vault, ClimbOver, Mantle }
 
     public struct Path
     {
+        public MoveKind Kind;
         public Vector3 Retreat, Rise, Cross, Land;
         public Vector3 LeftGrip, RightGrip, Direction;
     }
+
+    private const float MinHeightRatio = 0.36f;
+    private const float LowHeightRatio = 0.62f;
+    private const float MaxHeightRatio = 1.15f;
+    private const float MaxCrossDepth = 3.35f;
+    private const float LandingLift = 0.16f;
+    private const float RiseClearance = 0.34f;
+    private const int Layers = Physics.DefaultRaycastLayers;
+    private const QueryTriggerInteraction Triggers = QueryTriggerInteraction.Ignore;
 
     public static bool TryFindPath(CharacterController controller, Vector3 direction, out Path path)
     {
@@ -22,53 +30,113 @@ public sealed class VaultObstacle : MonoBehaviour
         float height = controller.height * Mathf.Abs(scale.y);
         Vector3 feet = player.TransformPoint(controller.center) - Vector3.up * (height * 0.5f);
         Vector3 origin = feet + Vector3.up * 0.75f;
-        const int layers = Physics.DefaultRaycastLayers;
-        const QueryTriggerInteraction triggers = QueryTriggerInteraction.Ignore;
         RaycastHit front = default;
         float nearest = float.PositiveInfinity;
-        foreach (var hit in Physics.RaycastAll(origin, direction, radius + 1.25f, layers, triggers))
+        foreach (var hit in Physics.RaycastAll(origin, direction, radius + 1.25f, Layers, Triggers))
         {
             if (hit.collider.transform.IsChildOf(player) || hit.distance >= nearest) continue;
             nearest = hit.distance;
             front = hit;
         }
-        if (front.collider == null || !front.collider.TryGetComponent<VaultObstacle>(out _)) return false;
+        if (!IsFixedGeometry(front.collider) || Mathf.Abs(front.normal.y) > 0.25f) return false;
 
         Vector3 across = Vector3.ProjectOnPlane(-front.normal, Vector3.up).normalized;
         if (Vector3.Dot(across, direction) < 0.55f) return false;
-        Bounds box = front.collider.bounds;
-        float top = box.max.y;
-        float heightRatio = (top - feet.y) / height;
-        if (heightRatio < MinHeightRatio || heightRatio > MaxHeightRatio) return false;
-        // Cross perpendicular to the wall so a diagonal approach still has a predictable exit.
-        const float depthProbe = 3.35f;
-        if (!front.collider.Raycast(new Ray(front.point + across * depthProbe, -across), out var back, depthProbe))
-            return false;
 
-        Vector3 touchdown = back.point + across * (radius + 0.4f);
-        Vector3 landingRay = new Vector3(touchdown.x, top + 0.5f, touchdown.z);
-        if (!Physics.Raycast(landingRay, Vector3.down, out var ground, top - feet.y + 1.15f, layers, triggers) ||
-            ground.collider == front.collider || Mathf.Abs(ground.point.y - feet.y) > 0.65f ||
-            Vector3.Angle(ground.normal, Vector3.up) > controller.slopeLimit) return false;
+        float probeY = feet.y + height * MaxHeightRatio + 0.45f;
+        if (!TrySurface(front.collider, front.point + across * 0.25f, probeY, height, out var lip)) return false;
+        float rise = lip.point.y - feet.y;
+        if (rise < height * MinHeightRatio || rise > height * MaxHeightRatio) return false;
 
-        float frontGap = Vector3.Dot(front.point - feet, across);
-        path.Direction = across;
-        path.Retreat = -across * Mathf.Max(0, radius + 0.12f - frontGap);
-        path.Rise = path.Retreat + Vector3.up * (top - feet.y + 0.34f);
-        path.Cross = new Vector3(touchdown.x - feet.x, path.Rise.y, touchdown.z - feet.z);
-        path.Land = new Vector3(path.Cross.x, ground.point.y + 0.16f - feet.y, path.Cross.z);
-        float sweepRadius = Mathf.Max(0.05f, radius - 0.10f);
-        Vector3 lower = feet + Vector3.up * (radius + 0.10f);
-        Vector3 upper = feet + Vector3.up * (height - radius);
-        if (!Clear(player, lower, upper, sweepRadius, Vector3.zero, path.Retreat) ||
-            !Clear(player, lower, upper, sweepRadius, path.Retreat, path.Rise) ||
-            !Clear(player, lower, upper, sweepRadius, path.Rise, path.Cross) ||
-            !Clear(player, lower, upper, sweepRadius, path.Cross, path.Land)) return false;
-
-        Vector3 topEdge = new Vector3(front.point.x, top + 0.08f, front.point.z) + across * 0.28f;
+        bool low = rise < height * LowHeightRatio;
+        bool canCross = front.collider.Raycast(new Ray(front.point + across * MaxCrossDepth, -across), out var back, MaxCrossDepth)
+            && Vector3.Dot(back.normal, across) > 0.5f;
         Vector3 right = Vector3.Cross(Vector3.up, across);
-        path.LeftGrip = Grip(front.collider, topEdge - right * 0.44f);
-        path.RightGrip = Grip(front.collider, topEdge + right * 0.44f);
+
+        // Low narrow obstacles favor crossing. A broad top can support a climb and another move from there.
+        if (low && canCross && TryFarLanding(front.collider, back.point, feet.y, lip.point.y, across, right, radius, controller.slopeLimit, out var ground)
+            && TryBuildPath(controller, feet, height, radius, front, lip.point, ground, across, MoveKind.Vault, out path))
+            return true;
+
+        Vector3 stand = front.point + across * (radius + 0.24f);
+        if (TrySurface(front.collider, stand, probeY, height, out var top)
+            && Mathf.Abs(top.point.y - lip.point.y) <= 0.18f
+            && HasSupport(front.collider, top.point, across, right, radius, controller.slopeLimit)
+            && TryBuildPath(controller, feet, height, radius, front, lip.point, top.point, across, MoveKind.Mantle, out path))
+            return true;
+
+        return !low && canCross && TryFarLanding(front.collider, back.point, feet.y, lip.point.y, across, right, radius, controller.slopeLimit, out ground)
+            && TryBuildPath(controller, feet, height, radius, front, lip.point, ground, across, MoveKind.ClimbOver, out path);
+    }
+
+    private static bool IsFixedGeometry(Collider collider)
+    {
+        return collider != null && collider.attachedRigidbody == null && collider is not CharacterController
+            && collider.GetComponentInParent<NetworkObject>() == null;
+    }
+
+    private static bool TrySurface(Collider collider, Vector3 at, float startY, float distance, out RaycastHit hit)
+    {
+        return collider.Raycast(new Ray(new Vector3(at.x, startY, at.z), Vector3.down), out hit, distance);
+    }
+
+    private static bool HasSupport(Collider surface, Vector3 centre, Vector3 forward, Vector3 right, float radius, float slope)
+    {
+        float edge = radius * 0.82f;
+        return Supports(surface, centre, 0, 0, slope)
+            && Supports(surface, centre, forward.x * edge, forward.z * edge, slope)
+            && Supports(surface, centre, -forward.x * edge, -forward.z * edge, slope)
+            && Supports(surface, centre, right.x * edge, right.z * edge, slope)
+            && Supports(surface, centre, -right.x * edge, -right.z * edge, slope);
+    }
+
+    private static bool Supports(Collider surface, Vector3 centre, float x, float z, float slope)
+    {
+        return TrySurface(surface, centre + new Vector3(x, 0, z), centre.y + 0.20f, 0.40f, out var hit)
+            && Vector3.Angle(hit.normal, Vector3.up) <= slope;
+    }
+
+    private static bool TryFarLanding(Collider obstacle, Vector3 back, float feetY, float topY, Vector3 across,
+        Vector3 right, float radius, float slope, out Vector3 landing)
+    {
+        landing = default;
+        Vector3 at = back + across * (radius + 0.40f);
+        var origin = new Vector3(at.x, topY + 0.5f, at.z);
+        if (!Physics.Raycast(origin, Vector3.down, out var ground, topY - feetY + 1.15f, Layers, Triggers)
+            || ground.collider == obstacle || !IsFixedGeometry(ground.collider)
+            || Mathf.Abs(ground.point.y - feetY) > 0.65f
+            || !HasSupport(ground.collider, ground.point, across, right, radius, slope)) return false;
+        landing = ground.point;
+        return true;
+    }
+
+    private static bool TryBuildPath(CharacterController controller, Vector3 feet, float height, float radius,
+        RaycastHit front, Vector3 lip, Vector3 landing, Vector3 across, MoveKind kind, out Path path)
+    {
+        path = default;
+        float frontGap = Vector3.Dot(front.point - feet, across);
+        Vector3 retreat = -across * Mathf.Max(0, radius + 0.12f - frontGap);
+        float clearY = Mathf.Max(lip.y, landing.y) - feet.y + RiseClearance;
+        Vector3 rise = retreat + Vector3.up * clearY;
+        Vector3 cross = new Vector3(landing.x - feet.x, clearY, landing.z - feet.z);
+        Vector3 land = new Vector3(cross.x, landing.y + LandingLift - feet.y, cross.z);
+        float sweepRadius = Mathf.Max(0.05f, radius - 0.08f);
+        Vector3 lower = feet + Vector3.up * (radius + 0.08f);
+        Vector3 upper = feet + Vector3.up * (height - radius);
+        Transform player = controller.transform;
+        if (!Clear(player, lower, upper, sweepRadius, Vector3.zero, retreat) ||
+            !Clear(player, lower, upper, sweepRadius, retreat, rise) ||
+            !Clear(player, lower, upper, sweepRadius, rise, cross) ||
+            !Clear(player, lower, upper, sweepRadius, cross, land)) return false;
+
+        Vector3 edge = lip + Vector3.up * 0.08f;
+        Vector3 right = Vector3.Cross(Vector3.up, across);
+        path = new Path
+        {
+            Kind = kind, Direction = across, Retreat = retreat, Rise = rise, Cross = cross, Land = land,
+            LeftGrip = Grip(front.collider, edge - right * 0.44f),
+            RightGrip = Grip(front.collider, edge + right * 0.44f)
+        };
         return true;
     }
 
@@ -78,11 +146,16 @@ public sealed class VaultObstacle : MonoBehaviour
     private static bool Clear(Transform player, Vector3 lower, Vector3 upper, float radius, Vector3 from, Vector3 to)
     {
         Vector3 delta = to - from;
-        if (delta.sqrMagnitude < 0.0001f) return true;
-        foreach (var hit in Physics.CapsuleCastAll(lower + from, upper + from, radius, delta.normalized, delta.magnitude,
-            Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+        if (delta.sqrMagnitude >= 0.0001f)
         {
-            if (!hit.collider.transform.IsChildOf(player)) return false;
+            foreach (var hit in Physics.CapsuleCastAll(lower + from, upper + from, radius, delta.normalized, delta.magnitude, Layers, Triggers))
+            {
+                if (!hit.collider.transform.IsChildOf(player)) return false;
+            }
+        }
+        foreach (var collider in Physics.OverlapCapsule(lower + to, upper + to, radius, Layers, Triggers))
+        {
+            if (!collider.transform.IsChildOf(player)) return false;
         }
         return true;
     }

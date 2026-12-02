@@ -17,6 +17,8 @@ public class PlayerInteraction : NetworkBehaviour
     // Per-player input actions — MPPM-safe.
     private InputAction _interactAction;
     private InputAction _rotateAction;
+    private PlayerCaptureState _capture;
+    private bool _rescueHeld;
 
     public bool IsRotatingItem { get; private set; }
     public PickupItem HeldItem => _heldItem;
@@ -25,6 +27,7 @@ public class PlayerInteraction : NetworkBehaviour
     private void Awake()
     {
         _movement = GetComponent<PlayerMovement>();
+        _capture = GetComponent<PlayerCaptureState>();
 
         // Right-click item rotation is not in the shared asset — bind inline.
         _rotateAction = new InputAction("RotateItem", InputActionType.Button);
@@ -57,6 +60,11 @@ public class PlayerInteraction : NetworkBehaviour
     private void Update()
     {
         RefreshHeldItem();
+        if (_rescueHeld && (!_interactAction.IsPressed() || InputBlocked || CoreRound.Current?.CanRescue(_capture) != true))
+        {
+            _rescueHeld = false;
+            _capture.RequestRescueRpc(false);
+        }
         if (InputBlocked) { IsRotatingItem = false; return; }
         HandlePickup();
         HandleItemRotation();
@@ -66,13 +74,19 @@ public class PlayerInteraction : NetworkBehaviour
     {
         if (_interactAction == null) return;
         if (!_interactAction.WasPressedThisFrame()) return;
+        if (CoreRound.Current?.CanRescue(_capture) == true)
+        {
+            _rescueHeld = true;
+            _capture.RequestRescueRpc(true);
+            return;
+        }
         if (Debug.isDebugBuild) Debug.Log($"PHASE0_INTERACT owner={OwnerClientId} held={_heldItem != null}");
         Interact();
     }
 
     public void Interact()
     {
-        if (!IsSpawned || !IsOwner || InputBlocked) return;
+        if (!IsSpawned || !IsOwner || InputBlocked || _capture?.BlocksActions == true) return;
         RefreshHeldItem();
         if (_heldItem != null)
             DropItem();

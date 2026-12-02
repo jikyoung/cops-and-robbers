@@ -1,4 +1,5 @@
 using Unity.Netcode;
+using Unity.Netcode.Components;
 using UnityEngine;
 
 /// <summary>
@@ -126,7 +127,7 @@ public class PickupItem : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void SetHeldRotationRpc(Quaternion rotation, RpcParams rpcParams = default)
     {
-        if (HeldBy.Value == ulong.MaxValue || HeldBy.Value != rpcParams.Receive.SenderClientId) return;
+        if (HeldBy.Value == ulong.MaxValue || HeldBy.Value != rpcParams.Receive.SenderClientId || HolderBlocked()) return;
         float magnitude = Quaternion.Dot(rotation, rotation);
         if (float.IsNaN(magnitude) || float.IsInfinity(magnitude) || magnitude < 0.0001f) return;
         _heldRotation = rotation.normalized;
@@ -144,7 +145,7 @@ public class PickupItem : NetworkBehaviour
         foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
             if (spawned.TryGetComponent<PickupItem>(out var other) && other.HeldBy.Value == clientId) return;
         var player = client.PlayerObject;
-        if (player.TryGetComponent<PlayerCaptureState>(out var capture) && capture.IsStunned) return;
+        if (player.TryGetComponent<PlayerCaptureState>(out var capture) && capture.BlocksActions) return;
         var cameraPoint = player.transform.Find("CameraPoint");
         var movement = player.GetComponent<PlayerMovement>();
         if (cameraPoint == null || movement == null) return;
@@ -162,8 +163,25 @@ public class PickupItem : NetworkBehaviour
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Everyone)]
     public void DropRpc(RpcParams rpcParams = default)
     {
-        if (HeldBy.Value == ulong.MaxValue || HeldBy.Value != rpcParams.Receive.SenderClientId) return;
+        if (HeldBy.Value == ulong.MaxValue || HeldBy.Value != rpcParams.Receive.SenderClientId || HolderBlocked()) return;
         Release(true);
+    }
+
+    private bool HolderBlocked()
+    {
+        return NetworkManager.ConnectedClients.TryGetValue(HeldBy.Value, out var holder)
+            && holder.PlayerObject != null && holder.PlayerObject.TryGetComponent<PlayerCaptureState>(out var capture)
+            && capture.BlocksActions;
+    }
+
+    public void ResetForRound(Vector3 position)
+    {
+        if (!IsServer) return;
+        if (HeldBy.Value != ulong.MaxValue) Release(false);
+        _rb.position = position;
+        _rb.rotation = Quaternion.identity;
+        _rb.linearVelocity = _rb.angularVelocity = Vector3.zero;
+        GetComponent<NetworkTransform>().Teleport(position, Quaternion.identity, transform.localScale);
     }
 
     private void Release(bool throwItem)

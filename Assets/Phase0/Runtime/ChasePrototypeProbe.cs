@@ -205,25 +205,35 @@ namespace CopsAndRobbers.Phase0
             agent.isStopped = false;
             yield return WaitForState(PoliceState.Windup);
             Vector3 windupPosition = _police.transform.position;
+            Vector3 heading = _police.transform.forward;
             yield return new WaitForSeconds(0.12f);
             yield return Report();
             Require(_report.state == PoliceState.Windup && _report.captures == 0 && _report.held, "client sees warning before capture");
             Send(new Message { action = "dodge" });
             yield return WaitForState(PoliceState.Grab);
+            float dodgeWindupTravel = Vector3.Distance(windupPosition, _police.transform.position);
+            Vector3 lungeStart = _police.transform.position;
+            yield return new WaitForSeconds(0.09f);
+            yield return Report();
+            Require(_report.state == PoliceState.Grab && _report.captures == 0 && _report.held, "client sees the committed lunge");
             yield return WaitForState(PoliceState.Miss);
             yield return new WaitForSeconds(0.12f);
             yield return Report();
-            Require(_report.state == PoliceState.Miss && capture.CaptureCount.Value == 0 && _report.held
-                && _report.playerPosition.x > 9 && Vector3.Distance(windupPosition, _police.transform.position) > 2,
+            Vector3 lunge = _police.transform.position - lungeStart;
+            Require(_report.state == PoliceState.Miss && _report.captures == 0 && capture.CaptureCount.Value == 0 && _report.held
+                && _report.playerPosition.x > 9 && lunge.magnitude > 2 && Vector3.Dot(heading, lunge.normalized) > 0.98f,
                 "real sidestep makes lunge miss while keeping item");
             Vector3 recovery = _police.transform.position;
             yield return new WaitForSeconds(0.32f);
             Require(_police.State.Value == PoliceState.Miss && Vector3.Distance(recovery, _police.transform.position) < 0.15f,
                 "police stays down during recovery");
-            Debug.Log("CHASE_CASE PASS replicated warning, committed lunge, injected sidestep, miss and recovery");
+            Debug.Log($"CHASE_CASE PASS replicated warning, committed lunge, injected sidestep, miss and recovery; warning travel={dodgeWindupTravel:F2}m lunge travel={lunge.magnitude:F2}m");
 
+            agent.isStopped = true;
+            Require(agent.Warp(new Vector3(6, 0, -12.5f)), "stationary grab fixture starts close");
             Send(new Message { action = "place", position = new Vector3(6, 3.4f, -17), look = new Vector3(6, 4, -9) });
             yield return new WaitForSeconds(0.55f);
+            agent.isStopped = false;
             yield return WaitForState(PoliceState.Windup);
             windupPosition = _police.transform.position;
             yield return new WaitForSeconds(0.18f);
@@ -235,7 +245,7 @@ namespace CopsAndRobbers.Phase0
                 && _item.HeldBy.Value == ulong.MaxValue, "lunge catches and drops");
             yield return new WaitForSeconds(0.2f);
             yield return Report();
-            Require(_report.captures == 1 && _report.blocked && !_report.held && _report.holder == ulong.MaxValue,
+            Require(_report.state == PoliceState.Caught && _report.captures == 1 && _report.blocked && !_report.held && _report.holder == ulong.MaxValue,
                 "client capture/drop/input block replication");
             Debug.Log("CHASE_CASE PASS warning and actual successful grab replicate capture, drop and stun");
             yield return new WaitForSeconds(2.2f);
@@ -302,34 +312,75 @@ namespace CopsAndRobbers.Phase0
             Debug.Log("CHASE_CASE PASS running Space jump clears low yellow barrier without a climb");
 
             yield return Execute(new Message { action = "place", position = new Vector3(-3.0f, 3.4f, 1), look = new Vector3(2, 5.8f, 1) });
-            yield return new WaitForSeconds(0.2f);
-            Require(!hostMovement.VaultReady, "cover wall has no climb hint");
-            yield return HoldKeys(0.40f, Key.W, Key.Space);
-            Require(!hostMovement.IsVaulting && _network.LocalClient.PlayerObject.transform.position.x < -1.5f,
-                "cover wall blocks jumping and never starts a climb");
-            Debug.Log("CHASE_CASE PASS blue cover wall stays solid");
-            yield return CheckSprintPressure(agent);
+            yield return PressParkour(hostMovement, VaultObstacle.MoveKind.ClimbOver);
+            Require(_network.LocalClient.PlayerObject.transform.position.x > 2.5f, "unmarked cover wall can be crossed when the far floor is clear");
+            Debug.Log("CHASE_CASE PASS unmarked cover wall supports a tall climb over");
             yield return CheckPlanterRoutes(agent);
             yield return CheckArt(agent);
-            Debug.Log("CHASE_SUITE PASS scripted real two-process chase v3; manual play pending");
+            yield return CheckNeighborhood(agent);
+            yield return CheckParkourSequence(agent);
+            CheckParkourRejections();
+            yield return CheckSprintPressure(agent);
+            Debug.Log("CHASE_SUITE PASS scripted real two-process chase; manual play pending");
         }
 
         private IEnumerator CheckSprintPressure(NavMeshAgent agent)
         {
             agent.isStopped = true;
             Require(agent.Warp(new Vector3(10, 0, 22)), "police starts on the straight lane");
+            agent.ResetPath();
             _police.transform.forward = Vector3.back;
+            _police.State.Value = PoliceState.Patrol;
             _police.TargetClientId.Value = ulong.MaxValue;
-            var start = new Vector3(10, 3.4f, 10);
+            var start = new Vector3(10, 3.4f, 5);
+            var host = _network.LocalClient.PlayerObject;
             yield return Execute(new Message { action = "place", position = start, look = new Vector3(10, 5.8f, 0) });
             agent.isStopped = false;
-            yield return HoldKeys(0.65f, Key.W, Key.LeftShift);
-            var runner = _network.LocalClient.PlayerObject.transform.position;
-            float gap = Vector3.ProjectOnPlane(runner - _police.transform.position, Vector3.up).magnitude;
-            Require(_police.State.Value == PoliceState.Chase && agent.velocity.magnitude > 16
-                && start.z - runner.z > 8 && gap < 16,
-                $"police maintains sprint pressure: speed={agent.velocity.magnitude:F1}, runner={runner}, gap={gap:F1}");
-            Debug.Log($"CHASE_CASE PASS straight sprint keeps police nearby: speed={agent.velocity.magnitude:F1}, gap={gap:F1}");
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.LeftShift));
+            yield return new WaitForSeconds(0.65f);
+            float earlyGap = _police.transform.position.z - host.transform.position.z;
+            var earlyRunner = host.transform.position;
+            bool wasChasing = _police.State.Value == PoliceState.Chase;
+            yield return new WaitForSeconds(0.75f);
+            float gap = _police.transform.position.z - host.transform.position.z;
+            float speed = agent.velocity.magnitude;
+            float runnerTravel = earlyRunner.z - host.transform.position.z;
+            wasChasing &= _police.State.Value == PoliceState.Chase;
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+            Debug.Log($"CHASE_BALANCE straight sprint speed={speed:F2}m/s gap={earlyGap:F2}->{gap:F2}m runnerTravel={runnerTravel:F2}m");
+
+            agent.isStopped = true;
+            agent.ResetPath();
+            _police.State.Value = PoliceState.Patrol;
+            _police.TargetClientId.Value = ulong.MaxValue;
+            start.z = 10;
+            yield return Execute(new Message { action = "place", position = start, look = new Vector3(10, 5.8f, 0) });
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W, Key.LeftShift));
+            yield return new WaitForSeconds(0.25f);
+            Vector3 behindRunner = new Vector3(10, 0, host.transform.position.z + 2.2f);
+            Require(agent.Warp(behindRunner), "police starts the warning behind a running player");
+            agent.ResetPath();
+            _police.transform.forward = Vector3.back;
+            _police.TargetClientId.Value = host.OwnerClientId;
+            agent.isStopped = false;
+            yield return WaitForState(PoliceState.Windup);
+            Require(_police.TargetClientId.Value == host.OwnerClientId, "warning targets the running host");
+            float warningGap = _police.transform.position.z - host.transform.position.z;
+            Vector3 warningStart = _police.transform.position;
+            double warningSeconds = _police.StateEnd.Value - _police.StateStart.Value;
+            yield return WaitForState(PoliceState.Grab);
+            float grabGap = _police.transform.position.z - host.transform.position.z;
+            float warningTravel = warningStart.z - _police.transform.position.z;
+            Vector3 grabStart = _police.transform.position;
+            float deadline = Time.time + 0.6f;
+            while (_police.State.Value == PoliceState.Grab && Time.time < deadline) yield return null;
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState());
+            Debug.Log($"CHASE_BALANCE running target warning={warningSeconds:F2}s travel={warningTravel:F2}m gap={warningGap:F2}->{grabGap:F2}m lunge={Vector3.Distance(grabStart, _police.transform.position):F2}m outcome={_police.State.Value}");
+            Require(wasChasing && speed > 21 && runnerTravel > 13 && gap < earlyGap - 1, "police closes the gap on a sustained sprint");
+            Debug.Log("CHASE_CASE PASS straight sprint loses distance to the police");
+            Require(warningTravel > 2 && _police.State.Value == PoliceState.Caught && host.GetComponent<PlayerCaptureState>().CaptureCount.Value == 1,
+                "a running player who stays on the grab line is caught");
+            Debug.Log("CHASE_CASE PASS the advancing warning and lunge catch a player who keeps sprinting straight");
         }
 
         private IEnumerator CheckPlanterRoutes(NavMeshAgent agent)
@@ -358,6 +409,203 @@ namespace CopsAndRobbers.Phase0
             Require(player.transform.position.z > 8.2f && !movement.IsVaulting && !movement.HasPlantedVaultHands,
                 $"regular sprint jump clears the planter: {player.transform.position}");
             Debug.Log("CHASE_CASE PASS police routes around the planter and a regular jump takes the shortcut");
+        }
+
+        private IEnumerator PressParkour(PlayerMovement movement, VaultObstacle.MoveKind kind, bool carrying = false)
+        {
+            yield return new WaitForSeconds(0.20f);
+            Require(movement.AvailableParkour == kind, $"expected {kind} hint, got {movement.AvailableParkour}");
+            var camera = movement.transform.Find("CameraPoint");
+            Quaternion view = camera.localRotation;
+            yield return HoldKeys(0.10f, Key.Space);
+            yield return new WaitForSeconds(0.19f);
+            Require(movement.IsVaulting && movement.HasPlantedVaultHands, $"{kind} plants the hands during the move");
+            if (carrying)
+            {
+                var rig = movement.transform.Find("First-person vault hands");
+                Require(rig.Find("Left palm").gameObject.activeInHierarchy && !rig.Find("Right palm").gameObject.activeSelf,
+                    "carrying an item leaves one hand planted");
+            }
+            float deadline = Time.time + 1.25f;
+            while (movement.IsVaulting && Time.time < deadline) yield return null;
+            Require(!movement.IsVaulting && !movement.HasPlantedVaultHands
+                && movement.GetComponent<CharacterController>().isGrounded && Quaternion.Angle(view, camera.localRotation) < 1,
+                $"{kind} ends on supported ground and restores the camera");
+        }
+
+        private IEnumerator CheckParkourSequence(NavMeshAgent agent)
+        {
+            agent.isStopped = true;
+            Require(agent.Warp(new Vector3(20, 0, 14)), "park police for parkour sequence");
+            agent.isStopped = true;
+            var player = _network.LocalClient.PlayerObject;
+            var movement = player.GetComponent<PlayerMovement>();
+            var start = new Vector3(-35, 3.4f, -29);
+            var look = new Vector3(-20, 5.8f, -29);
+            var itemBody = _item.GetComponent<Rigidbody>();
+            itemBody.position = new Vector3(-35, 0.6f, -24.5f);
+            itemBody.linearVelocity = itemBody.angularVelocity = Vector3.zero;
+            yield return Execute(new Message { action = "place", position = start, look = itemBody.position });
+            yield return Execute(new Message { action = "pickup" });
+            yield return new WaitForSeconds(0.22f);
+            Require(_item.HeldBy.Value == player.OwnerClientId, "host obtains the item via the normal interaction before parkour");
+            movement.LookAtPointForProbe(look);
+            yield return PressParkour(movement, VaultObstacle.MoveKind.Vault, carrying: true);
+            Vector3 fenceExit = player.transform.position;
+            Require(fenceExit.x > -30 && fenceExit.x < -28 && fenceExit.y < 3.6f, $"fence vault returns to floor: {fenceExit}");
+            yield return PressParkour(movement, VaultObstacle.MoveKind.Mantle);
+            Vector3 planterTop = player.transform.position;
+            Require(planterTop.x > -26 && planterTop.x < -24 && planterTop.y > 6.2f, $"broad planter supports standing: {planterTop}");
+            yield return HoldKeys(0.32f, Key.W);
+            yield return PressParkour(movement, VaultObstacle.MoveKind.Mantle);
+            Vector3 crateTop = player.transform.position;
+            Require(crateTop.x > -20 && crateTop.x < -18 && crateTop.y > 9.8f, $"second mantle reaches crate without returning to floor: {crateTop}");
+            Debug.Log($"CHASE_CASE PASS Space chains fence vault, planter mantle and crate mantle without a reset; y={fenceExit.y:F2}->{planterTop.y:F2}->{crateTop.y:F2}");
+            yield return Report();
+            Require(_item.HeldBy.Value == player.OwnerClientId && _report.holder == player.OwnerClientId && !_report.held,
+                "parkour with an item preserves the host-approved holder on both peers");
+            yield return Execute(new Message { action = "pickup" });
+            yield return new WaitForSeconds(0.20f);
+            Require(_item.HeldBy.Value == ulong.MaxValue, "owner can throw the item after parkour");
+            Debug.Log("CHASE_CASE PASS one-handed vault preserves replicated item holder; throw after landing works");
+
+            yield return Execute(new Message { action = "place", position = start, look = look });
+            yield return new WaitForSeconds(0.20f);
+            Require(movement.AvailableParkour == VaultObstacle.MoveKind.Vault, "fence is ready before a late obstruction");
+            yield return HoldKeys(0.10f, Key.Space);
+            yield return new WaitForSeconds(0.12f);
+            Require(movement.IsVaulting, "vault starts before the obstruction enters");
+            var obstruction = ParkourBlock(null, new Vector3(-30.8f, 5.5f, -29), new Vector3(1, 11, 7));
+            Physics.SyncTransforms();
+            yield return new WaitForSeconds(0.65f);
+            bool stopped = !movement.IsVaulting && !movement.HasPlantedVaultHands && player.transform.position.x < -31;
+            Destroy(obstruction.gameObject);
+            Require(stopped, $"late obstruction stops controller travel before the wall: {player.transform.position}");
+            yield return new WaitForSeconds(0.45f);
+            Require(player.GetComponent<CharacterController>().isGrounded, "interrupted motion falls onto supporting geometry");
+            Debug.Log("CHASE_CASE PASS a late obstruction interrupts parkour and the player returns to supported ground");
+
+            yield return Execute(new Message
+            {
+                action = "place", position = new Vector3(-18, 3.4f, -23.7f), look = new Vector3(-18, 5.8f, -30)
+            });
+            yield return PressParkour(movement, VaultObstacle.MoveKind.Mantle);
+            Require(player.transform.position.z < -27 && player.transform.position.y > 9.8f,
+                $"head-height crate supports a mantle directly from the ground: {player.transform.position}");
+            Debug.Log("CHASE_CASE PASS head-height crate can be mounted directly from the floor");
+        }
+
+        private void CheckParkourRejections()
+        {
+            var live = _network.LocalClient.PlayerObject.GetComponent<CharacterController>();
+            var fixtures = new GameObject("Local parkour collision fixtures").transform;
+            fixtures.position = new Vector3(100, 100, 100);
+            var actor = new GameObject("Parkour collision probe").AddComponent<CharacterController>();
+            actor.transform.SetParent(fixtures, false);
+            actor.transform.localScale = live.transform.lossyScale;
+            actor.center = live.center;
+            actor.radius = live.radius;
+            actor.height = live.height;
+            actor.slopeLimit = live.slopeLimit;
+            try
+            {
+                CheckBlocked("unsupported landing", new Vector3(0.8f, 3, 6), 0, true);
+                CheckBlocked("landing blocked by a wall", new Vector3(0.8f, 3, 6), 16);
+                CheckBlocked("ceiling above the ascent", new Vector3(6, 6.5f, 6), 32);
+                CheckBlocked("narrow top on a deep obstacle", new Vector3(6, 3, 1.25f), 48);
+                CheckBlocked("face above reach", new Vector3(2, 8.2f, 6), 64);
+                CheckBlocked("movable rigidbody", new Vector3(0.8f, 3, 6), 80);
+                Debug.Log("CHASE_CASE PASS parkour rejects missing footing, wall, ceiling, narrow top, excessive height and movable body");
+            }
+            finally
+            {
+                Destroy(fixtures.gameObject);
+            }
+
+            void CheckBlocked(string name, Vector3 size, float z, bool missingFarFloor = false)
+            {
+                Vector3 approachFloor = new Vector3(missingFarFloor ? -5.5f : 0, -0.5f, z);
+                ParkourBlock(fixtures, approachFloor, new Vector3(missingFarFloor ? 10 : 24, 1, 12));
+                var obstacle = ParkourBlock(fixtures, new Vector3(0, size.y * 0.5f, z), size);
+                if (z == 16) ParkourBlock(fixtures, new Vector3(3, 4, z), new Vector3(1, 8, 6));
+                if (z == 32) ParkourBlock(fixtures, new Vector3(-1, 7.7f, z), new Vector3(12, 1, 8));
+                if (z == 80) obstacle.gameObject.AddComponent<Rigidbody>().isKinematic = true;
+                actor.transform.localPosition = new Vector3(-size.x * 0.5f - 2.2f, actor.height * actor.transform.lossyScale.y * 0.5f + 0.08f, z);
+                Physics.SyncTransforms();
+                Require(!VaultObstacle.TryFindPath(actor, Vector3.right, out _), $"parkour rejects {name}");
+            }
+        }
+
+        private static BoxCollider ParkourBlock(Transform parent, Vector3 position, Vector3 size)
+        {
+            var block = new GameObject("Collision fixture").AddComponent<BoxCollider>();
+            block.transform.SetParent(parent, false);
+            block.transform.localPosition = position;
+            block.size = size;
+            return block;
+        }
+
+        private IEnumerator CheckNeighborhood(NavMeshAgent agent)
+        {
+            var floor = GameObject.Find("Box arena/Floor").GetComponent<Collider>().bounds.size;
+            Require(Mathf.Abs(floor.x - 84) < 0.1f && Mathf.Abs(floor.z - 70) < 0.1f, "expanded arena has 84 by 70 units of ground");
+            var playground = new Vector3(-24, 0, 27);
+            var northLane = new Vector3(26, 0, 9);
+            var route = new NavMeshPath();
+            Require(NavMesh.CalculatePath(playground, northLane, NavMesh.AllAreas, route)
+                && route.status == NavMeshPathStatus.PathComplete, "playground connects to the housing lane");
+
+            var southAlley = new Vector3(26, 0, -12);
+            var northAlley = new Vector3(26, 0, 4);
+            Require(NavMesh.Raycast(southAlley, northAlley, out _, NavMesh.AllAreas)
+                && NavMesh.CalculatePath(southAlley, northAlley, NavMesh.AllAreas, route)
+                && route.status == NavMeshPathStatus.PathComplete, "alley curb blocks the direct police path");
+            float routeLength = 0;
+            for (int i = 1; i < route.corners.Length; i++)
+                routeLength += Vector3.Distance(route.corners[i - 1], route.corners[i]);
+            Require(routeLength > Vector3.Distance(southAlley, northAlley) + 10, "detour goes around a house");
+            foreach (float outsideLane in new[] { 13f, 39.2f })
+                Require(!NavMesh.Raycast(new Vector3(outsideLane, 0, -12), new Vector3(outsideLane, 0, 4), out _, NavMesh.AllAreas),
+                    $"police has an open detour at x={outsideLane}");
+            Debug.Log($"CHASE_CASE PASS expanded playground connects to both house-side routes; alley shortcut=16.0m police path={routeLength:F1}m");
+
+            var pocket = new Vector3(38, 3, 19);
+            Require(!Physics.Linecast(pocket, new Vector3(28, 3, 19))
+                && Physics.Linecast(pocket, new Vector3(43, 3, 19))
+                && Physics.Linecast(pocket, new Vector3(38, 3, 14))
+                && Physics.Linecast(pocket, new Vector3(38, 3, 24)), "east dead end has only one opening");
+            Debug.Log("CHASE_CASE PASS east pocket has one exit");
+
+            agent.isStopped = true;
+            Require(agent.Warp(new Vector3(20, 0, 14)), "park police for alley jump");
+            agent.isStopped = true;
+            var player = _network.LocalClient.PlayerObject;
+            var start = new Vector3(26, 3.4f, -8.5f);
+            var look = northAlley + Vector3.up * 5.8f;
+            yield return Execute(new Message { action = "place", position = start, look = look });
+            yield return HoldKeys(0.45f, Key.W);
+            Require(player.transform.position.z < -5.7f, "walking stops at the alley curb");
+            yield return Execute(new Message { action = "place", position = start, look = look });
+            InputSystem.QueueStateEvent(_keyboard, new KeyboardState(Key.W));
+            yield return new WaitForSeconds(0.16f);
+            yield return HoldKeys(0.68f, Key.W, Key.LeftShift, Key.Space);
+            Require(player.transform.position.z > -1 && !player.GetComponent<PlayerMovement>().IsVaulting,
+                $"normal jump takes the alley shortcut: {player.transform.position}");
+
+            Require(agent.Warp(southAlley), "police starts at the alley entrance");
+            agent.ResetPath();
+            _police.State.Value = PoliceState.Patrol;
+            _police.transform.forward = Vector3.forward;
+            _police.TargetClientId.Value = player.OwnerClientId;
+            agent.isStopped = false;
+            yield return WaitForState(PoliceState.Chase);
+            float deadline = Time.time + 4;
+            while (_police.transform.position.z < -3.1f && Time.time < deadline) yield return null;
+            Vector3 policePosition = _police.transform.position;
+            Require(policePosition.z >= -3.1f && Mathf.Abs(policePosition.x - southAlley.x) > 9,
+                $"the chasing police gets past the curb via an outside lane: {policePosition}");
+            Debug.Log($"CHASE_CASE PASS player jumps through the alley while the chasing police rounds a house via x={policePosition.x:F1}");
+            agent.isStopped = true;
         }
 
         private IEnumerator CheckArt(NavMeshAgent agent)

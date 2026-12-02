@@ -74,7 +74,7 @@ namespace CopsAndRobbers.Phase0
             }
             var lobbyUI = FindFirstObjectByType<LobbyUI>();
             if (lobbyUI != null) lobbyUI.gameObject.SetActive(false);
-            if (_network.IsServer) GameManager.Instance.StartGameRpc();
+            if (_network.IsServer && CoreRound.Current == null) GameManager.Instance.StartGameRpc();
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             if (!_network.IsServer && Argument("-phase0-scenario") == "interaction")
                 StartCoroutine(RunInteractionScenario());
@@ -211,7 +211,8 @@ namespace CopsAndRobbers.Phase0
 
         private void OnGUI()
         {
-            GUI.Label(new Rect(15, 15, 800, 40), $"Phase 0 loopback: {_role} | WASD / Shift / Space / E | Cmd+Tab to switch client");
+            string controls = CoreRound.Current == null ? $"Phase 0 loopback: {_role}" : "Cops and Robbers";
+            GUI.Label(new Rect(15, 12, 800, 24), $"{controls}    WASD / Shift / Space / E");
             GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 10, 20, 20), "+");
         }
 

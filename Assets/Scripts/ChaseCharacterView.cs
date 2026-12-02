@@ -20,6 +20,9 @@ public sealed class ChaseCharacterView : MonoBehaviour
         _actor = GetComponentInParent<NetworkObject>().transform;
         _police = _actor.GetComponent<PoliceNpc>();
         _lastPosition = _actor.position;
+        if (!CopsAndRobbers.Phase0.ChaseArena.LegacyChaseFixture)
+            transform.localScale = Vector3.Scale(transform.localScale,
+                _police != null ? new Vector3(1.07f, 1, 1.05f) : new Vector3(0.96f, 1, 0.98f));
     }
 
     private void Update()
@@ -27,7 +30,8 @@ public sealed class ChaseCharacterView : MonoBehaviour
         Vector3 delta = _actor.position - _lastPosition;
         _lastPosition = _actor.position;
         delta.y = 0;
-        float speed = delta.magnitude / Mathf.Max(Time.deltaTime, 0.001f);
+        float speed = delta.sqrMagnitude > 9 && !CopsAndRobbers.Phase0.ChaseArena.LegacyChaseFixture
+            ? 0 : delta.magnitude / Mathf.Max(Time.deltaTime, 0.001f);
         _animator.SetFloat(Speed, Mathf.Min(speed, 20), 0.12f, Time.deltaTime);
     }
 

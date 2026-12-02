@@ -11,7 +11,7 @@ using UnityEditor.SceneManagement;
 using UnityEngine;
 using UnityEngine.AI;
 
-public static class ChasePrototypeTools
+public static partial class ChasePrototypeTools
 {
     public static void BuildMac()
     {
@@ -20,7 +20,7 @@ public static class ChasePrototypeTools
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
             scenes = new[] { "Assets/Scenes/ChasePrototype.unity" },
-            locationPathName = "Builds/Mac/ChasePrototypeV3.app",
+            locationPathName = "Builds/Mac/NeighborhoodChase.app",
             target = BuildTarget.StandaloneOSX,
             options = BuildOptions.Development
         });
@@ -103,22 +103,24 @@ public static class ChasePrototypeTools
         var game = new GameObject("Game state");
         game.AddComponent<NetworkObject>();
         game.AddComponent<GameManager>();
+        game.AddComponent<CoreRound>();
 
         var geometry = new GameObject("Box arena");
-        Tint(Box(geometry.transform, "Floor", new Vector3(0, -0.5f, 0), new Vector3(60, 1, 50)), "Floor", new Color(0.64f, 0.74f, 0.78f));
-        Box(geometry.transform, "West wall", new Vector3(-30, 4, 0), new Vector3(1, 8, 50));
-        Box(geometry.transform, "East wall", new Vector3(30, 4, 0), new Vector3(1, 8, 50));
-        Box(geometry.transform, "North wall", new Vector3(0, 4, 25), new Vector3(60, 8, 1));
-        Box(geometry.transform, "South wall", new Vector3(0, 4, -25), new Vector3(60, 8, 1));
+        Tint(Box(geometry.transform, "Floor", new Vector3(0, -0.5f, 0), new Vector3(84, 1, 70)), "Floor", new Color(0.64f, 0.74f, 0.78f));
+        Box(geometry.transform, "West wall", new Vector3(-42, 4, 0), new Vector3(1, 8, 70));
+        Box(geometry.transform, "East wall", new Vector3(42, 4, 0), new Vector3(1, 8, 70));
+        Box(geometry.transform, "North wall", new Vector3(0, 4, 35), new Vector3(84, 8, 1));
+        Box(geometry.transform, "South wall", new Vector3(0, 4, -35), new Vector3(84, 8, 1));
         Tint(Box(geometry.transform, "Sight-blocking wall", new Vector3(0, 3.5f, 0), new Vector3(2, 7, 16)), "Cover", new Color(0.27f, 0.47f, 0.61f));
         var vault = Box(geometry.transform, "Orange climb wall", new Vector3(-12, 3.25f, -8), new Vector3(7, 6.5f, 1.05f));
-        vault.AddComponent<VaultObstacle>();
         Tint(vault, "Vault", new Color(0.95f, 0.44f, 0.12f));
         var jump = Box(geometry.transform, "Yellow jump barrier", new Vector3(-21, 1.1f, -9), new Vector3(5, 2.2f, 1.05f));
         Tint(jump, "Warning", new Color(1f, 0.67f, 0.06f));
         Tint(Box(geometry.transform, "Cover box", new Vector3(15, 3.5f, 8), new Vector3(5, 7, 5)), "Cover", new Color(0.27f, 0.47f, 0.61f));
         DressArena(geometry.transform);
         AddPlanter(geometry.transform);
+        AddNeighborhood(geometry.transform);
+        AddParkourPractice(geometry.transform);
         var surface = geometry.AddComponent<NavMeshSurface>();
         surface.collectObjects = CollectObjects.Children;
         surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
@@ -126,6 +128,8 @@ public static class ChasePrototypeTools
         var arenaConfig = new SerializedObject(arena);
         arenaConfig.FindProperty("_policePrefab").objectReferenceValue = policePrefab;
         arenaConfig.FindProperty("_itemPrefab").objectReferenceValue = itemPrefab;
+        arenaConfig.FindProperty("_jail").objectReferenceValue = AddJail(geometry.transform);
+        arenaConfig.FindProperty("_neighborhood").objectReferenceValue = AddNeighborhoodChase(geometry.transform);
         arenaConfig.ApplyModifiedPropertiesWithoutUndo();
         var camera = new GameObject("Main Camera").AddComponent<Camera>();
         camera.tag = "MainCamera";
@@ -137,10 +141,74 @@ public static class ChasePrototypeTools
         light.shadows = LightShadows.Hard;
         light.shadowStrength = 0.60f;
         light.transform.rotation = Quaternion.Euler(50, -30, 0);
+        LightNeighborhood(light);
         RenderSettings.ambientLight = Color.gray;
         EditorSceneManager.SaveScene(scene, "Assets/Scenes/ChasePrototype.unity");
         AssetDatabase.SaveAssets();
         Debug.Log("CHASE_SETUP box scene and isolated prefabs saved");
+    }
+
+    private static Transform AddJail(Transform arena)
+    {
+        const string finishes = "Assets/ChaseArt/Finishes/";
+        var jail = new GameObject("Jail").transform;
+        jail.SetParent(arena, false);
+        jail.localPosition = new Vector3(-30, 0, 24);
+        var railMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Blue masonry.mat");
+        var markerMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Painted curb.mat");
+        foreach (int side in new[] { -1, 1 })
+        {
+            var rail = Box(jail, "Jail side", jail.position + new Vector3(side * 5.5f, 1.35f, 0), new Vector3(0.45f, 2.7f, 8.5f));
+            rail.GetComponent<Renderer>().sharedMaterial = railMaterial;
+            var end = Box(jail, "Jail end", jail.position + new Vector3(0, 1.35f, side * 4.25f), new Vector3(11.45f, 2.7f, 0.45f));
+            end.GetComponent<Renderer>().sharedMaterial = railMaterial;
+            var marker = Box(jail, "Rescue pad", jail.position + new Vector3(side * 8.5f, 0.035f, 0), new Vector3(3.8f, 0.06f, 3.8f));
+            marker.GetComponent<Renderer>().sharedMaterial = markerMaterial;
+            Object.DestroyImmediate(marker.GetComponent<Collider>());
+        }
+        var approach = Box(jail, "Jail approach fence", jail.position + new Vector3(12.5f, 1.5f, 0), new Vector3(0.8f, 3, 7));
+        approach.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Fence green.mat");
+        return jail;
+    }
+
+    private static void AddParkourPractice(Transform arena)
+    {
+        const string finishes = "Assets/ChaseArt/Finishes/";
+        var fence = Box(arena, "Practice fence", new Vector3(-32, 1.5f, -29), new Vector3(0.8f, 3, 6.4f));
+        fence.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Fence green.mat");
+        var planter = Box(arena, "Practice planter", new Vector3(-24, 1.6f, -29), new Vector3(6, 3.2f, 6.4f));
+        planter.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Blue masonry.mat");
+        var rim = Box(planter.transform, "Practice planter rim", new Vector3(-24, 3.06f, -29), new Vector3(1.01f, 0.065f, 1.01f));
+        rim.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Chalk ivory.mat");
+        Object.DestroyImmediate(rim.GetComponent<Collider>());
+        var crate = Box(arena, "Practice crate", new Vector3(-18, 3.4f, -29), new Vector3(6, 6.8f, 6.4f));
+        crate.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Chestnut.mat");
+    }
+
+    private static void AddNeighborhood(Transform arena)
+    {
+        const string finishes = "Assets/ChaseArt/Finishes/";
+        var lane = arena.Find("Playground Lane");
+        foreach (string name in new[] { "West house", "East house" })
+        {
+            var house = lane.Find(name);
+            var bounds = house.GetComponentInChildren<Renderer>().bounds;
+            var collider = new GameObject(name + " collision").AddComponent<BoxCollider>();
+            collider.transform.SetParent(arena, false);
+            collider.transform.position = bounds.center;
+            collider.size = bounds.size;
+        }
+
+        var alleyCurb = Box(arena, "House alley jump curb", new Vector3(26, 0.925f, -4), new Vector3(7.6f, 1.85f, 1.65f));
+        alleyCurb.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Painted curb.mat");
+        var cover = Box(arena, "Playground cover", new Vector3(-29, 3.5f, 17), new Vector3(5, 7, 3));
+        cover.GetComponent<Renderer>().sharedMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Blue masonry.mat");
+
+        var wallMaterial = AssetDatabase.LoadAssetAtPath<Material>(finishes + "Garden wall.mat");
+        var south = Box(arena, "Dead-end south wall", new Vector3(36.75f, 4, 15), new Vector3(11.5f, 8, 1));
+        var north = Box(arena, "Dead-end north wall", new Vector3(36.75f, 4, 23), new Vector3(11.5f, 8, 1));
+        south.GetComponent<Renderer>().sharedMaterial = wallMaterial;
+        north.GetComponent<Renderer>().sharedMaterial = wallMaterial;
     }
 
     internal static void AddPlanter(Transform arena)

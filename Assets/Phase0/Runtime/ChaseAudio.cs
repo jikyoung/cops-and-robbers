@@ -8,9 +8,8 @@ namespace CopsAndRobbers.Phase0
     {
         private AudioSource _cue;
         private AudioSource _music;
-        private AudioClip _found, _warning, _caught, _miss, _idleLoop, _chaseLoop;
+        private AudioClip _found, _warning, _caught, _miss, _search, _released, _idleLoop, _searchLoop, _chaseLoop;
         private PoliceNpc _police;
-        private bool _pursuit;
 
         private void Awake()
         {
@@ -22,25 +21,29 @@ namespace CopsAndRobbers.Phase0
             _warning = Make("Grab warning", 0.10f, 740, 740, 980);
             _caught = Make("Caught", 0.115f, 430, 320, 190);
             _miss = Make("Miss", 0.09f, 520, 315, 185, 112);
+            _search = Make("Lost sight", 0.09f, 523, 392, 523);
+            _released = Make("Search ended", 0.12f, 392, 294, 262);
             _idleLoop = Make("Patrol loop", 0.3f, 131, 0, 196, 0, 165, 0, 196, 0);
+            _searchLoop = Make("Search loop", 0.24f, 131, 0, 156, 131, 0, 146, 131, 0);
             _chaseLoop = Make("Chase loop", 0.17f, 131, 131, 156, 196, 131, 156, 233, 196);
-            SetMusic(false);
         }
 
         public void Follow(PoliceNpc police)
         {
             _police = police;
             police.State.OnValueChanged += OnPoliceState;
-            SetMusic(police.IsPursuing);
+            SetMusic(police.State.Value);
         }
 
         private void OnPoliceState(PoliceState previous, PoliceState current)
         {
-            bool pursuit = current != PoliceState.Patrol;
-            if (pursuit != _pursuit) SetMusic(pursuit);
+            SetMusic(current);
             AudioClip clip = current switch
             {
                 PoliceState.Chase when previous == PoliceState.Patrol => _found,
+                PoliceState.Found => _found,
+                PoliceState.Search => _search,
+                PoliceState.Released => _released,
                 PoliceState.Windup => _warning,
                 PoliceState.Caught => _caught,
                 PoliceState.Miss => _miss,
@@ -49,13 +52,19 @@ namespace CopsAndRobbers.Phase0
             if (clip != null) _cue.PlayOneShot(clip, 0.38f);
         }
 
-        private void SetMusic(bool pursuit)
+        private void SetMusic(PoliceState state)
         {
-            _pursuit = pursuit;
-            var clip = pursuit ? _chaseLoop : _idleLoop;
+            var clip = state switch
+            {
+                PoliceState.Waiting => null,
+                PoliceState.Search => _searchLoop,
+                PoliceState.Patrol or PoliceState.Released => _idleLoop,
+                _ => _chaseLoop
+            };
             if (_music.clip == clip) return;
+            _music.Stop();
             _music.clip = clip;
-            _music.Play();
+            if (clip != null) _music.Play();
         }
 
         private static AudioClip Make(string name, float beat, params float[] notes)
@@ -82,7 +91,7 @@ namespace CopsAndRobbers.Phase0
         private void OnDestroy()
         {
             if (_police != null) _police.State.OnValueChanged -= OnPoliceState;
-            foreach (var clip in new[] { _found, _warning, _caught, _miss, _idleLoop, _chaseLoop }) Destroy(clip);
+            foreach (var clip in new[] { _found, _warning, _caught, _miss, _search, _released, _idleLoop, _searchLoop, _chaseLoop }) Destroy(clip);
         }
     }
 }

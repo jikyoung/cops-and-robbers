@@ -22,6 +22,10 @@ def main():
     parser.add_argument('--movement-sample', action='store_true', help='Rendered W/S input sample (45 seconds in the chase scene)')
     parser.add_argument('--chase', action='store_true', help='Run the small police-chase build instead of the original sample')
     parser.add_argument('--chase-test', action='store_true', help='Opt-in real-process police checks')
+    parser.add_argument('--round-test', action='store_true', help='Opt-in two-process v6 round checks')
+    parser.add_argument('--pursuit-test', action='store_true', help='Opt-in main-map pursuit checks and game captures')
+    parser.add_argument('--prep-seconds', type=int, choices=range(1, 3601), metavar='SECONDS', help='Host preparation duration')
+    parser.add_argument('--hunt-seconds', type=int, choices=range(1, 3601), metavar='SECONDS', help='Host hunt duration')
     parser.add_argument('--port', type=int, default=7777, help='Loopback host/client port')
     args = parser.parse_args()
     if not 1 <= args.port <= 65535:
@@ -36,7 +40,7 @@ def main():
     timestamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     log = evidence / f'{args.action}-{timestamp}.log'
     if args.action.startswith('local-'):
-        app_name = 'ChasePrototypeV3' if args.chase else 'Phase0'
+        app_name = 'NeighborhoodChase' if args.chase else 'Phase0'
         app = ROOT / f'Builds/Mac/{app_name}.app'
         info = app / 'Contents/Info.plist'
         if not info.is_file():
@@ -72,6 +76,14 @@ def main():
             command.extend(['-phase0-scenario', 'movement'])
         if args.chase_test:
             command.append('-chase-test')
+        if args.round_test:
+            command.append('-round-test')
+        if args.pursuit_test:
+            command.extend(['-pursuit-test', '-pursuit-captures', str(evidence)])
+        if args.prep_seconds is not None:
+            command.extend(['-round-preparation', str(args.prep_seconds)])
+        if args.hunt_seconds is not None:
+            command.extend(['-round-hunt', str(args.hunt_seconds)])
         if args.headless:
             command.extend(['-batchmode', '-nographics'])
         process = subprocess.Popen(command, cwd=ROOT, start_new_session=True,

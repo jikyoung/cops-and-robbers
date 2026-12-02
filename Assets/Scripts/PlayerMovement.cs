@@ -33,7 +33,7 @@ public class PlayerMovement : MonoBehaviour
     private float _coyoteTimer;
     private float _jumpBufferTimer;
     private bool _slamming;
-    private const float VaultDuration = 1.05f;
+    private float _vaultDuration;
     private float _vaultTime;
     private float _nextVaultHint;
     private Vector3 _vaultOrigin;
@@ -42,7 +42,8 @@ public class PlayerMovement : MonoBehaviour
 
     public Ray InteractRay { get; private set; }
     public bool InputBlocked { get; set; }
-    public bool VaultReady { get; private set; }
+    public VaultObstacle.MoveKind? AvailableParkour { get; private set; }
+    public bool VaultReady => AvailableParkour.HasValue;
     public bool IsVaulting => _vaultTime > 0;
     public bool HasPlantedVaultHands => _vaultHands != null && _vaultHands.Planted;
     public float InteractRange => _settings != null ? _settings.interactRange : 5f;
@@ -64,6 +65,17 @@ public class PlayerMovement : MonoBehaviour
         _cc = GetComponent<CharacterController>();
         _interaction = GetComponent<PlayerInteraction>();
         _playerInput = GetComponent<PlayerInput>();
+    }
+
+    public void ResetAfterRoundPlacement()
+    {
+        if (IsVaulting) EndVault(false);
+        _horizontalVelocity = Vector3.zero;
+        _verticalVelocity = _coyoteTimer = _jumpBufferTimer = _cameraPitch = 0;
+        _slamming = false;
+        AvailableParkour = null;
+        _nextVaultHint = 0;
+        _cameraPoint.localRotation = Quaternion.identity;
     }
 
     public void StartPlaying()
@@ -144,7 +156,7 @@ public class PlayerMovement : MonoBehaviour
         if (InputBlocked)
         {
             if (IsVaulting) EndVault(false);
-            VaultReady = false;
+            AvailableParkour = null;
             _horizontalVelocity = Vector3.zero;
             _verticalVelocity = 0;
             _jumpBufferTimer = 0;
@@ -175,6 +187,7 @@ public class PlayerMovement : MonoBehaviour
 
         if (_vaultTime > 0)
         {
+            if (_vaultTime <= _settings.jumpBufferTime) UpdateJumpTimers(false);
             MoveThroughVault();
             return;
         }
@@ -189,20 +202,26 @@ public class PlayerMovement : MonoBehaviour
         if (canVault && wantsJump && VaultObstacle.TryFindPath(_cc, vaultIntent, out _vaultPath))
         {
             _vaultOrigin = transform.position;
-            _vaultTime = VaultDuration;
+            _vaultDuration = _vaultPath.Kind switch
+            {
+                VaultObstacle.MoveKind.Vault => 0.62f,
+                VaultObstacle.MoveKind.Mantle => 0.88f,
+                _ => 1.05f
+            };
+            _vaultTime = _vaultDuration;
             _jumpBufferTimer = _coyoteTimer = _verticalVelocity = 0f;
             _slamming = false;
-            VaultReady = false;
+            AvailableParkour = null;
             _horizontalVelocity = inputDir == Vector3.zero ? Vector3.zero : _vaultPath.Direction * _settings.walkSpeed * 0.65f;
-            if (Debug.isDebugBuild) Debug.Log("CHASE_VAULT start");
+            if (Debug.isDebugBuild) Debug.Log($"CHASE_VAULT start {_vaultPath.Kind}");
             MoveThroughVault();
             return;
         }
 
-        if (!canVault || wantsJump) VaultReady = false;
+        if (!canVault || wantsJump) AvailableParkour = null;
         else if (Time.time >= _nextVaultHint)
         {
-            VaultReady = VaultObstacle.TryFindPath(_cc, vaultIntent, out _);
+            AvailableParkour = VaultObstacle.TryFindPath(_cc, vaultIntent, out var hint) ? hint.Kind : null;
             _nextVaultHint = Time.time + 0.13f;
         }
 
@@ -217,7 +236,7 @@ public class PlayerMovement : MonoBehaviour
     private void MoveThroughVault()
     {
         _vaultTime = Mathf.Max(0, _vaultTime - Time.deltaTime);
-        float progress = 1 - _vaultTime / VaultDuration;
+        float progress = 1 - _vaultTime / _vaultDuration;
         Vector3 offset;
         if (progress < 0.20f)
         {
@@ -241,7 +260,8 @@ public class PlayerMovement : MonoBehaviour
         bool obstructed = (next - transform.position).sqrMagnitude > 0.2f;
         if (obstructed || _vaultTime <= 0)
         {
-            EndVault(!obstructed);
+            bool supported = !obstructed && (_cc.Move(Vector3.down * 0.33f) & CollisionFlags.Below) != 0;
+            EndVault(supported);
             return;
         }
         if (_playerCamera == null) return;
@@ -251,6 +271,7 @@ public class PlayerMovement : MonoBehaviour
         float ledgePitch = Mathf.Clamp(gripPitch - 17f, -34f, 59f);
         float lean = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.02f, 0.24f, progress)) *
             (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.62f, 0.97f, progress)));
+        if (_vaultPath.Kind == VaultObstacle.MoveKind.Vault) lean *= 0.55f;
         _cameraPoint.localEulerAngles = new Vector3(Mathf.Lerp(_cameraPitch, ledgePitch, lean), 0, 0);
         _vaultHands.Show(_playerCamera, _vaultPath, progress, _interaction != null && _interaction.HeldItem != null);
     }
@@ -259,7 +280,12 @@ public class PlayerMovement : MonoBehaviour
     {
         _vaultTime = 0;
         _verticalVelocity = -1f;
-        if (!landed) _horizontalVelocity = Vector3.zero;
+        if (!landed)
+        {
+            _horizontalVelocity = Vector3.zero;
+            _jumpBufferTimer = 0;
+        }
+        _nextVaultHint = 0;
         if (_vaultHands != null) _vaultHands.Clear();
         _cameraPoint.localEulerAngles = new Vector3(_cameraPitch, 0, 0);
         if (Debug.isDebugBuild)

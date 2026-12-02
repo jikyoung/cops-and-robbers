@@ -33,9 +33,10 @@ public class GameManager : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server)]
-    public void StartGameRpc()
+    public void StartGameRpc(RpcParams rpcParams = default)
     {
         if (!IsServer) return;
+        if (CoreRound.Current != null && rpcParams.Receive.SenderClientId != Unity.Netcode.NetworkManager.ServerClientId) return;
         CurrentState.Value = GameState.Playing;
     }
 }
