@@ -2,6 +2,15 @@
 
 갱신 2026-12-02 KST. 현재 검토 기준은 GitHub의 [`codex/chase-vertical-neighborhood`](https://github.com/jikyoung/cops-and-robbers/tree/codex/chase-vertical-neighborhood), 검증한 게임 소스는 `1c81a45`다. 시작점은 v3 공유 커밋 `7ccbff4`와 `codex/core-game-v6`의 로컬 변경 전체다. 원래 v6 작업 트리와 앱은 보존한다.
 
+## B-01 Unity 화면 검토
+
+12월 2일 Mac용 Unity 개발 빌드에서 풍경놀이터 140×112유닛 구간을 캡처했다. 상단뷰에서 산책로, 주황 터널, 상층 데크와 경찰 접근 경사로의 배치를 볼 수 있다. [리뷰 이미지 폴더](docs/media/boramae-b01/) · [맵 상단뷰](docs/media/boramae-b01/map-overview.png)
+
+![보라매공원 B-01 데크와 터널 아트 샘플](docs/media/boramae-b01/art-sample.png)
+
+- **동일 카메라 비교** — [블록아웃](docs/media/boramae-b01/blockout.png) · [아트 샘플](docs/media/boramae-b01/art-sample.png)
+- **실제 1인칭 화면** — [놀이터](docs/media/boramae-b01/playground-first-person.png) · [터널 내부](docs/media/boramae-b01/tunnel-first-person.png) · [상층 데크](docs/media/boramae-b01/deck-first-person.png)
+
 ## 놀이터 테라스 경사로 보정
 
 - **사용자 플레이와 재현.** 12월 2일 사용자가 경사로 옆을 경찰이 통과하는 경우와 오르막 끝에서 점프가 필요한 문제를 보고했다. 기존 빌드에서 같은 방향으로 W만 누르자 테라스 앞에서 멈췄고, 경사로 아래를 가로지르는 NavMesh 경로도 열려 있었다. [사용자 플레이 로그](Evidence/Raw/local-host-20261202-113744.log), [수정 전 자동 재현](Evidence/Raw/local-host-20261202-114516.log).
