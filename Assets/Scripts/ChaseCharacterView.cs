@@ -17,6 +17,10 @@ public sealed class ChaseCharacterView : MonoBehaviour
     private Quaternion _standingRotation;
     private float _lowBlend, _slideBlend, _airBlend;
     private RunnerPose _runnerPose;
+    private Transform _officerHead;
+    private Quaternion _headAnimation;
+    private float _officerLookYaw;
+    private bool _headAdjusted;
     private Vector3 _wallPoseHeading, _wallPoseNormal;
     private float _wallStride, _wallDirectionBlend;
     private PlaygroundAirPose _lastAirPose;
@@ -30,6 +34,8 @@ public sealed class ChaseCharacterView : MonoBehaviour
         _actor = GetComponentInParent<NetworkObject>().transform;
         _police = _actor.GetComponent<PoliceNpc>();
         _movement = _actor.GetComponent<PlayerMovement>();
+        if (_police != null && CopsAndRobbers.Phase0.NeighborhoodExperience.Current != null)
+            _officerHead = System.Array.Find(_animator.GetComponentsInChildren<Transform>(), bone => bone.name == "Head");
         _lastPosition = _actor.position;
         if (!CopsAndRobbers.Phase0.ChaseArena.LegacyChaseFixture)
             transform.localScale = Vector3.Scale(transform.localScale,
@@ -41,6 +47,11 @@ public sealed class ChaseCharacterView : MonoBehaviour
     private void Update()
     {
         _runnerPose?.Restore();
+        if (_headAdjusted)
+        {
+            _officerHead.localRotation = _headAnimation;
+            _headAdjusted = false;
+        }
         Vector3 delta = _actor.position - _lastPosition;
         _lastPosition = _actor.position;
         delta.y = 0;
@@ -53,7 +64,7 @@ public sealed class ChaseCharacterView : MonoBehaviour
         var airPose = _movement != null && _movement.UsesPlaygroundMovement && !_movement.IsLow
             ? _movement.AirPose : PlaygroundAirPose.Grounded;
         bool inAction = airPose != PlaygroundAirPose.Grounded;
-        if (_movement != null && _movement.UsesParkourDepth)
+        if (_movement != null && (_movement.UsesParkourDepth || _movement.NeighborhoodBasicParkour))
         {
             bool onWall = airPose is PlaygroundAirPose.Wall or PlaygroundAirPose.WallJump;
             var normal = _movement.DepthPoseWallNormal;
@@ -71,7 +82,7 @@ public sealed class ChaseCharacterView : MonoBehaviour
         _airBlend = Mathf.MoveTowards(_airBlend, inAction ? 1f : 0f, Time.deltaTime * (inAction ? 15f : 9f));
         _animator.SetFloat(Speed, Mathf.Min(speed, 20) * (1 - Mathf.Max(_slideBlend, _airBlend)), 0.12f, Time.deltaTime);
         bool crouching = _movement != null && _movement.IsLow && !sliding;
-        if (crouching || _lowBlend > 0 || sliding || wasBlendingSlide || _wallDirectionBlend > 0 || _movement?.UsesParkourDepth == true)
+        if (crouching || _lowBlend > 0 || sliding || wasBlendingSlide || _wallDirectionBlend > 0 || _movement?.UsesParkourDepth == true || _movement?.NeighborhoodBasicParkour == true)
         {
             _lowBlend = Mathf.MoveTowards(_lowBlend, crouching ? 1f : 0f, Time.deltaTime * 9f);
             transform.localScale = Vector3.Scale(_standingScale, new Vector3(1, 1 - _lowBlend * 0.38f, 1));
@@ -95,7 +106,7 @@ public sealed class ChaseCharacterView : MonoBehaviour
         else if (_airBlend > 0)
         {
             _runnerPose ??= new RunnerPose(_animator.transform);
-            bool wallPose = _movement.UsesParkourDepth && _wallPoseNormal.sqrMagnitude > 0.5f &&
+            bool wallPose = (_movement.UsesParkourDepth || _movement.NeighborhoodBasicParkour) && _wallPoseNormal.sqrMagnitude > 0.5f &&
                 _lastAirPose is (PlaygroundAirPose.Wall or PlaygroundAirPose.WallJump);
             bool applied = wallPose
                 ? _runnerPose.ApplyDepthWall(transform, _wallPoseNormal, _wallStride, _airBlend, _lastAirPose == PlaygroundAirPose.WallJump)
@@ -104,6 +115,15 @@ public sealed class ChaseCharacterView : MonoBehaviour
         }
         if (_police == null || !_police.IsSpawned) return;
         var state = _police.State.Value;
+        if (_officerHead != null)
+        {
+            float scan = state is PoliceState.Search or PoliceState.CutOff ? 24f : state == PoliceState.Patrol ? 12f : 0;
+            float fraction = (float)(_police.NetworkManager.ServerTime.Time - _police.StateStart.Value);
+            _officerLookYaw = Mathf.MoveTowards(_officerLookYaw, scan * Mathf.Sin(fraction * 4.3f), 120f * Time.deltaTime);
+            _headAnimation = _officerHead.localRotation;
+            _officerHead.rotation = Quaternion.AngleAxis(_officerLookYaw, _actor.up) * _officerHead.rotation;
+            _headAdjusted = true;
+        }
         if (state != PoliceState.Windup && state != PoliceState.Grab && state != PoliceState.Miss && state != PoliceState.Caught) return;
         float phase = Mathf.InverseLerp(0, (float)(_police.StateEnd.Value - _police.StateStart.Value),
             (float)(_police.NetworkManager.ServerTime.Time - _police.StateStart.Value));

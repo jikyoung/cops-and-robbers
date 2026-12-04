@@ -57,9 +57,9 @@ def source_snapshot(root):
     }
 
 
-def build_payload_sha256(root):
+def build_payload_sha256(root, app=CORE_APP):
     # Data identifies the playable code and scene across local re-signing.
-    payload = root / CORE_APP / 'Contents/Resources/Data'
+    payload = root / app / 'Contents/Resources/Data'
     inputs = {p.relative_to(payload).as_posix() for p in payload.rglob('*') if p.is_file()}
     if not inputs:
         raise ValueError('Core build payload is missing')
@@ -72,24 +72,25 @@ def write_json(path, data):
     temporary.replace(path)
 
 
-def record_build(root, log, inputs_before):
+def record_build(root, log, inputs_before, app=CORE_APP):
     data = {
         'built_at_utc': stamp(),
-        'application': CORE_APP.as_posix(),
-        'build_payload_sha256': build_payload_sha256(root),
+        'application': app.as_posix(),
+        'build_payload_sha256': build_payload_sha256(root, app),
         'build_inputs_before': inputs_before,
         'build_inputs_after': source_snapshot(root),
         'build_log': log.relative_to(root).as_posix(),
     }
-    write_json(root / BUILD_RECORD, data)
-    print(f'Core build record: {root / BUILD_RECORD}')
+    build_record = app.with_suffix('.build.json')
+    write_json(root / build_record, data)
+    print(f'Build record: {root / build_record}')
 
 
 def read_events(log, prefix):
     return [json.loads(line.removeprefix(prefix)) for line in log.splitlines() if line.startswith(prefix)]
 
 
-def parse_trial(log, *, exit_code, timed_out=False, launch_error=None):
+def process_result(log, *, exit_code, timed_out=False, launch_error=None):
     suite_pass = sum(line.startswith(PROBE_PASS + ' ') for line in log.splitlines()) == 1
     failure_lines = [line for line in log.splitlines() if line.startswith((
         'PLAYGROUND_CASE FAIL', 'PHASE0_NET FAIL', 'InvalidOperationException:', 'NullReferenceException:'))]
@@ -103,6 +104,18 @@ def parse_trial(log, *, exit_code, timed_out=False, launch_error=None):
     if launch_error:
         return result | {'test_status': 'launch_failed', 'reason': str(launch_error)}
 
+    if timed_out:
+        return result | {'test_status': 'timed_out', 'reason': 'the Unity process exceeded its wall-clock limit'}
+    if exit_code != 0 or not host_ready or not suite_pass or failure_lines:
+        return result | {'test_status': 'failed', 'reason': 'host, suite marker, or Unity exit status failed'}
+    return result | {'test_status': 'passed'}
+
+
+def parse_trial(log, **status):
+    result = process_result(log, **status)
+    if not result['process_started']:
+        return result
+
     try:
         settings = read_events(log, 'CORE_E01_SETTINGS ')
         outcomes = read_events(log, 'CORE_E01_OUTCOME ')
@@ -110,12 +123,10 @@ def parse_trial(log, *, exit_code, timed_out=False, launch_error=None):
         result['samples'] = read_events(log, 'CORE_E01_SAMPLE ')
         result['measured_outcome'] = outcomes[0] if len(outcomes) == 1 else None
     except (ValueError, TypeError) as error:
-        return result | {'test_status': 'timed_out' if timed_out else 'failed', 'reason': str(error)}
+        return result | {'test_status': 'timed_out' if result['process_timed_out'] else 'failed', 'reason': str(error)}
 
-    if timed_out:
-        return result | {'test_status': 'timed_out', 'reason': 'the Unity process exceeded its wall-clock limit'}
-    if exit_code != 0 or not host_ready or not suite_pass or failure_lines:
-        return result | {'test_status': 'failed', 'reason': 'host, suite marker, or Unity exit status failed'}
+    if result['test_status'] != 'passed':
+        return result
     required_settings = COMPARE_SEPARATELY | {'scene', 'mode', 'players', 'sprint', 'buildGuid'}
     outcome = result['measured_outcome']
     if (not isinstance(result['settings'], dict) or not required_settings <= result['settings'].keys()
@@ -144,6 +155,11 @@ def trial_command(executable, log, mode, speed, port, headless):
 
 def run_trial(root, executable, log, mode, variant, speed, port, headless, timeout, extra=()):
     command = trial_command(executable, log, mode, speed, port, headless) + list(extra)
+    result = launch_trial(root, command, log, timeout, parse_trial)
+    return result | {'variant': variant, 'mode': mode, 'requested_flat_chase_speed': speed}
+
+
+def launch_trial(root, command, log, timeout, parser):
     try:
         process = subprocess.run(command, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
                                  timeout=timeout, check=False)
@@ -152,9 +168,8 @@ def run_trial(root, executable, log, mode, variant, speed, port, headless, timeo
         status = {'exit_code': None, 'timed_out': True}
     except OSError as error:
         status = {'exit_code': None, 'launch_error': error}
-    result = parse_trial(log.read_text(errors='replace') if log.is_file() else '', **status)
-    return result | {'variant': variant, 'mode': mode, 'requested_flat_chase_speed': speed,
-                     'raw_log': log.relative_to(root).as_posix(), 'command': command}
+    result = parser(log.read_text(errors='replace') if log.is_file() else '', **status)
+    return result | {'raw_log': log.relative_to(root).as_posix(), 'command': command}
 
 
 def comparison_error(trial, reference, varying=()):

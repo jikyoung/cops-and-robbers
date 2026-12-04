@@ -19,6 +19,7 @@ public partial class PoliceNpc
     private Vector3? _heardImpact;
     private float _heardUntil, _nextNoiseAt;
 
+    private bool UsesVerticalInterception => CoreRound.Current?.ParkourDepth.Value == true || NeighborhoodExperience.Current != null;
     internal Vector3 LastObservedPosition => _lastSeenPosition;
     internal Vector3? SearchExit => _searchExit;
 
@@ -31,7 +32,7 @@ public partial class PoliceNpc
         _flatChaseSpeed = _coreCourse.FlatChaseSpeed;
         if (IsServer && _flatChaseSpeed != _chaseSpeed)
             Debug.Log($"CORE_POLICE flat_chase={_flatChaseSpeed:F2} windup_speed_limit={_chaseSpeed:F2}");
-        _windupSeconds = 0.30f;
+        _windupSeconds = NeighborhoodExperience.Current?.Warning ?? 0.30f;
         _agent.acceleration = 92f;
     }
 
@@ -132,7 +133,7 @@ public partial class PoliceNpc
 
     private void FollowVisibleTarget()
     {
-        if (CoreRound.Current?.ParkourDepth.Value == true && FollowDepthWhileVisible()) return;
+        if (UsesVerticalInterception && FollowDepthWhileVisible()) return;
         Vector3 goal = _lastSeenPosition;
         if (_situationalPolice && _observedSpeed > 5f &&
             NavMesh.SamplePosition(goal + _observedHeading * Mathf.Min(4.2f, _observedSpeed * 0.19f), out var lead, 0.85f, _agent.areaMask) &&
@@ -143,7 +144,7 @@ public partial class PoliceNpc
 
     private void SearchCoreTrail()
     {
-        if (CoreRound.Current?.ParkourDepth.Value == true && FollowDepthWhileHidden()) return;
+        if (UsesVerticalInterception && FollowDepthWhileHidden()) return;
         if (!_choseSearchExit)
         {
             _searchExit = FindSearchExit();

@@ -73,8 +73,11 @@ namespace CopsAndRobbers.Phase0
                         : "WALL RUN   /   LOOK UP TO CLIMB";
                 }
                 string view = movement.PlaygroundThirdPerson ? "THIRD PERSON" : "FIRST PERSON";
+                string controls = NeighborhoodExperience.Current != null
+                    ? $"V / F2   Change view  |  {view}\nSpace near a ledge to climb"
+                    : $"F2   Change view  |  {view}\nTeal: wall route    Gold: ground route";
                 GUI.Box(new Rect(Screen.width - 304, 14, 290, 88),
-                    $"{course.ModeLabel}     {movement.PlanarSpeed:00.0} u/s\n{action}\nF2   Change view  |  {view}\nTeal: wall route    Gold: ground route");
+                    $"{course.ModeLabel}     {movement.PlanarSpeed:00.0} u/s\n{action}\n{controls}");
                 return;
             }
             GUI.Box(new Rect(Screen.width - 304, 14, 290, 70),

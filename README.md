@@ -26,6 +26,23 @@ python3 tools/phase0.py build-mac
 
 WASD 이동, 마우스 시점, Shift 달리기, Space 점프, E 집기/던지기, 우클릭 물건 회전. 원본의 내려놓기와 던지기는 아직 분리하지 않았다. 로컬 시험은 Cloud 없이 시작하며 PauseUI가 꺼져 있으므로 Cmd+Tab으로 창 전환하고 창 닫기로 종료한다.
 
+## Neighborhood Experience v1 Mac 실행
+
+```bash
+python3 tools/phase0.py build-neighborhood-experience
+python3 tools/phase0.py local-host --neighborhood-experience round --port 8090
+```
+
+Enter로 시작한다. 기본 3인칭에서 V 또는 F2로 시점을 바꾼다. 키에 밝기 기능이 설정된 Mac에서는 fn과 함께 F2를 누르거나 V를 쓴다. WASD 이동, Shift 질주, Space 점프와 턱 잡기, 질주 중 C 슬라이드다. 벽을 따라 달리다 뛰고 벽 옆에서 Space를 다시 누르면 한 번 벽을 찬다. 감옥 옆에서 E를 눌러 동료를 구출한다.
+
+경찰 없는 비교는 `round`를 `practice`로 바꾼다. `--neighborhood-e02`는 같은 동네에서 E02 이동 수치와 연속 벽 타기를 사용한다. 그대로 보존된 원래 E02 맵과 앱은 E02 작업 트리에서 실행한다. 호스트 명령에 `--neighborhood-inertia 50`, `--neighborhood-cap 24` 또는 `--neighborhood-short-warning`을 붙여 각각 관성, 특수 이동 상한, 0.30초 검거 예고를 비교한다. 관성은 145, 90, 50 중 하나이며, 상한은 24, 26, 34 중 하나다. 로컬 참가자는 같은 포트에서 `local-client --neighborhood-experience round`로 연결한다.
+
+기존 실험 기록 도구로 `experiment-core --experiment-id N01 --neighborhood-check inertia --trials 2 --headless`를 실행한다. 나머지 시험은 `slide`, `parkour`, `pursuit`, `repeat`, `performance`다. 시점과 화면을 검증하는 `parkour` 및 성능 비교는 `--headless`를 빼고 실행하며, 성능 측정 중 게임 창에 포커스를 유지한다.
+
+직접 비교할 때는 빌라 뒤에 숨기, 놀이터를 가로질러 추격을 끊기, 계단과 낮은 담을 써서 지름길 선택하기를 한 판씩 시도한다. 두 프로필에서 조작감, 경찰 행동 이해도, 은신의 긴장감, 회피 쾌감, 맵 탐색 의향, 재플레이 의향을 각각 5점 만점으로 기록한다.
+
+[자동 검증 결과](Evidence/NEIGHBORHOOD_EXPERIENCE_V1_RESULT.json) · [동네 전경](docs/media/neighborhood-experience-v1/overview.png) · [빌라 골목](docs/media/neighborhood-experience-v1/villa-alley.png).
+
 ## Core Experience v2 Mac 실행
 
 [CoreExperienceV2.app](Builds/Mac/CoreExperienceV2.app)을 열고 호스트 창에서 Enter를 누르면 10초 준비 후 75초 수색이 진행된다. WASD로 움직이고, Shift로 질주한다. 청록 벽 옆에서 질주하며 Space로 벽을 타고, Space를 다시 눌러 맞은편으로 밀어낼 수 있다. 경사면이나 낮은 보 앞에서 질주 중 C를 누르면 슬라이드한다. F2로 1인칭과 3인칭을 바꾼다.

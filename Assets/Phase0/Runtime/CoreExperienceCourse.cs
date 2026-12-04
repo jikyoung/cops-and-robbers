@@ -39,7 +39,8 @@ namespace CopsAndRobbers.Phase0
         public Vector3? PolicePost => Straight ? _straightPost.position : Loop ? _loopPost.position : null;
         public Transform[] SearchExits => _searchExits;
         public Vector3 ItemStart => Straight ? new Vector3(-29, 1, -34) : new Vector3(2.5f, 1, -22);
-        public string ModeLabel => Practice ? "FREE MOVEMENT" : Straight ? "STRAIGHT CHASE" : Loop ? "ROUTE CHASE" : "MARKET CHASE";
+        public string ModeLabel => Practice ? "FREE MOVEMENT" : NeighborhoodExperience.Current != null ? "DORAN NEIGHBORHOOD"
+            : Straight ? "STRAIGHT CHASE" : Loop ? "ROUTE CHASE" : "MARKET CHASE";
 
         private void Awake() => Current = this;
 

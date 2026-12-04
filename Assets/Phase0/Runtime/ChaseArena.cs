@@ -195,13 +195,16 @@ namespace CopsAndRobbers.Phase0
             }
             if (Pvp != null && round == null) return;
             if (FreeMovement)
-                GUI.Box(new Rect(15, 35, 295, 48), MovementPlayground.Instance != null
-                    ? "FREE MOVEMENT\nTeal alley: jump beside a wall at a sprint" : "FREE MOVEMENT\nLow beam: north of the promenade");
+                GUI.Box(new Rect(15, 35, 295, 48), NeighborhoodExperience.Current != null
+                    ? "FREE MOVEMENT\nExplore the park and villa alleys"
+                    : MovementPlayground.Instance != null ? "FREE MOVEMENT\nTeal alley: jump beside a wall at a sprint"
+                    : "FREE MOVEMENT\nLow beam: north of the promenade");
             else if (round != null && !DrawRound(round, capture)) return;
 
             bool targeted = _police != null && _police.TargetClientId.Value == network.LocalClientId;
             string status = FreeMovement ? "" : Pvp != null ? PvpHint(capture, round) : capture.IsStunned ? "Caught! Item dropped" : _police.State.Value switch
             {
+                PoliceState.Suspect => "SUSPICIOUS  /  Break line of sight",
                 PoliceState.Found when targeted => "Spotted in the officer's line of sight",
                 PoliceState.Found => "The officer spotted a teammate",
                 PoliceState.Windup when targeted => "Grab incoming! Break sight or time your dodge",
@@ -219,7 +222,7 @@ namespace CopsAndRobbers.Phase0
             };
             if (!FreeMovement && (round == null || round.Status.Value.Phase == RoundPhase.Hunt))
                 GUI.Box(new Rect(15, round == null ? 65 : 122, 470, 46), status);
-            if (_coreCourse != null && !FreeMovement)
+            if (_coreCourse != null && !FreeMovement && NeighborhoodExperience.Current == null)
                 GUI.Label(new Rect(19, 171, 450, 25), "E   Pick up or throw the noise tin");
             var parkour = player.GetComponent<PlayerMovement>().AvailableParkour;
             if (parkour.HasValue)

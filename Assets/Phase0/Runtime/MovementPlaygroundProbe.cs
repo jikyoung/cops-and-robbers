@@ -53,7 +53,11 @@ namespace CopsAndRobbers.Phase0
                 _captureDirectory = args[captureArg + 1];
                 Directory.CreateDirectory(_captureDirectory);
             }
-            if (MovementPlayground.HasArgument("-playground-network"))
+            if (NeighborhoodExperience.Current != null && MovementPlayground.HasArgument("-neighborhood-trial"))
+            {
+                yield return RunNeighborhoodExperience();
+            }
+            else if (MovementPlayground.HasArgument("-playground-network"))
             {
                 yield return RunNetwork(network);
             }
@@ -644,14 +648,15 @@ namespace CopsAndRobbers.Phase0
             ScreenCapture.CaptureScreenshot(Path.Combine(_captureDirectory, name));
         }
 
-        private void CaptureOverview()
+        private void CaptureOverview(string filename = "playground-overview.png", Vector3? position = null, float size = 63)
         {
             if (_captureDirectory == null) return;
             var view = new GameObject("Playground overview capture").AddComponent<Camera>();
-            view.transform.SetPositionAndRotation(new Vector3(-62, 95, -64),
-                Quaternion.LookRotation(new Vector3(62, -93, 66)));
+            Vector3 origin = position ?? new Vector3(-62, 95, -64);
+            Vector3 direction = position.HasValue ? -origin : new Vector3(62, -93, 66);
+            view.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
             view.orthographic = true;
-            view.orthographicSize = 63;
+            view.orthographicSize = size;
             view.enabled = false;
             view.GetUniversalAdditionalCameraData().renderPostProcessing = false;
             var target = RenderTexture.GetTemporary(1280, 800, 24, RenderTextureFormat.ARGB32);
@@ -661,7 +666,7 @@ namespace CopsAndRobbers.Phase0
             RenderTexture.active = target;
             var image = new Texture2D(target.width, target.height, TextureFormat.RGB24, false);
             image.ReadPixels(new Rect(0, 0, target.width, target.height), 0, 0);
-            File.WriteAllBytes(Path.Combine(_captureDirectory, "playground-overview.png"), image.EncodeToPNG());
+            File.WriteAllBytes(Path.Combine(_captureDirectory, filename), image.EncodeToPNG());
             RenderTexture.active = previous;
             view.targetTexture = null;
             RenderTexture.ReleaseTemporary(target);

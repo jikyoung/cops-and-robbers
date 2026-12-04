@@ -24,6 +24,7 @@ namespace CopsAndRobbers.Phase0
             public bool blocked;
             public ulong holder;
             public PoliceState police;
+            public byte neighborhoodProfile;
         }
 
         private const string Channel = "core-round-probe";
@@ -73,7 +74,8 @@ namespace CopsAndRobbers.Phase0
             }, "second player's spawned character", 45);
             if (peer == null) yield break;
             yield return new WaitForSeconds(0.65f);
-            yield return RunRounds(peer);
+            if (NeighborhoodExperience.Current != null) yield return RunNeighborhoodRound(peer);
+            else yield return RunRounds(peer);
         }
 
         private void Receive(ulong sender, FastBufferReader reader)
@@ -103,7 +105,7 @@ namespace CopsAndRobbers.Phase0
                         action = "report", status = _round.Status.Value, detained = _local.Detained.Value,
                         captures = _local.CaptureCount.Value, position = _local.transform.position,
                         blocked = _local.GetComponent<PlayerMovement>().InputBlocked && _local.GetComponent<PlayerInteraction>().InputBlocked,
-                        holder = _item.HeldBy.Value, police = _police.State.Value
+                        holder = _item.HeldBy.Value, police = _police.State.Value, neighborhoodProfile = _round.NeighborhoodProfile.Value
                     });
                     break;
             }
@@ -157,6 +159,85 @@ namespace CopsAndRobbers.Phase0
         private static void Require(bool condition, string name)
         {
             if (!condition) throw new InvalidOperationException("ROUND_CASE FAIL " + name);
+        }
+
+        private IEnumerator RunNeighborhoodRound(PlayerCaptureState peer)
+        {
+            var arena = ChaseArena.Instance;
+            var agent = _police.GetComponent<NavMeshAgent>();
+            Require(_round.Status.Value.Phase == RoundPhase.Lobby, "Neighborhood begins at Lobby");
+            yield return EnterRound();
+            yield return Report();
+            Require(_report.status.Phase == RoundPhase.Preparation && _report.status.Active == 2 &&
+                _report.police == PoliceState.Waiting && _report.neighborhoodProfile == _round.NeighborhoodProfile.Value,
+                "owner and host agree on preparation, officer dispatch and the movement profile");
+            Debug.Log("ROUND_CASE PASS Neighborhood preparation and config replicate");
+            Vector3 approach = new Vector3(29, 3.4f, -17.4f);
+            Send(new Message { action = "place", position = approach, look = new Vector3(29, 5.8f, -3) });
+            yield return WaitFor(() => Vector3.Distance(peer.transform.position, approach) < 0.55f, "remote owner begins at high ledge");
+            Send(new Message { action = "walk" });
+            yield return WaitFor(() => peer.transform.position.z >= -15.4f, "owner walks into ledge reach before jumping");
+            Send(new Message { action = "jump-forward" });
+            yield return WaitFor(() => peer.transform.position.y > 7.4f && peer.transform.position.z > -10.15f,
+                "the remote owner clears the far face of the ledge");
+            Send(new Message { action = "release" });
+            yield return new WaitForSeconds(0.45f);
+            yield return Report();
+            Require(_report.position.y > 7.4f && _report.position.z > -10.15f &&
+                Vector3.Distance(_report.position, peer.transform.position) < 0.65f,
+                $"both peers see the ledge landing: owner={_report.position:F2}, host={peer.transform.position:F2}");
+            Debug.Log("ROUND_CASE PASS Neighborhood remote mantle and landing");
+
+            yield return WaitFor(() => _round.IsHuntOpen, "server changes to Hunt");
+            PlaceLocal(arena.RescuePosition(-1), arena.RescuePosition(1));
+            Vector3 captureAt = new Vector3(0, 3.4f, -51);
+            Send(new Message { action = "place", position = captureAt, look = captureAt + Vector3.forward });
+            yield return WaitFor(() => Vector3.Distance(peer.transform.position, captureAt) < 0.45f, "peer moves into the exposed road");
+            Require(NavMesh.SamplePosition(captureAt - Vector3.up * 3.4f + Vector3.back * 4.4f, out var mark, 1f, agent.areaMask) &&
+                agent.Warp(mark.position), "officer can reach the road");
+            agent.ResetPath();
+            agent.isStopped = false;
+            _police.transform.forward = Vector3.forward;
+            yield return WaitFor(() => peer.Detained.Value, "officer physically arrests road runner");
+            yield return new WaitForSeconds(0.30f);
+            yield return Report();
+            Require(_report.detained && _report.blocked && _report.status.Equals(_round.Status.Value) &&
+                _report.status.Detained == 1 && Vector3.Distance(arena.JailPosition(1), _report.position) < 0.55f,
+                "the client and server see the same detention and jail position");
+            Debug.Log("ROUND_CASE PASS Neighborhood real grab, jail and blocked controls replicate");
+
+            foreach (int side in new[] { -1, 1 })
+            {
+                var path = new NavMeshPath();
+                Vector3 pad = arena.RescuePosition(side) - Vector3.up * 3.4f;
+                Require(NavMesh.CalculatePath(agent.transform.position, pad, agent.areaMask, path) &&
+                    path.status == NavMeshPathStatus.PathComplete, $"jail approach {side} remains reachable");
+            }
+            SetKeys(Key.E);
+            yield return WaitFor(() => !peer.Detained.Value, "holding E rescues the teammate");
+            SetKeys();
+            yield return new WaitForSeconds(0.2f);
+            yield return Report();
+            Require(!_report.detained && !_report.blocked && _report.status.Equals(_round.Status.Value) && _report.status.Active == 2 &&
+                Vector3.Distance(arena.ReleasePosition(-1), _report.position) < 0.55f && !peer.TryCapture(),
+                "rescue, owner position and initial immunity replicate");
+            Debug.Log("ROUND_CASE PASS Neighborhood two jail paths, timed rescue and protection");
+            yield return WaitFor(() => peer.CanBeCaught, "rescue immunity expires", 4);
+            Require(_local.TryCapture() && peer.TryCapture() && _round.Status.Value.Winner == RoundWinner.Police,
+                "last server capture concludes the round");
+            float replicationDeadline = Time.realtimeSinceStartup + 3f;
+            do
+            {
+                // Query after a network tick so a report cannot overtake the server's result update.
+                yield return new WaitForSeconds(0.15f);
+                yield return Report();
+            }
+            while (!_report.status.Equals(_round.Status.Value) && Time.realtimeSinceStartup < replicationDeadline);
+            Require(_report.status.Equals(_round.Status.Value), "the final result replicates");
+            Debug.Log("ROUND_CASE PASS Neighborhood final winner replicates");
+            Send(new Message { action = "quit" });
+            Debug.Log("ROUND_SUITE PASS Neighborhood two-process round");
+            Application.Quit();
         }
 
         private IEnumerator RunRounds(PlayerCaptureState peer)

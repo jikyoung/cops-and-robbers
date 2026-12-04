@@ -24,7 +24,7 @@ namespace CopsAndRobbers.Phase0
         {
             string scene = SceneManager.GetActiveScene().name;
             bool pvp = scene == "PvpPrototypeV01";
-            bool chaseMap = pvp || scene is "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName;
+            bool chaseMap = pvp || scene is "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName or NeighborhoodExperience.SceneName;
             string role = Argument("-phase0-role");
             if (role == null && chaseMap) role = "host";
             if (role != "host" && role != "client") return;

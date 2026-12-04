@@ -7,6 +7,9 @@ public partial class PlayerMovement
 {
     private MovementPlayground Playground => MovementPlayground.Instance;
     internal bool UsesPlaygroundMovement => Playground != null && CoreRound.Current?.PlaygroundMovement.Value == true;
+    internal bool NeighborhoodBasicParkour => UsesPlaygroundMovement && NeighborhoodExperience.Current?.BasicParkour == true;
+    private bool UsesWallPushPose => UsesParkourDepth || NeighborhoodBasicParkour;
+    private float SpecialSpeedCap => NeighborhoodExperience.Current?.SpecialCap ?? Playground.TopSpeed;
     private bool _invertPlaygroundView;
     public bool PlaygroundThirdPerson => MovementPlayground.ThirdPerson != _invertPlaygroundView;
     private Collider _wallSurface, _previousWallSurface;
@@ -45,7 +48,7 @@ public partial class PlayerMovement
         _playgroundAirPose = InputBlocked ? PlaygroundAirPose.Grounded
             : IsVaulting ? PlaygroundAirPose.Grip
             : PlaygroundWallRunning ? PlaygroundAirPose.Wall
-            : UsesParkourDepth && !_cc.isGrounded && Time.time < _depthPushPoseUntil ? PlaygroundAirPose.WallJump
+            : UsesWallPushPose && !_cc.isGrounded && Time.time < _depthPushPoseUntil ? PlaygroundAirPose.WallJump
             : !_cc.isGrounded ? (_verticalVelocity > 1f ? PlaygroundAirPose.Rise : PlaygroundAirPose.Fall)
             : Time.time < _playgroundLandUntil ? PlaygroundAirPose.Land : PlaygroundAirPose.Grounded;
 
@@ -53,7 +56,7 @@ public partial class PlayerMovement
         {
             _networkBridge.PlaygroundSlideActive.Value = IsSliding;
             _networkBridge.AirPose.Value = _playgroundAirPose;
-            if (UsesParkourDepth)
+            if (UsesWallPushPose)
                 _networkBridge.ParkourWallNormal.Value = _playgroundAirPose is PlaygroundAirPose.Wall or PlaygroundAirPose.WallJump
                     ? _wallNormal : Vector3.zero;
         }
@@ -103,7 +106,7 @@ public partial class PlayerMovement
         {
             _networkBridge.AirPose.Value = PlaygroundAirPose.Grounded;
             _networkBridge.PlaygroundSlideActive.Value = false;
-            if (UsesParkourDepth) _networkBridge.ParkourWallNormal.Value = Vector3.zero;
+            if (UsesWallPushPose) _networkBridge.ParkourWallNormal.Value = Vector3.zero;
         }
     }
 
@@ -114,8 +117,12 @@ public partial class PlayerMovement
         {
             bool coasting = Time.time < _carryUntil && inputAlongVelocity();
             float target = coasting ? Mathf.Max(speed, current - 14f * Time.deltaTime) : speed;
-            float force = direction == Vector3.zero ? Playground.GroundBrake
-                : Vector3.Dot(direction, _horizontalVelocity) < 0 ? 330f : Playground.GroundAcceleration;
+            var neighborhood = NeighborhoodExperience.Current;
+            float acceleration = neighborhood?.Acceleration ?? Playground.GroundAcceleration;
+            float brake = neighborhood?.Brake ?? Playground.GroundBrake;
+            float reversal = neighborhood == null ? 330f : acceleration + brake;
+            float force = direction == Vector3.zero ? brake
+                : Vector3.Dot(direction, _horizontalVelocity) < 0 ? reversal : acceleration;
             _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * target, force * Time.deltaTime);
             return;
         }
@@ -127,7 +134,7 @@ public partial class PlayerMovement
                 _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, Vector3.zero, 14f * Time.deltaTime);
             return;
         }
-        float airTarget = Mathf.Min(Playground.TopSpeed, Mathf.Max(Playground.AirMoveFromRest, current));
+        float airTarget = Mathf.Min(SpecialSpeedCap, Mathf.Max(Playground.AirMoveFromRest, current));
         float steering = _airborneRuns > 0 ? Playground.AirAcceleration : Playground.JumpSteering;
         _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * airTarget, steering * Time.deltaTime);
 
@@ -150,6 +157,9 @@ public partial class PlayerMovement
             _wallSurface = null;
             return false;
         }
+
+        if (NeighborhoodBasicParkour)
+            return TryNeighborhoodWallKick(inputDirection, input);
 
         if (_wallSurface == null)
         {
@@ -190,6 +200,26 @@ public partial class PlayerMovement
 
         _wallSurface = null;
         return false;
+    }
+
+    private bool TryNeighborhoodWallKick(Vector3 direction, CharacterInputFrame input)
+    {
+        if (_airborneRuns > 0 || PlanarSpeed < 11f || !input.WasPressed(CharacterButton.Jump)
+            || !TryAttachToPlaygroundWall(direction)) return false;
+        _airborneRuns = 1;
+        _wallSurface = null;
+        AvailableParkour = null;
+        _jumpBufferTimer = _coyoteTimer = 0;
+        _jumpedForParkour = true;
+        float forwardSpeed = Mathf.Min(PlanarSpeed, Playground.SprintSpeed) * 0.92f;
+        _horizontalVelocity = Vector3.ClampMagnitude(_wallDirection * forwardSpeed + _wallNormal * 8f, SpecialSpeedCap);
+        _verticalVelocity = 8.8f;
+        StartPlaygroundJump(_verticalVelocity);
+        _wallJumpSteerUntil = Time.time + 0.15f;
+        _depthPushPoseUntil = Time.time + 0.20f;
+        var contacts = _cc.Move((_horizontalVelocity + Vector3.up * _verticalVelocity) * Time.deltaTime);
+        HandleExperienceContacts(contacts, false);
+        return true;
     }
 
     private bool TryAttachToPlaygroundWall(Vector3 inputDirection)
@@ -243,9 +273,9 @@ public partial class PlayerMovement
 
     private void BoostPlaygroundSlide()
     {
-        float ceiling = Mathf.Min(Playground.TopSpeed, Playground.SprintSpeed + Playground.SlideEntryBoost);
+        float ceiling = Mathf.Min(SpecialSpeedCap, Playground.SprintSpeed + Playground.SlideEntryBoost);
         float speed = PlanarSpeed;
-        if (speed < ceiling)
+        if (!NeighborhoodBasicParkour && speed < ceiling)
             _horizontalVelocity = _horizontalVelocity.normalized * Mathf.Min(ceiling, speed + Playground.SlideEntryBoost);
     }
 
@@ -255,7 +285,7 @@ public partial class PlayerMovement
         float progress = 1f - _slideTime / Mathf.Max(0.01f, Playground.SlideDuration);
         float drag = Playground.SlideFriction * Mathf.Lerp(0.32f, 1f, Mathf.SmoothStep(0, 1, progress));
         return Mathf.Clamp(PlanarSpeed + (grade * Playground.SlideGradeForce - drag) * Time.deltaTime,
-            Playground.WalkSpeed * 0.72f, Playground.TopSpeed);
+            Playground.WalkSpeed * 0.72f, SpecialSpeedCap);
     }
 
     internal RaycastHit? PlaygroundSlideSurface =>

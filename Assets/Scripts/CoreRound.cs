@@ -43,6 +43,7 @@ public sealed class CoreRound : NetworkBehaviour
     public readonly NetworkVariable<bool> ExperienceMovement = new NetworkVariable<bool>();
     public readonly NetworkVariable<bool> PlaygroundMovement = new NetworkVariable<bool>();
     public readonly NetworkVariable<bool> ParkourDepth = new NetworkVariable<bool>();
+    internal readonly NetworkVariable<byte> NeighborhoodProfile = new NetworkVariable<byte>();
     public bool IsHuntOpen => CanActAt(NetworkManager.ServerTime.Time);
     public bool IsPvp => ChaseArena.Instance != null && ChaseArena.Instance.Pvp != null;
     internal PlayerCaptureState Officer => _officer;
@@ -78,7 +79,9 @@ public sealed class CoreRound : NetworkBehaviour
         if (!IsServer) return;
         ExperienceMovement.Value = ChaseArena.ExperienceRequested;
         PlaygroundMovement.Value = MovementPlayground.Instance != null && !MovementPlayground.HasArgument("-playground-v1");
-        ParkourDepth.Value = PlaygroundMovement.Value && CoreExperienceCourse.Current?.DepthRequested == true;
+        if (NeighborhoodExperience.Current != null) NeighborhoodProfile.Value = NeighborhoodExperience.RequestedProfile();
+        ParkourDepth.Value = PlaygroundMovement.Value && CoreExperienceCourse.Current?.DepthRequested == true
+            && NeighborhoodExperience.Current?.BasicParkour != true;
         NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
         _preparationSeconds = DurationArgument("-round-preparation", _preparationSeconds);
         _huntSeconds = DurationArgument("-round-hunt", _huntSeconds);

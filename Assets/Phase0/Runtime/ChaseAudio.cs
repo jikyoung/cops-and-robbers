@@ -10,6 +10,10 @@ namespace CopsAndRobbers.Phase0
         private AudioSource _music;
         private AudioClip _found, _warning, _caught, _miss, _search, _released, _idleLoop, _searchLoop, _chaseLoop;
         private PoliceNpc _police;
+        private AudioSource _footsteps;
+        private AudioClip _step, _suspect, _whistle;
+        private float _stepAt;
+        private Vector3 _previousOfficerPosition;
 
         private void Awake()
         {
@@ -31,6 +35,21 @@ namespace CopsAndRobbers.Phase0
         public void Follow(PoliceNpc police)
         {
             _police = police;
+            if (NeighborhoodExperience.Current != null)
+            {
+                _step = Make("Officer boot", 0.085f, 103, 58);
+                _suspect = Make("Suspicion", 0.09f, 380, 475);
+                _whistle = Make("Police whistle", 0.12f, 1260, 1490, 0, 1490);
+                var anchor = new GameObject("Police footstep position");
+                anchor.transform.SetParent(police.transform, false);
+                _footsteps = anchor.AddComponent<AudioSource>();
+                _footsteps.spatialBlend = 1;
+                _footsteps.minDistance = 5;
+                _footsteps.maxDistance = 38;
+                _footsteps.rolloffMode = AudioRolloffMode.Linear;
+                _previousOfficerPosition = police.transform.position;
+                _music.volume = 0.075f;
+            }
             police.State.OnValueChanged += OnPoliceState;
             SetMusic(police.State.Value);
         }
@@ -41,7 +60,8 @@ namespace CopsAndRobbers.Phase0
             AudioClip clip = current switch
             {
                 PoliceState.Chase when previous == PoliceState.Patrol => _found,
-                PoliceState.Found => _found,
+                PoliceState.Suspect => _suspect,
+                PoliceState.Found => _whistle != null ? _whistle : _found,
                 PoliceState.Search or PoliceState.Investigate => _search,
                 PoliceState.Released => _released,
                 PoliceState.Windup => _warning,
@@ -58,13 +78,26 @@ namespace CopsAndRobbers.Phase0
             {
                 PoliceState.Waiting => null,
                 PoliceState.Search or PoliceState.CutOff or PoliceState.Investigate => _searchLoop,
-                PoliceState.Patrol or PoliceState.Released => _idleLoop,
+                PoliceState.Patrol or PoliceState.Released or PoliceState.Suspect => _idleLoop,
                 _ => _chaseLoop
             };
             if (_music.clip == clip) return;
             _music.Stop();
             _music.clip = clip;
             if (clip != null) _music.Play();
+        }
+
+        private void Update()
+        {
+            if (_footsteps == null || _police == null) return;
+            Vector3 position = _police.transform.position;
+            float speed = Vector3.Distance(position, _previousOfficerPosition) / Mathf.Max(Time.deltaTime, 0.001f);
+            _previousOfficerPosition = position;
+            if (Time.time < _stepAt || speed < 1.2f || speed > 40f) return;
+            bool running = _police.IsPursuing;
+            _stepAt = Time.time + (running ? 0.27f : 0.57f);
+            _footsteps.pitch = running ? 1.10f : 0.90f;
+            _footsteps.PlayOneShot(_step, running ? 0.31f : 0.22f);
         }
 
         private static AudioClip Make(string name, float beat, params float[] notes)
@@ -91,7 +124,7 @@ namespace CopsAndRobbers.Phase0
         private void OnDestroy()
         {
             if (_police != null) _police.State.OnValueChanged -= OnPoliceState;
-            foreach (var clip in new[] { _found, _warning, _caught, _miss, _search, _released, _idleLoop, _searchLoop, _chaseLoop }) Destroy(clip);
+            foreach (var clip in new[] { _found, _warning, _caught, _miss, _search, _released, _idleLoop, _searchLoop, _chaseLoop, _step, _suspect, _whistle }) Destroy(clip);
         }
     }
 }

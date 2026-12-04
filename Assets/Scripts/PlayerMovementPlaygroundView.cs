@@ -20,17 +20,25 @@ public partial class PlayerMovement
 
         if (!_playgroundViewCreated) CreatePlaygroundView();
         _playerCamera.transform.SetPositionAndRotation(_cameraPoint.position, _cameraPoint.rotation);
-        float speedEffect = Mathf.InverseLerp(Playground.WalkSpeed + 3, Playground.TopSpeed, PlanarSpeed);
+        bool neighborhood = NeighborhoodExperience.Current != null;
+        float speedEffect = Mathf.InverseLerp(Playground.WalkSpeed + 3, SpecialSpeedCap, PlanarSpeed);
         _slideCameraBlend = Mathf.MoveTowards(_slideCameraBlend, IsSliding ? 1f : 0f, Time.deltaTime * 6f);
         bool framingAir = !IsLow && AirPose is PlaygroundAirPose.Rise or PlaygroundAirPose.Fall or PlaygroundAirPose.Grip;
         _airCameraBlend = Mathf.MoveTowards(_airCameraBlend, framingAir ? 1f : 0f, Time.deltaTime * 6f);
-        float roll = PlaygroundWallRunning ? Vector3.Dot(transform.right, _wallNormal) * 4f : -2.2f * _slideCameraBlend;
+        float roll = neighborhood ? 0 : PlaygroundWallRunning ? Vector3.Dot(transform.right, _wallNormal) * 4f : -2.2f * _slideCameraBlend;
         _cameraRoll = Mathf.Lerp(_cameraRoll, roll, 1 - Mathf.Exp(-10f * Time.deltaTime));
-        _playerCamera.fieldOfView = Mathf.Lerp(_playerCamera.fieldOfView, 70f + 9f * speedEffect + 3.3f * _slideCameraBlend,
+        _playerCamera.fieldOfView = Mathf.Lerp(_playerCamera.fieldOfView, 70f + (neighborhood ? 5f : 9f) * speedEffect + (neighborhood ? 1.4f : 3.3f) * _slideCameraBlend,
             1 - Mathf.Exp(-8f * Time.deltaTime));
 
-        if (CoreExperienceCourse.Current != null && Keyboard.current?.f2Key.wasPressedThisFrame == true)
+        var keyboard = Keyboard.current;
+        bool f2 = keyboard?.f2Key.wasPressedThisFrame == true;
+        bool alternate = neighborhood && keyboard?.vKey.wasPressedThisFrame == true;
+        if (CoreExperienceCourse.Current != null && (f2 || alternate))
+        {
             TogglePlaygroundView();
+            if (neighborhood && MovementPlayground.HasArgument("-neighborhood-key-trace"))
+                Debug.Log($"NEIGHBORHOOD_CAMERA key={(f2 ? "F2" : "V")} view={(PlaygroundThirdPerson ? "third" : "first")} focus={Application.isFocused}");
+        }
         if (PlaygroundThirdPerson) PlaceShoulderCamera();
         else _playerCamera.cullingMask &= ~(1 << LayerMask.NameToLayer("FPV Cull"));
         _playerCamera.transform.rotation *= Quaternion.Euler(0, 0, _cameraRoll);
@@ -62,7 +70,8 @@ public partial class PlayerMovement
     {
         Vector3 eye = _cameraPoint.position;
         Vector3 forward = _cameraPoint.forward;
-        Vector3 desiredOffset = -forward * (8.25f + 0.55f * _slideCameraBlend + 2.65f * _airCameraBlend)
+        bool neighborhood = NeighborhoodExperience.Current != null;
+        Vector3 desiredOffset = -forward * ((neighborhood ? 6.35f : 8.25f) + 0.55f * _slideCameraBlend + (neighborhood ? 1.4f : 2.65f) * _airCameraBlend)
             + transform.right * (1.05f + 0.85f * _slideCameraBlend + 0.65f * _airCameraBlend)
             + Vector3.up * (1.60f + 0.7f * _slideCameraBlend + 0.25f * _airCameraBlend);
         Vector3 direction = desiredOffset.normalized;
@@ -78,10 +87,10 @@ public partial class PlayerMovement
         if (count == _playgroundHits.Length) target = 0;
         _cameraArm = Mathf.Min(target, Mathf.MoveTowards(_cameraArm, target, Time.deltaTime * 24f));
         int ownLayer = 1 << LayerMask.NameToLayer("FPV Cull");
-        bool bodyVisible = _cameraArm >= 4.3f;
+        bool bodyVisible = _cameraArm >= (neighborhood ? 3.1f : 4.3f);
         _playerCamera.cullingMask = bodyVisible ? _playerCamera.cullingMask | ownLayer : _playerCamera.cullingMask & ~ownLayer;
         // Fall back to the actor's eye in very tight spaces. World aim remains actor-relative.
-        if (!bodyVisible) return;
+        if (_cameraArm < (neighborhood ? 0.65f : 4.3f)) return;
 
         Vector3 position = eye + direction * _cameraArm;
         Vector3 aim = eye + forward * Mathf.Lerp(40f, 23f, _airCameraBlend);

@@ -1,0 +1,468 @@
+{
+  "experiment": "Neighborhood Experience v1",
+  "date_kst": "2026-12-04",
+  "build": {
+    "built_at_utc": "2026-12-04T07:59:44+00:00",
+    "application": "Builds/Mac/NeighborhoodExperienceV1.app",
+    "build_payload_sha256": "1aa6e714c47f916d5b23f0682559a130903e5cd138f78c5fb8348b8854eb29de",
+    "build_inputs_before": {
+      "branch": "codex/neighborhood-experience-v1",
+      "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "source_sha256": "aebf5dd2043f6d7983d30ab59b8fec24f70164852a3c9e93c5279523831260e3",
+      "settings_assets_sha256": "24a5c17064452b4765b7f0c91a656010fe97b8884dba64cb3018581e20d7f06b",
+      "working_tree_changed": true
+    },
+    "build_inputs_after": {
+      "branch": "codex/neighborhood-experience-v1",
+      "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "source_sha256": "aebf5dd2043f6d7983d30ab59b8fec24f70164852a3c9e93c5279523831260e3",
+      "settings_assets_sha256": "256c05928d2bfa4d9f978f6d184f92c1c99fcc6a2ba6161070311c63ffc49526",
+      "working_tree_changed": true
+    },
+    "build_log": "Evidence/Raw/build-neighborhood-experience-20261204-165242.log"
+  },
+  "source_at_execution": {
+    "branch": "codex/neighborhood-experience-v1",
+    "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+    "source_sha256": "aebf5dd2043f6d7983d30ab59b8fec24f70164852a3c9e93c5279523831260e3",
+    "settings_assets_sha256": "256c05928d2bfa4d9f978f6d184f92c1c99fcc6a2ba6161070311c63ffc49526",
+    "working_tree_changed": true
+  },
+  "playtest_build": {
+    "built_at_utc": "2026-12-04T08:13:01+00:00",
+    "application": "Builds/Mac/NeighborhoodExperienceV1.app",
+    "build_payload_sha256": "bfde5a3c66e3fa83d48ee16ecd985cbc97990c3597c2bdb7ab8f7178b95031cd",
+    "build_inputs_before": {
+      "branch": "codex/neighborhood-experience-v1",
+      "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "source_sha256": "b7efa9abc70298c8afa972c4fee938e3ad355f262c97d77d5315b43effb2718b",
+      "settings_assets_sha256": "256c05928d2bfa4d9f978f6d184f92c1c99fcc6a2ba6161070311c63ffc49526",
+      "working_tree_changed": true
+    },
+    "build_inputs_after": {
+      "branch": "codex/neighborhood-experience-v1",
+      "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "source_sha256": "b7efa9abc70298c8afa972c4fee938e3ad355f262c97d77d5315b43effb2718b",
+      "settings_assets_sha256": "256c05928d2bfa4d9f978f6d184f92c1c99fcc6a2ba6161070311c63ffc49526",
+      "working_tree_changed": true
+    },
+    "build_log": "Evidence/Raw/build-neighborhood-experience-20261204-170835.log"
+  },
+  "build_note": "The playtest build changes the round probe wait for replication; the gameplay and scene were measured on the preserved measurement build.",
+  "defaults": {
+    "camera": "third",
+    "inertia": [
+      90,
+      120
+    ],
+    "special_cap_u_s": 26,
+    "thief_sprint_u_s": 22,
+    "police_chase_u_s": 29,
+    "warning_seconds": 0.48,
+    "suspect_seconds": 0.4,
+    "preparation_seconds": 20,
+    "hunt_seconds": 120,
+    "map_size_u": [
+      160,
+      140
+    ]
+  },
+  "previous_human_evaluation": {
+    "experiment": "E02",
+    "average_5": 1.9,
+    "replay_5": 1
+  },
+  "mac_key_check": {
+    "E02_OS_F2": "Third person > first person > third person. Key sent to the foreground Mac player window.",
+    "physical_hardware_function_row": "unverified",
+    "Neighborhood_alternate_key": "V"
+  },
+  "experiments": {
+    "inertia": {
+      "status": "passed",
+      "raw_manifest": "Evidence/Raw/N01-final-inertia-j2r9qlc2/result.json",
+      "summary": {
+        "145": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "reaction": 0.027,
+            "toSprint": 0.1754,
+            "reversal": 0.0921,
+            "brakingDistance": 1.1261,
+            "sprintSpeed": 22.0,
+            "reverseMomentum": 16.4638
+          }
+        },
+        "90": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "reaction": 0.0335,
+            "toSprint": 0.2657,
+            "reversal": 0.124,
+            "brakingDistance": 1.8279,
+            "sprintSpeed": 22.0,
+            "reverseMomentum": 17.5765
+          }
+        },
+        "50": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "reaction": 0.0168,
+            "toSprint": 0.4494,
+            "reversal": 0.1921,
+            "brakingDistance": 3.0683,
+            "sprintSpeed": 22.0,
+            "reverseMomentum": 19.8186
+          }
+        }
+      },
+      "build_guid": "7474208ee7174ab1a7ae64473b0d9f21",
+      "attempts": [
+        {
+          "variant": "145",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-inertia-j2r9qlc2/inertia-145-01.log"
+        },
+        {
+          "variant": "90",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-inertia-j2r9qlc2/inertia-90-01.log"
+        },
+        {
+          "variant": "50",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-inertia-j2r9qlc2/inertia-50-01.log"
+        },
+        {
+          "variant": "50",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-inertia-j2r9qlc2/inertia-50-02.log"
+        },
+        {
+          "variant": "90",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-inertia-j2r9qlc2/inertia-90-02.log"
+        },
+        {
+          "variant": "145",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-inertia-j2r9qlc2/inertia-145-02.log"
+        }
+      ]
+    },
+    "slide": {
+      "status": "passed",
+      "raw_manifest": "Evidence/Raw/N01-final-slide-6oexhh75/result.json",
+      "summary": {
+        "24": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "slideEntry": 22.0,
+            "slidePeak": 24.0,
+            "slideDistance": 18.8149
+          }
+        },
+        "26": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "slideEntry": 22.0,
+            "slidePeak": 26.0,
+            "slideDistance": 20.0769
+          }
+        },
+        "34": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "slideEntry": 22.0,
+            "slidePeak": 33.8642,
+            "slideDistance": 23.2851
+          }
+        }
+      },
+      "build_guid": "7474208ee7174ab1a7ae64473b0d9f21",
+      "attempts": [
+        {
+          "variant": "24",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-slide-6oexhh75/slide-24-01.log"
+        },
+        {
+          "variant": "26",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-slide-6oexhh75/slide-26-01.log"
+        },
+        {
+          "variant": "34",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-slide-6oexhh75/slide-34-01.log"
+        },
+        {
+          "variant": "34",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-slide-6oexhh75/slide-34-02.log"
+        },
+        {
+          "variant": "26",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-slide-6oexhh75/slide-26-02.log"
+        },
+        {
+          "variant": "24",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-slide-6oexhh75/slide-24-02.log"
+        }
+      ]
+    },
+    "pursuit": {
+      "status": "passed",
+      "raw_manifest": "Evidence/Raw/N01-final-pursuit-sesoxwrz/result.json",
+      "summary": {
+        "0.30": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "warningActual": 0.3077,
+            "suspicionActual": 0.4087,
+            "roofTime": 1.5685,
+            "evaded": 2,
+            "covered": 2,
+            "reacquired": 2,
+            "roofCaught": 2
+          }
+        },
+        "0.48": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "warningActual": 0.4888,
+            "suspicionActual": 0.4268,
+            "roofTime": 1.7111,
+            "evaded": 2,
+            "covered": 2,
+            "reacquired": 2,
+            "roofCaught": 2
+          }
+        }
+      },
+      "build_guid": "7474208ee7174ab1a7ae64473b0d9f21",
+      "attempts": [
+        {
+          "variant": "0.30",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-pursuit-sesoxwrz/pursuit-0.30-01.log"
+        },
+        {
+          "variant": "0.48",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-pursuit-sesoxwrz/pursuit-0.48-01.log"
+        },
+        {
+          "variant": "0.48",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-pursuit-sesoxwrz/pursuit-0.48-02.log"
+        },
+        {
+          "variant": "0.30",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-pursuit-sesoxwrz/pursuit-0.30-02.log"
+        }
+      ]
+    },
+    "repeat": {
+      "status": "passed",
+      "raw_manifest": "Evidence/Raw/N01-final-repeat-ktntt9up/result.json",
+      "summary": {
+        "default": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "waypoints": 4.0,
+            "repeatCaught": 2
+          }
+        }
+      },
+      "build_guid": "7474208ee7174ab1a7ae64473b0d9f21",
+      "attempts": [
+        {
+          "variant": "default",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-repeat-ktntt9up/repeat-default-01.log"
+        },
+        {
+          "variant": "default",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-repeat-ktntt9up/repeat-default-02.log"
+        }
+      ]
+    },
+    "parkour": {
+      "status": "passed",
+      "raw_manifest": "Evidence/Raw/N01-final-parkour-cff9jap6/result.json",
+      "summary": {
+        "default": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "kickSpeed": 19.5312,
+            "kickReach": 1.7108
+          }
+        }
+      },
+      "build_guid": "7474208ee7174ab1a7ae64473b0d9f21",
+      "attempts": [
+        {
+          "variant": "default",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-parkour-cff9jap6/parkour-default-01.log"
+        },
+        {
+          "variant": "default",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-parkour-cff9jap6/parkour-default-02.log"
+        }
+      ]
+    },
+    "perf": {
+      "status": "passed",
+      "raw_manifest": "Evidence/Raw/N01-final-perf-q9kdnr5k/result.json",
+      "summary": {
+        "E02": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "fps": 51.0944,
+            "p95Ms": 33.2685,
+            "waypoints": 22.0
+          }
+        },
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "fps": 53.7428,
+            "p95Ms": 30.0148,
+            "waypoints": 21.5
+          }
+        }
+      },
+      "build_guid": "7474208ee7174ab1a7ae64473b0d9f21",
+      "attempts": [
+        {
+          "variant": "E02",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-perf-q9kdnr5k/performance-E02-01.log"
+        },
+        {
+          "variant": "neighborhood",
+          "repetition": 1,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-perf-q9kdnr5k/performance-neighborhood-01.log"
+        },
+        {
+          "variant": "neighborhood",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-perf-q9kdnr5k/performance-neighborhood-02.log"
+        },
+        {
+          "variant": "E02",
+          "repetition": 2,
+          "status": "passed",
+          "process_exit_code": 0,
+          "reason": null,
+          "raw_log": "Evidence/Raw/N01-final-perf-q9kdnr5k/performance-E02-02.log"
+        }
+      ]
+    }
+  },
+  "network": {
+    "neighborhood-round-host": {
+      "path": "Evidence/Raw/N01-final-replication-neighborhood-round-host.log",
+      "connected": true,
+      "suite_pass": true
+    },
+    "neighborhood-round-client": {
+      "path": "Evidence/Raw/N01-final-replication-neighborhood-round-client.log",
+      "connected": true
+    }
+  },
+  "media": [
+    "docs/media/neighborhood-experience-v1/overview.png",
+    "docs/media/neighborhood-experience-v1/villa-alley.png",
+    "docs/media/neighborhood-experience-v1/playground.png"
+  ],
+  "neighborhood_human_evaluation": "pending"
+}

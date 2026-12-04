@@ -4,7 +4,7 @@ using UnityEngine;
 using UnityEngine.AI;
 using CopsAndRobbers.Phase0;
 
-public enum PoliceState { Patrol, Chase, Windup, Grab, Miss, Caught, Waiting, Found, Search, Released, Investigate, CutOff }
+public enum PoliceState { Patrol, Chase, Windup, Grab, Miss, Caught, Waiting, Found, Search, Released, Investigate, CutOff, Suspect }
 
 public partial class PoliceNpc : NetworkBehaviour
 {
@@ -40,6 +40,7 @@ public partial class PoliceNpc : NetworkBehaviour
     private Vector3[] _route;
     private int _routeIndex;
     private float _nextThink;
+    private ulong _suspectClient = ulong.MaxValue;
     private float _lastSeen;
     private Vector3 _lastSeenPosition;
     private Vector3 _grabDirection;
@@ -103,6 +104,7 @@ public partial class PoliceNpc : NetworkBehaviour
         _routeIndex = 0;
         _nextThink = _lastSeen = _lungedSeconds = 0;
         _ignoreTargetsUntil = 0;
+        _suspectClient = ulong.MaxValue;
         _routedObservation = null;
         _endedAtEdge = false;
         ResetCoreExperienceTrail();
@@ -117,7 +119,8 @@ public partial class PoliceNpc : NetworkBehaviour
         Color color = current switch
         {
             PoliceState.Patrol => new Color(0.16f, 0.46f, 0.92f),
-            PoliceState.Windup => new Color(1f, 0.75f, 0.19f),
+            PoliceState.Suspect => new Color(1f, 0.86f, 0.33f),
+            PoliceState.Windup => new Color(1f, 0.62f, 0.13f),
             PoliceState.Miss => new Color(0.64f, 0.42f, 0.86f),
             PoliceState.Search or PoliceState.CutOff => new Color(0.96f, 0.53f, 0.16f),
             PoliceState.Investigate => new Color(0.88f, 0.66f, 0.23f),
@@ -182,6 +185,7 @@ public partial class PoliceNpc : NetworkBehaviour
                 var candidate = client.PlayerObject;
                 if (candidate != null && candidate.GetComponent<PlayerCaptureState>().CanBeCaught && CanSee(candidate, true))
                 {
+                    if (NeighborhoodExperience.Current != null && !ConfirmNeighborhoodSighting(candidate)) return;
                     target = candidate;
                     TargetClientId.Value = candidate.OwnerClientId;
                     Observe(candidate);
@@ -233,6 +237,11 @@ public partial class PoliceNpc : NetworkBehaviour
             }
             TargetClientId.Value = ulong.MaxValue;
         }
+        if (State.Value == PoliceState.Suspect)
+        {
+            _suspectClient = ulong.MaxValue;
+            _agent.isStopped = false;
+        }
         if (_situationalPolice && InvestigateImpact()) return;
         Enter(PoliceState.Patrol);
         _routedObservation = null;
@@ -253,6 +262,32 @@ public partial class PoliceNpc : NetworkBehaviour
         _agent.SetDestination(_route[_routeIndex]);
     }
 
+    private bool ConfirmNeighborhoodSighting(NetworkObject candidate)
+    {
+        const float clearExposureDistance = 7.2f;
+        Vector3 offset = candidate.transform.position - transform.position;
+        Vector3 facing = Vector3.ProjectOnPlane(offset, Vector3.up);
+        bool immediate = facing.sqrMagnitude <= clearExposureDistance * clearExposureDistance
+            && Mathf.Abs(offset.y - 3.4f) < 2.5f;
+        if (immediate || _suspectClient == candidate.OwnerClientId && NetworkManager.ServerTime.Time >= StateEnd.Value)
+        {
+            _suspectClient = ulong.MaxValue;
+            _agent.isStopped = false;
+            return true;
+        }
+        if (_suspectClient != candidate.OwnerClientId || State.Value != PoliceState.Suspect)
+        {
+            _suspectClient = candidate.OwnerClientId;
+            _agent.ResetPath();
+            _agent.isStopped = true;
+            if (State.Value == PoliceState.Suspect) Enter(PoliceState.Patrol);
+            Enter(PoliceState.Suspect, 0.40f);
+        }
+        if (facing.sqrMagnitude > 0.1f)
+            transform.forward = Vector3.RotateTowards(transform.forward, facing.normalized, Mathf.PI * 0.16f, 0);
+        return false;
+    }
+
     private void Observe(NetworkObject target)
     {
         float lastSeen = _lastSeen;
@@ -271,7 +306,7 @@ public partial class PoliceNpc : NetworkBehaviour
         if (_situationalPolice)
         {
             ObserveHeading(target, observed, lastSeen);
-            if (CoreRound.Current?.ParkourDepth.Value == true) ObserveDepthFeet(feet);
+            if (UsesVerticalInterception) ObserveDepthFeet(feet);
         }
         _lastSeenPosition = observed;
     }
@@ -467,6 +502,7 @@ public partial class PoliceNpc : NetworkBehaviour
             System.Math.Max(0.01, StateEnd.Value - StateStart.Value)));
         float lean = State.Value switch
         {
+            PoliceState.Suspect => 8 * Mathf.Sin(phase * Mathf.PI * 0.5f),
             PoliceState.Windup => Mathf.Lerp(0, -23, phase),
             PoliceState.Grab => 50,
             PoliceState.Miss => 72 * Mathf.Sin(Mathf.PI * Mathf.Lerp(0.26f, 1, phase)),
