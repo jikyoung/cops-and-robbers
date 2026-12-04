@@ -13,14 +13,23 @@ using UnityEngine.AI;
 
 public static partial class ChasePrototypeTools
 {
+    private const string ChaseScene = "Assets/Scenes/ChasePrototype.unity";
+
     public static void BuildMac()
     {
         if (System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-chase-rebuild-scene") >= 0) CreateScene();
+        BuildMacScene(ChaseScene, "NeighborhoodChase");
+    }
+
+    public static void BuildMainNeighborhoodMac() => BuildMacScene(MainNeighborhoodScene, "MainNeighborhoodRamps");
+
+    private static void BuildMacScene(string scene, string appName)
+    {
         Phase0Tools.TestPickupRaycast();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
         {
-            scenes = new[] { "Assets/Scenes/ChasePrototype.unity" },
-            locationPathName = "Builds/Mac/NeighborhoodChase.app",
+            scenes = new[] { scene },
+            locationPathName = $"Builds/Mac/{appName}.app",
             target = BuildTarget.StandaloneOSX,
             options = BuildOptions.Development
         });
@@ -143,7 +152,7 @@ public static partial class ChasePrototypeTools
         light.transform.rotation = Quaternion.Euler(50, -30, 0);
         LightNeighborhood(light);
         RenderSettings.ambientLight = Color.gray;
-        EditorSceneManager.SaveScene(scene, "Assets/Scenes/ChasePrototype.unity");
+        EditorSceneManager.SaveScene(scene, ChaseScene);
         AssetDatabase.SaveAssets();
         Debug.Log("CHASE_SETUP box scene and isolated prefabs saved");
     }

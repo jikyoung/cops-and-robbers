@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -7,12 +8,14 @@ namespace CopsAndRobbers.Phase0
 {
     public sealed class Phase0Performance : MonoBehaviour
     {
+        private bool _fixedTestCap;
+
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Apply()
         {
             if (Application.isBatchMode) return;
             string scene = SceneManager.GetActiveScene().name;
-            if (scene != "Multiplayer" && scene != "Singleplayer" && scene != "ChasePrototype") return;
+            if (scene is not ("Multiplayer" or "Singleplayer" or "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName)) return;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             var pipeline = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
@@ -26,9 +29,15 @@ namespace CopsAndRobbers.Phase0
             }
             foreach (var camera in Camera.allCameras)
                 if (camera.TryGetComponent<UniversalAdditionalCameraData>(out var data)) data.renderPostProcessing = false;
-            new GameObject("Phase 0 frame budget").AddComponent<Phase0Performance>();
+            var budget = new GameObject("Phase 0 frame budget").AddComponent<Phase0Performance>();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+            var args = Environment.GetCommandLineArgs();
+            budget._fixedTestCap = Array.IndexOf(args, "-experience-test") >= 0 ||
+                Array.IndexOf(args, "-playground-test") >= 0 ||
+                (Array.IndexOf(args, "-experience-course") >= 0 && Array.IndexOf(args, "-b01-tour") >= 0);
+#endif
         }
 
-        private void OnApplicationFocus(bool focused) => Application.targetFrameRate = focused ? 60 : 30;
+        private void OnApplicationFocus(bool focused) => Application.targetFrameRate = focused || _fixedTestCap ? 60 : 30;
     }
 }

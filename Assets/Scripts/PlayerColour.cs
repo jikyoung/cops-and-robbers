@@ -13,24 +13,40 @@ public class PlayerColour : NetworkBehaviour
         -1,
         NetworkVariableReadPermission.Everyone,
         NetworkVariableWritePermission.Server);
+    private PlayerCaptureState _capture;
 
     public override void OnNetworkSpawn()
     {
+        _capture = GetComponent<PlayerCaptureState>();
+        if (_capture != null) _capture.Role.OnValueChanged += OnRoleChanged;
         PlayerIndex.OnValueChanged += OnIndexChanged;
 
         // Value may already be set if we're a late-joining observer.
         if (PlayerIndex.Value >= 0)
-            Apply(PlayerIndex.Value);
+            Apply(RoleColour(PlayerIndex.Value));
     }
 
     public override void OnNetworkDespawn()
     {
         PlayerIndex.OnValueChanged -= OnIndexChanged;
+        if (_capture != null) _capture.Role.OnValueChanged -= OnRoleChanged;
     }
+
+    private void OnRoleChanged(RoundRole _, RoundRole current)
+    {
+        if (PlayerIndex.Value >= 0) Apply(RoleColour(PlayerIndex.Value));
+    }
+
+    private int RoleColour(int index) => _capture?.Role.Value switch
+    {
+        RoundRole.Police => 0,
+        RoundRole.Thief => index % 3 + 1,
+        _ => index
+    };
 
     private void OnIndexChanged(int _, int current)
     {
-        if (current >= 0) Apply(current);
+        if (current >= 0) Apply(RoleColour(current));
     }
 
     private void Apply(int index)

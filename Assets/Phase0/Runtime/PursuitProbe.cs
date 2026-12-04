@@ -11,7 +11,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace CopsAndRobbers.Phase0
 {
-    public sealed class PursuitProbe : MonoBehaviour
+    public sealed partial class PursuitProbe : MonoBehaviour
     {
         private CoreRound _round;
         private PoliceNpc _police;
@@ -24,7 +24,11 @@ namespace CopsAndRobbers.Phase0
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
-            if (Array.IndexOf(Environment.GetCommandLineArgs(), "-pursuit-test") >= 0)
+            var args = Environment.GetCommandLineArgs();
+            if (Array.IndexOf(args, "-pursuit-test") >= 0 || Array.IndexOf(args, "-neighborhood-test") >= 0 ||
+                Array.IndexOf(args, "-ramp-test") >= 0 || Array.IndexOf(args, "-doran-test") >= 0 ||
+                Array.IndexOf(args, "-b01-test") >= 0 || Array.IndexOf(args, "-b01-tour") >= 0 ||
+                Array.IndexOf(args, "-experience-test") >= 0)
                 new GameObject("Neighborhood pursuit probe").AddComponent<PursuitProbe>();
         }
 
@@ -41,10 +45,51 @@ namespace CopsAndRobbers.Phase0
             _agent = _police.GetComponent<NavMeshAgent>();
             _player = network.LocalClient.PlayerObject.GetComponent<PlayerCaptureState>();
             _movement = _player.GetComponent<PlayerMovement>();
-            _keyboard = LocalNetworkProbe.PairTestInput(_player.NetworkObject);
             var args = Environment.GetCommandLineArgs();
-            int captureIndex = Array.IndexOf(args, "-pursuit-captures");
+            bool experience = Array.IndexOf(args, "-experience-test") >= 0;
+            if (experience) InputSystem.settings.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            _keyboard = LocalNetworkProbe.PairTestInput(_player.NetworkObject);
+            if (experience)
+            {
+                int captures = Array.IndexOf(args, "-experience-captures");
+                if (captures >= 0 && captures + 1 < args.Length) _captureDirectory = args[captures + 1];
+                yield return RunPlayerExperience();
+                yield break;
+            }
+            if (Array.IndexOf(args, "-b01-tour") >= 0)
+            {
+                yield return MeasureBoramaeTour();
+                yield break;
+            }
+            if (Array.IndexOf(args, "-b01-test") >= 0)
+            {
+                int captureArgumentIndex = Array.IndexOf(args, "-b01-captures");
+                if (captureArgumentIndex >= 0 && captureArgumentIndex + 1 < args.Length)
+                    _captureDirectory = args[captureArgumentIndex + 1];
+                yield return RunBoramaePark();
+                yield break;
+            }
+            if (Array.IndexOf(args, "-ramp-test") >= 0)
+            {
+                yield return RunNeighborhoodRamps();
+                yield break;
+            }
+
+            bool doran = Array.IndexOf(args, "-doran-test") >= 0;
+            bool mainMap = Array.IndexOf(args, "-neighborhood-test") >= 0;
+            string captureArgument = doran ? "-doran-captures" : mainMap ? "-neighborhood-captures" : "-pursuit-captures";
+            int captureIndex = Array.IndexOf(args, captureArgument);
             if (captureIndex >= 0 && captureIndex + 1 < args.Length) _captureDirectory = args[captureIndex + 1];
+            if (doran)
+            {
+                yield return RunDoranVillage();
+                yield break;
+            }
+            if (mainMap)
+            {
+                yield return RunMainNeighborhood();
+                yield break;
+            }
 
             AuditPaths();
             yield return CheckTerraceRamp();
@@ -129,12 +174,12 @@ namespace CopsAndRobbers.Phase0
             PutOfficer(new Vector3(6, 0, -8), Vector3.back);
             Place(new Vector3(6, 3.4f, -12), new Vector3(6, 5.8f, -7));
             yield return WaitFor(() => _police.State.Value == PoliceState.Windup, "grab warning");
-            yield return new WaitForSeconds(0.14f);
+            yield return new WaitForSeconds(0.23f);
             SetKeys(Key.D, Key.LeftShift);
             yield return WaitFor(() => _police.State.Value == PoliceState.Miss || _player.Detained.Value, "lunge completes");
             SetKeys();
-            Require(!_player.Detained.Value && _police.State.Value == PoliceState.Miss, "side dodge leaves player active and enters recovery");
-            Debug.Log("PURSUIT_CASE PASS committed warning, lateral escape, missed grab and recovery");
+            Require(_player.Detained.Value, "a sidestep after the warning is too late to escape this nearby grab");
+            Debug.Log("PURSUIT_CASE PASS close-range grab beats a 230ms sidestep from rest");
 
             yield return Prepare();
             yield return Hunt();
@@ -150,7 +195,7 @@ namespace CopsAndRobbers.Phase0
                 "moving behind a solid wall does not update police destination");
             yield return WaitFor(() => _police.State.Value == PoliceState.Released, "search eventually finishes");
             Debug.Log("PURSUIT_CASE PASS sight loss uses last observed footing and search releases without hidden tracking");
-            Debug.Log("PURSUIT_SUITE PASS neighborhood routes, normal patrol, chase pressure and sidestep");
+            Debug.Log("PURSUIT_SUITE PASS neighborhood routes, normal patrol, chase pressure and reactive grab");
         }
 
         private IEnumerator CheckTerraceRamp()

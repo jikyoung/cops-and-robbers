@@ -149,15 +149,17 @@ public static partial class ChasePrototypeTools
         ramp.AddComponent<MeshCollider>().sharedMesh = mesh;
     }
 
-    private static Mesh BuildTerraceApproachMesh()
+    private static Mesh BuildTerraceApproachMesh() =>
+        BuildApproachMesh("Playground terrace approach", TerraceRise, -11.12f, 3f);
+
+    private static Mesh BuildApproachMesh(string name, Vector3 rise, float landingEnd, float width)
     {
-        // The level landing begins before the terrace wall, leaving room for the player's capsule.
-        const float landingEnd = -11.12f;
-        Vector3 toe = new Vector3(0, 0, -1.5f);
-        Vector3 baseEnd = new Vector3(landingEnd, 0, -1.5f);
-        Vector3 deckEnd = new Vector3(landingEnd, TerraceRise.y, -1.5f);
-        Vector3 crest = TerraceRise + toe;
-        Vector3 across = Vector3.forward * 3f;
+        float side = -width * 0.5f;
+        Vector3 toe = new Vector3(0, 0, side);
+        Vector3 baseEnd = new Vector3(landingEnd, 0, side);
+        Vector3 deckEnd = new Vector3(landingEnd, rise.y, side);
+        Vector3 crest = rise + toe;
+        Vector3 across = Vector3.forward * width;
         var vertices = new List<Vector3>(24);
         var triangles = new List<int>(36);
 
@@ -168,7 +170,7 @@ public static partial class ChasePrototypeTools
         AddFace(toe, crest, crest + across, toe + across);
         AddFace(crest, deckEnd, deckEnd + across, crest + across);
 
-        var mesh = new Mesh { name = "Playground terrace approach" };
+        var mesh = new Mesh { name = name };
         mesh.SetVertices(vertices);
         mesh.SetTriangles(triangles, 0);
         mesh.RecalculateNormals();

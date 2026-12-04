@@ -11,7 +11,17 @@ public sealed class ChaseCharacterView : MonoBehaviour
     private static readonly int Speed = Animator.StringToHash("Speed");
     private Transform _actor;
     private PoliceNpc _police;
-    private Vector3 _lastPosition;
+    private PlayerMovement _movement;
+    private Vector3 _lastPosition, _slideHeading;
+    private Vector3 _standingScale;
+    private Quaternion _standingRotation;
+    private float _lowBlend, _slideBlend, _airBlend;
+    private RunnerPose _runnerPose;
+    private Vector3 _wallPoseHeading, _wallPoseNormal;
+    private float _wallStride, _wallDirectionBlend;
+    private PlaygroundAirPose _lastAirPose;
+    internal PlaygroundAirPose VisibleAirPose { get; private set; }
+    internal bool SlidePoseVisible { get; private set; }
 
     public Renderer Accent => _accent;
 
@@ -19,24 +29,79 @@ public sealed class ChaseCharacterView : MonoBehaviour
     {
         _actor = GetComponentInParent<NetworkObject>().transform;
         _police = _actor.GetComponent<PoliceNpc>();
+        _movement = _actor.GetComponent<PlayerMovement>();
         _lastPosition = _actor.position;
         if (!CopsAndRobbers.Phase0.ChaseArena.LegacyChaseFixture)
             transform.localScale = Vector3.Scale(transform.localScale,
                 _police != null ? new Vector3(1.07f, 1, 1.05f) : new Vector3(0.96f, 1, 0.98f));
+        _standingScale = transform.localScale;
+        _standingRotation = transform.localRotation;
     }
 
     private void Update()
     {
+        _runnerPose?.Restore();
         Vector3 delta = _actor.position - _lastPosition;
         _lastPosition = _actor.position;
         delta.y = 0;
         float speed = delta.sqrMagnitude > 9 && !CopsAndRobbers.Phase0.ChaseArena.LegacyChaseFixture
             ? 0 : delta.magnitude / Mathf.Max(Time.deltaTime, 0.001f);
-        _animator.SetFloat(Speed, Mathf.Min(speed, 20), 0.12f, Time.deltaTime);
+        bool sliding = _movement != null && _movement.PlaygroundSlideActive;
+        bool wasBlendingSlide = _slideBlend > 0;
+        if (sliding && speed > 1f) _slideHeading = delta.normalized;
+        _slideBlend = Mathf.MoveTowards(_slideBlend, sliding ? 1f : 0f, Time.deltaTime * (sliding ? 12f : 8f));
+        var airPose = _movement != null && _movement.UsesPlaygroundMovement && !_movement.IsLow
+            ? _movement.AirPose : PlaygroundAirPose.Grounded;
+        bool inAction = airPose != PlaygroundAirPose.Grounded;
+        if (_movement != null && _movement.UsesParkourDepth)
+        {
+            bool onWall = airPose is PlaygroundAirPose.Wall or PlaygroundAirPose.WallJump;
+            var normal = _movement.DepthPoseWallNormal;
+            if (onWall && normal.sqrMagnitude > 0.5f) _wallPoseNormal = normal;
+            if (onWall && speed > 1)
+                _wallPoseHeading = Vector3.Slerp(_wallPoseHeading.sqrMagnitude > 0 ? _wallPoseHeading : _actor.forward,
+                    delta.normalized, 1 - Mathf.Exp(-16f * Time.deltaTime));
+            if (airPose == PlaygroundAirPose.Wall)
+                _wallStride = Mathf.Repeat(_wallStride + speed * Time.deltaTime / 8f, 1);
+            _wallDirectionBlend = Mathf.MoveTowards(_wallDirectionBlend, onWall ? 1f : 0f, Time.deltaTime * (onWall ? 9f : 7f));
+            float cadence = Mathf.Lerp(0.8f, 1.14f, Mathf.InverseLerp(5f, 22f, speed));
+            _animator.speed = Mathf.Lerp(_animator.speed, cadence, 1 - Mathf.Exp(-12f * Time.deltaTime));
+        }
+        if (inAction) _lastAirPose = airPose;
+        _airBlend = Mathf.MoveTowards(_airBlend, inAction ? 1f : 0f, Time.deltaTime * (inAction ? 15f : 9f));
+        _animator.SetFloat(Speed, Mathf.Min(speed, 20) * (1 - Mathf.Max(_slideBlend, _airBlend)), 0.12f, Time.deltaTime);
+        bool crouching = _movement != null && _movement.IsLow && !sliding;
+        if (crouching || _lowBlend > 0 || sliding || wasBlendingSlide || _wallDirectionBlend > 0 || _movement?.UsesParkourDepth == true)
+        {
+            _lowBlend = Mathf.MoveTowards(_lowBlend, crouching ? 1f : 0f, Time.deltaTime * 9f);
+            transform.localScale = Vector3.Scale(_standingScale, new Vector3(1, 1 - _lowBlend * 0.38f, 1));
+            float yaw = _slideHeading.sqrMagnitude > 0.1f ? Vector3.SignedAngle(_actor.forward, _slideHeading, _actor.up) : 0;
+            float wallYaw = _wallPoseHeading.sqrMagnitude > 0.1f
+                ? Mathf.Clamp(Vector3.SignedAngle(_actor.forward, _wallPoseHeading, _actor.up), -80f, 80f) : 0;
+            transform.localRotation = Quaternion.Euler(_lowBlend * -12f, yaw * _slideBlend + wallYaw * _wallDirectionBlend, 0)
+                * _standingRotation;
+        }
     }
 
     private void LateUpdate()
     {
+        SlidePoseVisible = false;
+        VisibleAirPose = PlaygroundAirPose.Grounded;
+        if (_slideBlend > 0 && _slideBlend >= _airBlend)
+        {
+            _runnerPose ??= new RunnerPose(_animator.transform);
+            SlidePoseVisible = _runnerPose.ApplySlide(transform, _slideBlend, _movement.PlaygroundSlideSurface) && _slideBlend >= 0.85f;
+        }
+        else if (_airBlend > 0)
+        {
+            _runnerPose ??= new RunnerPose(_animator.transform);
+            bool wallPose = _movement.UsesParkourDepth && _wallPoseNormal.sqrMagnitude > 0.5f &&
+                _lastAirPose is (PlaygroundAirPose.Wall or PlaygroundAirPose.WallJump);
+            bool applied = wallPose
+                ? _runnerPose.ApplyDepthWall(transform, _wallPoseNormal, _wallStride, _airBlend, _lastAirPose == PlaygroundAirPose.WallJump)
+                : _runnerPose.ApplyAir(transform, _lastAirPose, _airBlend, _movement);
+            if (applied && _airBlend >= 0.85f) VisibleAirPose = _lastAirPose;
+        }
         if (_police == null || !_police.IsSpawned) return;
         var state = _police.State.Value;
         if (state != PoliceState.Windup && state != PoliceState.Grab && state != PoliceState.Miss && state != PoliceState.Caught) return;

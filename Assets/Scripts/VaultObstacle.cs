@@ -21,7 +21,15 @@ public static class VaultObstacle
     private const int Layers = Physics.DefaultRaycastLayers;
     private const QueryTriggerInteraction Triggers = QueryTriggerInteraction.Ignore;
 
-    public static bool TryFindPath(CharacterController controller, Vector3 direction, out Path path)
+    public static bool TryFindPath(CharacterController controller, Vector3 direction, out Path path) =>
+        TryFindPath(controller, direction, null, 0, out path);
+
+    internal static bool TryFindJumpGripPath(CharacterController controller, Vector3 direction, float takeoffFeet,
+        float jumpClearance, out Path path) =>
+        TryFindPath(controller, direction, takeoffFeet, jumpClearance, out path);
+
+    private static bool TryFindPath(CharacterController controller, Vector3 direction, float? takeoffFeet,
+        float jumpClearance, out Path path)
     {
         path = default;
         Transform player = controller.transform;
@@ -32,7 +40,8 @@ public static class VaultObstacle
         Vector3 origin = feet + Vector3.up * 0.75f;
         RaycastHit front = default;
         float nearest = float.PositiveInfinity;
-        foreach (var hit in Physics.RaycastAll(origin, direction, radius + 1.25f, Layers, Triggers))
+        float reach = radius + (takeoffFeet.HasValue ? 0.72f : 1.25f);
+        foreach (var hit in Physics.RaycastAll(origin, direction, reach, Layers, Triggers))
         {
             if (hit.collider.transform.IsChildOf(player) || hit.distance >= nearest) continue;
             nearest = hit.distance;
@@ -43,18 +52,23 @@ public static class VaultObstacle
         Vector3 across = Vector3.ProjectOnPlane(-front.normal, Vector3.up).normalized;
         if (Vector3.Dot(across, direction) < 0.55f) return false;
 
-        float probeY = feet.y + height * MaxHeightRatio + 0.45f;
+        float maxReachHeight = height * (takeoffFeet.HasValue ? 0.91f : MaxHeightRatio);
+        float minReachHeight = height * (takeoffFeet.HasValue ? 0.20f : MinHeightRatio);
+        float probeY = feet.y + maxReachHeight + 0.45f;
         if (!TrySurface(front.collider, front.point + across * 0.25f, probeY, height, out var lip)) return false;
+        if (takeoffFeet.HasValue && Vector3.Angle(lip.normal, Vector3.up) > controller.slopeLimit) return false;
         float rise = lip.point.y - feet.y;
-        if (rise < height * MinHeightRatio || rise > height * MaxHeightRatio) return false;
+        if (rise < minReachHeight || rise > maxReachHeight) return false;
+        if (takeoffFeet.HasValue && lip.point.y <= takeoffFeet.Value + jumpClearance) return false;
 
-        bool low = rise < height * LowHeightRatio;
+        float landingReference = takeoffFeet ?? feet.y;
+        bool low = !takeoffFeet.HasValue && rise < height * LowHeightRatio;
         bool canCross = front.collider.Raycast(new Ray(front.point + across * MaxCrossDepth, -across), out var back, MaxCrossDepth)
             && Vector3.Dot(back.normal, across) > 0.5f;
         Vector3 right = Vector3.Cross(Vector3.up, across);
 
         // Low narrow obstacles favor crossing. A broad top can support a climb and another move from there.
-        if (low && canCross && TryFarLanding(front.collider, back.point, feet.y, lip.point.y, across, right, radius, controller.slopeLimit, out var ground)
+        if (low && canCross && TryFarLanding(front.collider, back.point, landingReference, lip.point.y, across, right, radius, controller.slopeLimit, out var ground)
             && TryBuildPath(controller, feet, height, radius, front, lip.point, ground, across, MoveKind.Vault, out path))
             return true;
 
@@ -65,7 +79,7 @@ public static class VaultObstacle
             && TryBuildPath(controller, feet, height, radius, front, lip.point, top.point, across, MoveKind.Mantle, out path))
             return true;
 
-        return !low && canCross && TryFarLanding(front.collider, back.point, feet.y, lip.point.y, across, right, radius, controller.slopeLimit, out ground)
+        return !low && canCross && TryFarLanding(front.collider, back.point, landingReference, lip.point.y, across, right, radius, controller.slopeLimit, out ground)
             && TryBuildPath(controller, feet, height, radius, front, lip.point, ground, across, MoveKind.ClimbOver, out path);
     }
 

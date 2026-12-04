@@ -1,6 +1,8 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Net;
+using System.Net.Sockets;
 using Unity.Netcode;
 using Unity.Netcode.Transports.UTP;
 using UnityEngine;
@@ -10,19 +12,23 @@ using UnityEngine.InputSystem.LowLevel;
 
 namespace CopsAndRobbers.Phase0
 {
-    // Opt-in loopback test. Never opens a LAN/WAN listener or initializes UGS.
+    // Loopback by default. PvP can explicitly bind IPv4 for a LAN playtest.
     public sealed class LocalNetworkProbe : MonoBehaviour
     {
         private string _role;
+        private bool _pvp;
         private NetworkManager _network;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
         {
+            string scene = SceneManager.GetActiveScene().name;
+            bool pvp = scene == "PvpPrototypeV01";
+            bool chaseMap = pvp || scene is "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName;
             string role = Argument("-phase0-role");
-            if (role == null && SceneManager.GetActiveScene().name == "ChasePrototype") role = "host";
+            if (role == null && chaseMap) role = "host";
             if (role != "host" && role != "client") return;
-            if (SceneManager.GetActiveScene().name != "Multiplayer" && SceneManager.GetActiveScene().name != "ChasePrototype") return;
+            if (!chaseMap && scene != "Multiplayer") return;
 
             foreach (var lobby in FindObjectsByType<LobbyController>(FindObjectsSortMode.None))
                 lobby.enabled = false;
@@ -31,6 +37,7 @@ namespace CopsAndRobbers.Phase0
                 pause.enabled = false;
             var probe = new GameObject("Phase 0 loopback probe").AddComponent<LocalNetworkProbe>();
             probe._role = role;
+            probe._pvp = pvp;
         }
 
         private static string Argument(string name)
@@ -55,11 +62,20 @@ namespace CopsAndRobbers.Phase0
                 Debug.LogError("PHASE0_NET FAIL invalid port");
                 yield break;
             }
-            _network.GetComponent<UnityTransport>().SetConnectionData("127.0.0.1", port, "127.0.0.1");
+            bool listenLan = _pvp && _role == "host" && Array.IndexOf(Environment.GetCommandLineArgs(), "-pvp-lan") >= 0;
+            string address = _pvp && _role == "client" ? Argument("-pvp-address") ?? "127.0.0.1" : "127.0.0.1";
+            if (!IPAddress.TryParse(address, out var target) || target.AddressFamily != AddressFamily.InterNetwork)
+            {
+                Debug.LogError("PHASE0_NET FAIL expected an IPv4 address");
+                yield break;
+            }
+            string bindAddress = listenLan ? "0.0.0.0" : "127.0.0.1";
+            _network.GetComponent<UnityTransport>().SetConnectionData(target.ToString(), port, bindAddress);
             _network.OnClientConnectedCallback += Connected;
             _network.OnClientDisconnectCallback += Disconnected;
             bool started = _role == "host" ? _network.StartHost() : _network.StartClient();
             Debug.Log($"PHASE0_NET start role={_role} port={port} accepted={started}");
+            if (_pvp) Debug.Log($"PVP_TRANSPORT role={_role} address={target} bind={bindAddress} port={port}");
             if (!started) yield break;
 
             float deadline = Time.realtimeSinceStartup + 20;
@@ -131,7 +147,7 @@ namespace CopsAndRobbers.Phase0
             int focusedFrames = 0;
             float start = Time.realtimeSinceStartup;
             int previousPhase = -1;
-            int seconds = SceneManager.GetActiveScene().name == "ChasePrototype" ? 45 : 20;
+            int seconds = ChaseArena.Instance != null ? 45 : 20;
             while (Time.realtimeSinceStartup - start < seconds)
             {
                 int phase = (int)(Time.realtimeSinceStartup - start) % 2;

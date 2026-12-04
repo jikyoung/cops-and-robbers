@@ -7,6 +7,18 @@ using UnityEngine.InputSystem;
 /// </summary>
 public class PlayerNetworkBridge : NetworkBehaviour
 {
+    public readonly NetworkVariable<bool> SlideLow = new NetworkVariable<bool>(
+        false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+    public readonly NetworkVariable<bool> PlaygroundSlideActive = new NetworkVariable<bool>(
+        false, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+    internal readonly NetworkVariable<PlaygroundAirPose> AirPose = new NetworkVariable<PlaygroundAirPose>(
+        PlaygroundAirPose.Grounded, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
+    internal readonly NetworkVariable<Vector3> ParkourWallNormal = new NetworkVariable<Vector3>(
+        Vector3.zero, NetworkVariableReadPermission.Everyone, NetworkVariableWritePermission.Owner);
+
     private PlayerMovement _movement;
 
     private void Awake() => _movement = GetComponent<PlayerMovement>();
@@ -27,6 +39,8 @@ public class PlayerNetworkBridge : NetworkBehaviour
             if (pi != null) pi.enabled = false;
 
             _movement.enabled = false;
+            SlideLow.OnValueChanged += OnSlidePoseChanged;
+            _movement.ApplySlideCapsule(SlideLow.Value && CoreRound.Current?.ExperienceMovement.Value == true);
             return;
         }
 
@@ -40,7 +54,15 @@ public class PlayerNetworkBridge : NetworkBehaviour
 
     public override void OnNetworkDespawn()
     {
-        if (!IsOwner) return;
+        if (!IsOwner)
+        {
+            SlideLow.OnValueChanged -= OnSlidePoseChanged;
+            _movement.ApplySlideCapsule(false);
+            return;
+        }
         GameManager.OnGameStarted -= _movement.StartPlaying;
     }
+
+    private void OnSlidePoseChanged(bool previous, bool current)
+        => _movement.ApplySlideCapsule(current && CoreRound.Current?.ExperienceMovement.Value == true);
 }

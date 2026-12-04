@@ -4,6 +4,7 @@ using Unity.AI.Navigation;
 using Unity.Netcode;
 using UnityEngine;
 using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
 
 namespace CopsAndRobbers.Phase0
 {
@@ -23,22 +24,61 @@ namespace CopsAndRobbers.Phase0
         [SerializeField] private GameObject _itemPrefab;
         [SerializeField] private Transform _jail;
         [SerializeField] private GameObject _neighborhood;
+        [SerializeField] private Transform _patrolWaypoints;
         private PoliceNpc _police;
+        public static bool ExperienceRequested => MovementPlayground.Instance != null || SceneManager.GetActiveScene().name == "BoramaeParkB01"
+            && Array.IndexOf(Environment.GetCommandLineArgs(), "-player-experience") >= 0;
+        private bool _experienceCourse;
+        public bool FreeMovement { get; private set; }
+        public PvpArena Pvp { get; private set; }
+        private CoreExperienceCourse _coreCourse;
+        public Vector3 RoundItemStart => Pvp != null ? Pvp.ItemSpawn
+            : _coreCourse != null ? _coreCourse.ItemStart
+            : MovementPlayground.Instance != null ? new Vector3(25, 1, 13) : ItemStart;
 
         private void Awake()
         {
             Instance = this;
-            if (CoreRound.LegacyProbe) _jail.gameObject.SetActive(false);
+            Pvp = GetComponent<PvpArena>();
+            _coreCourse = GetComponent<CoreExperienceCourse>();
+            ConfigureTrialSpawns();
+            _experienceCourse = gameObject.scene.name == "BoramaeParkB01"
+                && Array.IndexOf(Environment.GetCommandLineArgs(), "-experience-course") >= 0;
+            bool playground = gameObject.scene.name == MovementPlayground.SceneName;
+            FreeMovement = _experienceCourse && MovementPlayground.HasArgument("-experience-free")
+                || playground && !MovementPlayground.HasArgument("-playground-npc")
+                || _coreCourse != null && _coreCourse.Practice;
+            if (_experienceCourse) AddLowBeam();
+            if (CoreRound.LegacyProbe || _coreCourse?.Practice == true) _jail.gameObject.SetActive(false);
             if (LegacyChaseFixture) _neighborhood.SetActive(false);
             Physics.SyncTransforms();
-            GetComponent<NavMeshSurface>().BuildNavMesh();
+            if (Pvp == null) GetComponent<NavMeshSurface>().BuildNavMesh();
+        }
+
+        private void ConfigureTrialSpawns()
+        {
+            if (_coreCourse == null || !_coreCourse.Straight && !_coreCourse.Loop) return;
+            Transform slots = GameObject.Find("Player spawn slots").transform;
+            Vector3 first = _coreCourse.Straight ? new Vector3(-18, 3.4f, -14) : new Vector3(-2.45f, 3.4f, -29);
+            for (int i = 0; i < slots.childCount; i++)
+                slots.GetChild(i).SetPositionAndRotation(first + Vector3.right * (i * 4.4f), Quaternion.identity);
         }
 
         private IEnumerator Start()
         {
             while (NetworkManager.Singleton == null || !NetworkManager.Singleton.IsListening) yield return null;
             if (NetworkManager.Singleton.IsServer) SpawnActors();
-            if (Application.isBatchMode) yield break;
+            if (FreeMovement)
+            {
+                var network = NetworkManager.Singleton;
+                if (network.IsServer)
+                {
+                    while (network.LocalClient?.PlayerObject == null || GameManager.Instance?.IsSpawned != true) yield return null;
+                    CoreRound.Current?.Begin();
+                }
+                yield break;
+            }
+            if (Pvp != null || Application.isBatchMode) yield break;
             while (_police == null || !_police.IsSpawned)
             {
                 _police = FindFirstObjectByType<PoliceNpc>();
@@ -56,12 +96,19 @@ namespace CopsAndRobbers.Phase0
 
         private void SpawnActors()
         {
-            var item = Instantiate(_itemPrefab, ItemStart, Quaternion.identity).GetComponent<PickupItem>();
+            var item = Instantiate(_itemPrefab, RoundItemStart, Quaternion.identity).GetComponent<PickupItem>();
             item.NetworkObject.Spawn();
-            var police = Instantiate(_policePrefab, new Vector3(10, 0, 8), Quaternion.identity);
-            _police = police.GetComponent<PoliceNpc>();
             var round = CoreRound.Current;
-            _police.SetRoute(!LegacyChaseFixture && round != null ? ElevatedPatrol : new[]
+            if (Pvp != null || FreeMovement)
+            {
+                round.SetActors(this, null, item);
+                Debug.Log(FreeMovement ? "CHASE_ARENA ready free movement, police=0" : "CHASE_ARENA ready human-pvp item=1 host-authoritative");
+                return;
+            }
+            var post = _coreCourse?.PolicePost ?? (MovementPlayground.Instance != null ? GetRoundPatrol()[0] : new Vector3(10, 0, 8));
+            var police = Instantiate(_policePrefab, post, Quaternion.identity);
+            _police = police.GetComponent<PoliceNpc>();
+            _police.SetRoute(!LegacyChaseFixture && round != null ? GetRoundPatrol() : new[]
             {
                 new Vector3(10, 0, 8), new Vector3(26, 0, 9), new Vector3(39.2f, 0, -15),
                 new Vector3(13, 0, -23), new Vector3(-24, 0, -11),
@@ -69,8 +116,40 @@ namespace CopsAndRobbers.Phase0
                 new Vector3(12, 0, 26)
             });
             police.GetComponent<NetworkObject>().Spawn();
+            if (_coreCourse != null) item.SetNoiseListener(_police);
             round?.SetActors(this, _police, item);
             Debug.Log("CHASE_ARENA ready police=1 item=1 host-authoritative");
+        }
+
+        private void AddLowBeam()
+        {
+            // Small comparison obstacle beside the promenade, shared by both movement profiles.
+            var art = transform.Find("Boramae landscape playground/Art sample");
+            var floor = transform.Find("Floor").GetComponent<Renderer>().sharedMaterial;
+            var orange = art?.Find("Orange tunnel shell")?.GetComponent<Renderer>()?.sharedMaterial ?? floor;
+            var teal = art?.Find("Teal deck edge west")?.GetComponent<Renderer>()?.sharedMaterial ?? floor;
+            BeamPart("Low beam", new Vector3(-34, 4.55f, 50), new Vector3(1.2f, 0.7f, 9.2f), orange);
+            for (int side = -1; side <= 1; side += 2)
+                BeamPart("Low beam support", new Vector3(-34, 2.1f, 50 + side * 4.4f),
+                    new Vector3(1.2f, 4.2f, 0.55f), teal);
+        }
+
+        private void BeamPart(string name, Vector3 position, Vector3 size, Material material)
+        {
+            var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            part.name = name;
+            part.transform.SetParent(transform);
+            part.transform.position = position;
+            part.transform.localScale = size;
+            part.GetComponent<Renderer>().sharedMaterial = material;
+        }
+
+        internal Vector3[] GetRoundPatrol()
+        {
+            if (_patrolWaypoints == null) return ElevatedPatrol;
+            var route = new Vector3[_patrolWaypoints.childCount];
+            for (int i = 0; i < route.Length; i++) route[i] = _patrolWaypoints.GetChild(i).position;
+            return route;
         }
 
         public Vector3 JailPosition(int slot)
@@ -98,21 +177,39 @@ namespace CopsAndRobbers.Phase0
         {
             var network = NetworkManager.Singleton;
             if (network == null || !network.IsConnectedClient) return;
-            if (_police == null) _police = FindFirstObjectByType<PoliceNpc>();
             var player = network.LocalClient?.PlayerObject;
-            if (player == null || _police == null) return;
+            if (player == null) return;
             var capture = player.GetComponent<PlayerCaptureState>();
             var round = CoreRound.Current;
-            if (round != null && !DrawRound(round, capture)) return;
+            if (_experienceCourse)
+            {
+                bool improved = round?.ExperienceMovement.Value == true;
+                string version = improved ? "PLAYER EXPERIENCE v1" : "BASELINE MOVEMENT";
+                string controls = improved ? "Shift + W, then C: slide     Space: parkour" : "Shift: sprint     Space: parkour";
+                GUI.Box(new Rect(Screen.width - 355, 15, 340, 52), version + "\n" + controls);
+            }
+            if (Pvp == null && !FreeMovement)
+            {
+                if (_police == null) _police = FindFirstObjectByType<PoliceNpc>();
+                if (_police == null) return;
+            }
+            if (Pvp != null && round == null) return;
+            if (FreeMovement)
+                GUI.Box(new Rect(15, 35, 295, 48), MovementPlayground.Instance != null
+                    ? "FREE MOVEMENT\nTeal alley: jump beside a wall at a sprint" : "FREE MOVEMENT\nLow beam: north of the promenade");
+            else if (round != null && !DrawRound(round, capture)) return;
 
-            bool targeted = _police.TargetClientId.Value == network.LocalClientId;
-            string status = capture.IsStunned ? "Caught! Item dropped" : _police.State.Value switch
+            bool targeted = _police != null && _police.TargetClientId.Value == network.LocalClientId;
+            string status = FreeMovement ? "" : Pvp != null ? PvpHint(capture, round) : capture.IsStunned ? "Caught! Item dropped" : _police.State.Value switch
             {
                 PoliceState.Found when targeted => "Spotted in the officer's line of sight",
                 PoliceState.Found => "The officer spotted a teammate",
-                PoliceState.Windup when targeted => "Grab incoming! Dodge sideways",
+                PoliceState.Windup when targeted => "Grab incoming! Break sight or time your dodge",
                 PoliceState.Grab when targeted => "Dodge!",
+                PoliceState.Miss when targeted && _coreCourse != null => "You dodged! Use the opening",
                 PoliceState.Miss => "Missed! Run past while police recovers",
+                PoliceState.Investigate => "Police heard the thrown tin",
+                PoliceState.CutOff => "Sight broken. Police is checking a likely exit",
                 PoliceState.Chase when targeted => "Police is chasing you",
                 PoliceState.Search => "Sight broken. Police is checking the last place seen",
                 PoliceState.Released => "Trail lost. Police is returning to patrol",
@@ -120,8 +217,10 @@ namespace CopsAndRobbers.Phase0
                 PoliceState.Waiting => "Police has not been dispatched",
                 _ => "Stay out of sight"
             };
-            if (round == null || round.Status.Value.Phase == RoundPhase.Hunt)
+            if (!FreeMovement && (round == null || round.Status.Value.Phase == RoundPhase.Hunt))
                 GUI.Box(new Rect(15, round == null ? 65 : 122, 470, 46), status);
+            if (_coreCourse != null && !FreeMovement)
+                GUI.Label(new Rect(19, 171, 450, 25), "E   Pick up or throw the noise tin");
             var parkour = player.GetComponent<PlayerMovement>().AvailableParkour;
             if (parkour.HasValue)
             {
@@ -131,7 +230,9 @@ namespace CopsAndRobbers.Phase0
                     VaultObstacle.MoveKind.Mantle => "Climb up",
                     _ => "Climb over"
                 };
-                GUI.Box(new Rect(Screen.width * 0.5f - 86, Screen.height * 0.64f, 172, 28), "SPACE   " + action);
+                bool jumpGrip = round?.PlaygroundMovement.Value == true;
+                GUI.Box(new Rect(Screen.width * 0.5f - 112, Screen.height * 0.64f, 224, 28),
+                    jumpGrip ? "SPACE   Jump to grab" : "SPACE   " + action);
             }
         }
 
@@ -152,9 +253,22 @@ namespace CopsAndRobbers.Phase0
                 RoundPhase.Lobby or RoundPhase.Result => round.IsServer ? "ENTER   Start next round" : "Waiting for host",
                 _ when !player.InRound.Value => "Join the next round",
                 _ when player.Detained.Value => "Jailed. A teammate can hold E at either side of the jail.",
+                RoundPhase.Preparation when player.IsPlayerPolice => "Hold at the station until Hunt starts.",
                 RoundPhase.Preparation => "Find a hiding place. Police has not been dispatched.",
                 _ => "Survive until time runs out"
             };
+            if (round.IsPvp && status.Phase is (RoundPhase.Lobby or RoundPhase.Result))
+            {
+                int police = 0;
+                int thieves = 0;
+                foreach (var candidate in FindObjectsByType<PlayerCaptureState>(FindObjectsSortMode.None))
+                {
+                    if (!candidate.IsSpawned) continue;
+                    if (candidate.IsPlayerPolice) police++;
+                    if (candidate.Role.Value == RoundRole.Thief) thieves++;
+                }
+                GUI.Box(new Rect(15, 122, 470, 70), $"Your role: {player.Role.Value}    Police {police}/1    Thieves {thieves}/3\n1 Police     2 Thief     0 Unassign\nOne officer and at least one thief to begin.");
+            }
             GUI.Box(new Rect(15, 35, 470, 82), $"{heading}\nActive: {status.Active}    Jailed: {status.Detained}\n{message}");
             if (status.Phase is RoundPhase.Lobby or RoundPhase.Result || !player.InRound.Value || player.Detained.Value) return false;
             if (round.CanRescue(player))
@@ -170,6 +284,13 @@ namespace CopsAndRobbers.Phase0
         {
             if (Instance == this) Instance = null;
             GetComponent<NavMeshSurface>()?.RemoveData();
+        }
+
+        private static string PvpHint(PlayerCaptureState player, CoreRound round)
+        {
+            if (!player.IsPlayerPolice) return "THIEF    E Item / rescue    SPACE Parkour";
+            double left = player.GrabReadyAt.Value - round.NetworkManager.ServerTime.Time;
+            return left > 0 ? $"POLICE    Grab recharges in {left:0.0}s" : "POLICE    F Grab near a visible thief";
         }
     }
 }

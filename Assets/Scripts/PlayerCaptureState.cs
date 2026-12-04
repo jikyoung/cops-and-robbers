@@ -2,6 +2,8 @@ using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
 
+public enum RoundRole { Unassigned, Police, Thief }
+
 [DefaultExecutionOrder(-1)]
 public class PlayerCaptureState : NetworkBehaviour
 {
@@ -10,10 +12,16 @@ public class PlayerCaptureState : NetworkBehaviour
     public readonly NetworkVariable<bool> InRound = new NetworkVariable<bool>();
     public readonly NetworkVariable<bool> Detained = new NetworkVariable<bool>();
     public readonly NetworkVariable<double> RescueEndsAt = new NetworkVariable<double>();
+    public readonly NetworkVariable<RoundRole> Role = new NetworkVariable<RoundRole>();
+    public readonly NetworkVariable<double> GrabReadyAt = new NetworkVariable<double>();
+
+    public bool IsPlayerPolice => Role.Value == RoundRole.Police;
+    public bool CanUseItems => !BlocksActions && !IsPlayerPolice;
 
     public bool IsStunned => IsSpawned && NetworkManager.ServerTime.Time < StunnedUntil.Value;
     public bool BlocksActions => CoreRound.Current is { } round
         ? !InRound.Value || Detained.Value || round.Status.Value.Phase is RoundPhase.Lobby or RoundPhase.Result
+            || (IsPlayerPolice && round.Status.Value.Phase == RoundPhase.Preparation)
         : IsStunned;
 
     public bool CanBeCaught => IsSpawned && (CoreRound.Current is { } round
@@ -42,7 +50,7 @@ public class PlayerCaptureState : NetworkBehaviour
     {
         if (!IsSpawned || !IsOwner) return;
         _movement.InputBlocked = BlocksActions;
-        _interaction.InputBlocked = BlocksActions;
+        _interaction.InputBlocked = !CanUseItems;
     }
 
     public bool TryCapture()
@@ -58,18 +66,20 @@ public class PlayerCaptureState : NetworkBehaviour
         return true;
     }
 
-    public bool CanBeCapturedAt(double now) => InRound.Value && !Detained.Value && now >= _protectedUntil;
+    public bool CanBeCapturedAt(double now) => InRound.Value && !Detained.Value && !IsPlayerPolice && now >= _protectedUntil;
 
-    public void ResetForRound()
+    public void ResetForRound(bool participating = true, Vector3? spawnOverride = null)
     {
         if (!IsServer) return;
-        InRound.Value = true;
+        InRound.Value = participating;
         Detained.Value = false;
         CaptureCount.Value = 0;
         StunnedUntil.Value = 0;
         RescueEndsAt.Value = 0;
+        GrabReadyAt.Value = 0;
         _protectedUntil = 0;
-        PlaceForRound(_spawnPosition, _spawnRotation);
+        if (participating)
+            PlaceForRound(spawnOverride ?? _spawnPosition, spawnOverride.HasValue ? Quaternion.identity : _spawnRotation);
     }
 
     public void Detain(Vector3 position)
@@ -100,6 +110,22 @@ public class PlayerCaptureState : NetworkBehaviour
     {
         CoreRound.Current?.SetRescueRequest(this, held);
     }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    public void SelectRoleRpc(RoundRole role) => CoreRound.Current?.TrySelectRole(this, role);
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    public void RequestGrabRpc() => CoreRound.Current?.TryPlayerGrab(this);
+
+    internal void HandleGrabInput()
+    {
+        if (!IsSpawned || !IsOwner || !IsPlayerPolice || BlocksActions || CoreRound.Current?.IsPvp != true
+            || NetworkManager.ServerTime.Time < GrabReadyAt.Value) return;
+        RequestGrabRpc();
+    }
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    public void ReportParkourRpc(VaultObstacle.MoveKind kind) => CoreRound.Current?.ReportParkour(this, kind);
 
     private void PlaceForRound(Vector3 position, Quaternion rotation)
     {

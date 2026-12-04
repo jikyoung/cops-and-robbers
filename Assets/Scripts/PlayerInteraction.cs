@@ -1,10 +1,10 @@
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.InputSystem;
 
 /// <summary>
 /// Handles player input for picking up, dropping, and rotating held items.
 /// </summary>
+[DefaultExecutionOrder(1)]
 public class PlayerInteraction : NetworkBehaviour
 {
     [SerializeField]
@@ -14,13 +14,9 @@ public class PlayerInteraction : NetworkBehaviour
     private PickupItem _heldItem;
     private Quaternion _heldRotation = Quaternion.identity;
 
-    // Per-player input actions — MPPM-safe.
-    private InputAction _interactAction;
-    private InputAction _rotateAction;
     private PlayerCaptureState _capture;
     private bool _rescueHeld;
 
-    public bool IsRotatingItem { get; private set; }
     public PickupItem HeldItem => _heldItem;
     public bool InputBlocked { get; set; }
 
@@ -28,52 +24,30 @@ public class PlayerInteraction : NetworkBehaviour
     {
         _movement = GetComponent<PlayerMovement>();
         _capture = GetComponent<PlayerCaptureState>();
-
-        // Right-click item rotation is not in the shared asset — bind inline.
-        _rotateAction = new InputAction("RotateItem", InputActionType.Button);
-        _rotateAction.AddBinding("<Mouse>/rightButton");
     }
 
     public override void OnNetworkSpawn()
     {
-        if (!IsOwner)
-        {
-            enabled = false;
-            return;
-        }
-
-        var playerInput = GetComponent<PlayerInput>();
-        _interactAction = playerInput.actions["Interact"];
-        _interactAction.Enable();
-        _rotateAction.Enable();
-    }
-
-    public override void OnNetworkDespawn()
-    {
-        if (IsOwner)
-        {
-            _rotateAction?.Disable();
-        }
-        _rotateAction?.Dispose();
+        if (!IsOwner) enabled = false;
     }
 
     private void Update()
     {
+        if (!IsSpawned || !IsOwner) return;
+        var input = _movement.ReadCharacterInput();
         RefreshHeldItem();
-        if (_rescueHeld && (!_interactAction.IsPressed() || InputBlocked || CoreRound.Current?.CanRescue(_capture) != true))
+        if (_rescueHeld && (!input.IsHeld(CharacterButton.Interact) || InputBlocked || CoreRound.Current?.CanRescue(_capture) != true))
         {
             _rescueHeld = false;
             _capture.RequestRescueRpc(false);
         }
-        if (InputBlocked) { IsRotatingItem = false; return; }
-        HandlePickup();
-        HandleItemRotation();
+        if (InputBlocked) return;
+        if (input.WasPressed(CharacterButton.Interact)) HandleInteract();
+        if (input.IsHeld(CharacterButton.RotateItem) && _heldItem != null) RotateItem(input.LookDelta);
     }
 
-    private void HandlePickup()
+    private void HandleInteract()
     {
-        if (_interactAction == null) return;
-        if (!_interactAction.WasPressedThisFrame()) return;
         if (CoreRound.Current?.CanRescue(_capture) == true)
         {
             _rescueHeld = true;
@@ -86,7 +60,7 @@ public class PlayerInteraction : NetworkBehaviour
 
     public void Interact()
     {
-        if (!IsSpawned || !IsOwner || InputBlocked || _capture?.BlocksActions == true) return;
+        if (!IsSpawned || !IsOwner || InputBlocked || _capture?.CanUseItems == false) return;
         RefreshHeldItem();
         if (_heldItem != null)
             DropItem();
@@ -109,7 +83,6 @@ public class PlayerInteraction : NetworkBehaviour
         if (_heldItem != null && _heldItem.IsSpawned && _heldItem.HeldBy.Value == OwnerClientId) return;
         _heldItem = null;
         _heldRotation = Quaternion.identity;
-        IsRotatingItem = false;
         if (!IsSpawned) return;
         foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
         {
@@ -140,17 +113,9 @@ public class PlayerInteraction : NetworkBehaviour
         RefreshHeldItem();
     }
 
-    private void HandleItemRotation()
+    private void RotateItem(Vector2 lookDelta)
     {
-        IsRotatingItem = _heldItem != null && _rotateAction != null && _rotateAction.IsPressed();
-
-        if (!IsRotatingItem) return;
-
-        // TODO: wire Look delta through if needed.
-        var mouseAction = GetComponent<PlayerInput>()?.actions["Look"];
-        if (mouseAction == null) return;
-
-        var delta = mouseAction.ReadValue<Vector2>() * _rotateSensitivity;
+        var delta = lookDelta * _rotateSensitivity;
 
         _heldRotation = Quaternion.AngleAxis(delta.x, Vector3.up)
                       * Quaternion.AngleAxis(-delta.y, Vector3.right)

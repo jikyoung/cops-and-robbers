@@ -7,7 +7,7 @@ using UnityEngine.Rendering.Universal;
 /// <summary>
 /// Handles FPS movement, jumping, slamming, and camera look.
 /// </summary>
-public class PlayerMovement : MonoBehaviour
+public partial class PlayerMovement : MonoBehaviour
 {
     [Header("References")]
     [SerializeField] private Transform _cameraPoint;
@@ -18,13 +18,13 @@ public class PlayerMovement : MonoBehaviour
 
     private CharacterController _cc;
     private PlayerInteraction _interaction;
+    private PlayerCaptureState _capture;
     private PlayerInput _playerInput;
-
-    private InputAction _moveAction;
-    private InputAction _lookAction;
-    private InputAction _jumpAction;
-    private InputAction _sprintAction;
-    private InputAction _slamAction;
+    private PlayerNetworkBridge _networkBridge;
+    private ICharacterInputSource _humanInput;
+    private ICharacterInputSource _inputOverride;
+    private CharacterInputFrame _inputFrame;
+    private int _sampledFrame = -1;
 
     private Vector3 _horizontalVelocity;
     private float _verticalVelocity;
@@ -33,6 +33,7 @@ public class PlayerMovement : MonoBehaviour
     private float _coyoteTimer;
     private float _jumpBufferTimer;
     private bool _slamming;
+    private bool _jumpedForParkour;
     private float _vaultDuration;
     private float _vaultTime;
     private float _nextVaultHint;
@@ -49,6 +50,8 @@ public class PlayerMovement : MonoBehaviour
     public float InteractRange => _settings != null ? _settings.interactRange : 5f;
 
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
+    internal PlayerMovementSettings SettingsForProbe => _settings;
+
     // Used only by the opt-in Phase 0 integration scenario, not normal player input.
     public void LookAtPointForProbe(Vector3 point)
     {
@@ -64,15 +67,21 @@ public class PlayerMovement : MonoBehaviour
     {
         _cc = GetComponent<CharacterController>();
         _interaction = GetComponent<PlayerInteraction>();
+        _capture = GetComponent<PlayerCaptureState>();
         _playerInput = GetComponent<PlayerInput>();
+        _networkBridge = GetComponent<PlayerNetworkBridge>();
+        InitializeExperienceMovement();
     }
 
     public void ResetAfterRoundPlacement()
     {
         if (IsVaulting) EndVault(false);
+        ResetExperienceMovement();
+        ResetPlaygroundMotion();
         _horizontalVelocity = Vector3.zero;
         _verticalVelocity = _coyoteTimer = _jumpBufferTimer = _cameraPitch = 0;
         _slamming = false;
+        _jumpedForParkour = false;
         AvailableParkour = null;
         _nextVaultHint = 0;
         _cameraPoint.localRotation = Quaternion.identity;
@@ -80,25 +89,30 @@ public class PlayerMovement : MonoBehaviour
 
     public void StartPlaying()
     {
-        EnableActions();
+        if (_humanInput == null && _playerInput != null)
+            _humanInput = new HumanCharacterInput(_playerInput);
         Cursor.lockState = CursorLockMode.Locked;
         Cursor.visible = false;
         StartCoroutine(BlendToPlayerCamera());
     }
 
-    private void EnableActions()
+    /// <summary>Sets the owner's input source for subsequent frames. Null restores local human input.</summary>
+    public bool TrySetInputSource(ICharacterInputSource source)
     {
-        if (_playerInput == null) return;
-        _moveAction = _playerInput.actions["Move"];
-        _lookAction = _playerInput.actions["Look"];
-        _jumpAction = _playerInput.actions["Jump"];
-        _sprintAction = _playerInput.actions["Sprint"];
-        _slamAction = _playerInput.actions["Slam"];
-        _moveAction?.Enable();
-        _lookAction?.Enable();
-        _jumpAction?.Enable();
-        _sprintAction?.Enable();
-        _slamAction?.Enable();
+        if (_networkBridge != null && (!_networkBridge.IsSpawned || !_networkBridge.IsOwner)) return false;
+        _inputOverride = source;
+        return true;
+    }
+
+    internal CharacterInputFrame ReadCharacterInput()
+    {
+        if (!_isPlaying) return default;
+        if (_sampledFrame != Time.frameCount)
+        {
+            _sampledFrame = Time.frameCount;
+            _inputFrame = (_inputOverride ?? _humanInput)?.ReadFrame() ?? default;
+        }
+        return _inputFrame;
     }
 
     private IEnumerator BlendToPlayerCamera()
@@ -151,55 +165,104 @@ public class PlayerMovement : MonoBehaviour
     {
         if (!_isPlaying) return;
 
-        HandleLook();
-        InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
+        var input = ReadCharacterInput();
+        HandleLook(input);
+        if (!UsesExperienceMovement)
+            InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
         if (InputBlocked)
         {
             if (IsVaulting) EndVault(false);
             AvailableParkour = null;
             _horizontalVelocity = Vector3.zero;
+            ResetPlaygroundMotion();
             _verticalVelocity = 0;
             _jumpBufferTimer = 0;
+            _jumpedForParkour = false;
+            if (UsesExperienceMovement)
+            {
+                _slideTime = 0;
+                SyncPlaygroundPresentation();
+                if (IsLow && CanStand()) SetSlideLow(false);
+                UpdateExperienceCamera();
+                InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
+            }
             return;
         }
-        HandleMovement();
+        HandleMovement(input);
+        SyncPlaygroundPresentation();
+        if (UsesExperienceMovement)
+        {
+            UpdateExperienceCamera();
+            InteractRay = new Ray(_cameraPoint.position, _cameraPoint.forward);
+        }
+        if (input.WasPressed(CharacterButton.Grab)) _capture?.HandleGrabInput();
     }
 
-    private void HandleLook()
+    private void HandleLook(CharacterInputFrame input)
     {
-        if (_lookAction == null || _settings == null) return;
-        if (_interaction != null && _interaction.IsRotatingItem) return;
+        if (_settings == null) return;
+        if (_interaction != null && !_interaction.InputBlocked && _interaction.HeldItem != null &&
+            input.IsHeld(CharacterButton.RotateItem)) return;
 
-        var delta = _lookAction.ReadValue<Vector2>() * _settings.lookSensitivity;
+        var delta = input.LookDelta * _settings.lookSensitivity;
 
         transform.Rotate(0f, delta.x, 0f);
         _cameraPitch = Mathf.Clamp(_cameraPitch - delta.y, -80f, 80f);
         _cameraPoint.localEulerAngles = new Vector3(_cameraPitch, 0f, 0f);
     }
 
-    private void HandleMovement()
+    private void HandleMovement(CharacterInputFrame input)
     {
-        if (_moveAction == null || _settings == null) return;
+        if (_settings == null || (_inputOverride == null && _humanInput == null)) return;
 
         bool grounded = _cc.isGrounded;
-        float speed = (_sprintAction != null && _sprintAction.IsPressed()) ? _settings.sprintSpeed : _settings.walkSpeed;
-        Vector3 inputDir = ReadMoveInput();
+        float speedMultiplier = _capture?.IsPlayerPolice == true ? 1.1f : 1f;
+        float sprintSpeed = (UsesPlaygroundMovement ? Playground.SprintSpeed : _settings.sprintSpeed) * speedMultiplier;
+        bool sprint = input.IsHeld(CharacterButton.Sprint);
+        float speed = sprint ? sprintSpeed : (UsesPlaygroundMovement ? Playground.WalkSpeed : _settings.walkSpeed) * speedMultiplier;
+        Vector3 inputDir = (transform.right * input.Move.x + transform.forward * input.Move.y).normalized;
 
         if (_vaultTime > 0)
         {
-            if (_vaultTime <= _settings.jumpBufferTime) UpdateJumpTimers(false);
+            if (_vaultTime <= _settings.jumpBufferTime) UpdateJumpTimers(false, input);
             MoveThroughVault();
             return;
         }
 
-        UpdateJumpTimers(grounded);
+        if (UsesPlaygroundMovement && MoveOnPlaygroundWall(grounded, sprint, inputDir, input)) return;
+
+        if (UsesExperienceMovement)
+        {
+            if (!IsLow && grounded && sprint && input.Move.y > 0.25f && Time.time >= _nextSlide
+                && input.WasPressed(CharacterButton.Slide)
+                && Vector3.Dot(_horizontalVelocity, transform.forward) >= sprintSpeed * 0.76f)
+                StartSlide();
+            if (IsLow)
+            {
+                if (!UsesPlaygroundMovement || !TryJumpFromPlaygroundSlide(grounded, input))
+                {
+                    MoveWhileLow(grounded, inputDir);
+                    return;
+                }
+            }
+        }
+
+        UpdateJumpTimers(grounded, input);
+        if (grounded) _jumpedForParkour = false;
 
         bool canJump = _coyoteTimer > 0f;
         bool wantsJump = _jumpBufferTimer > 0f;
 
         Vector3 vaultIntent = inputDir == Vector3.zero ? transform.forward : inputDir;
         bool canVault = _vaultEnabled && (grounded || (canJump && _verticalVelocity <= 0));
-        if (canVault && wantsJump && VaultObstacle.TryFindPath(_cc, vaultIntent, out _vaultPath))
+        bool canGrabInAir = _vaultEnabled && _jumpedForParkour && _verticalVelocity > 0;
+        bool playground = UsesPlaygroundMovement;
+        bool tryParkour = playground ? canGrabInAir && !grounded && CanReachPlaygroundLedge(inputDir, input)
+            : (canVault && wantsJump) || (canGrabInAir && (wantsJump || input.IsHeld(CharacterButton.Jump)));
+        bool hasVault = tryParkour && (playground
+            ? VaultObstacle.TryFindJumpGripPath(_cc, vaultIntent, _takeoffFeet, _ordinaryJumpClearance, out _vaultPath)
+            : VaultObstacle.TryFindPath(_cc, vaultIntent, out _vaultPath));
+        if (hasVault)
         {
             _vaultOrigin = transform.position;
             _vaultDuration = _vaultPath.Kind switch
@@ -208,29 +271,40 @@ public class PlayerMovement : MonoBehaviour
                 VaultObstacle.MoveKind.Mantle => 0.88f,
                 _ => 1.05f
             };
+            if (UsesExperienceMovement) BeginExperienceVault(inputDir, sprintSpeed);
+            if (playground) _vaultDuration = Mathf.Max(_vaultDuration, _vaultPath.Kind == VaultObstacle.MoveKind.ClimbOver ? 0.80f : 0.66f);
             _vaultTime = _vaultDuration;
             _jumpBufferTimer = _coyoteTimer = _verticalVelocity = 0f;
             _slamming = false;
+            _jumpedForParkour = false;
             AvailableParkour = null;
-            _horizontalVelocity = inputDir == Vector3.zero ? Vector3.zero : _vaultPath.Direction * _settings.walkSpeed * 0.65f;
+            if (!UsesExperienceMovement)
+                _horizontalVelocity = inputDir == Vector3.zero ? Vector3.zero : _vaultPath.Direction * _settings.walkSpeed * 0.65f;
             if (Debug.isDebugBuild) Debug.Log($"CHASE_VAULT start {_vaultPath.Kind}");
             MoveThroughVault();
             return;
         }
 
-        if (!canVault || wantsJump) AvailableParkour = null;
+        if (playground)
+        {
+            UpdatePlaygroundGripHint(grounded, vaultIntent);
+        }
+        else if (!(canVault || canGrabInAir) || tryParkour) AvailableParkour = null;
         else if (Time.time >= _nextVaultHint)
         {
             AvailableParkour = VaultObstacle.TryFindPath(_cc, vaultIntent, out var hint) ? hint.Kind : null;
             _nextVaultHint = Time.time + 0.13f;
         }
 
-        HandleJump(canJump, wantsJump);
-        HandleSlam(grounded);
-        HandleHorizontalMovement(grounded, wantsJump, inputDir, speed);
+        bool jumped = HandleJump(canJump, wantsJump);
+        HandleSlam(grounded, input.WasPressed(CharacterButton.Slam));
+        if (UsesExperienceMovement) AccelerateExperience(grounded && !(playground && jumped), inputDir, speed, sprintSpeed);
+        else HandleHorizontalMovement(grounded, wantsJump, inputDir, speed);
         HandleGravity(grounded);
 
-        _cc.Move((_horizontalVelocity + Vector3.up * _verticalVelocity) * Time.deltaTime);
+        float resolvedVertical = UsesPlaygroundMovement ? StickToPlaygroundSlope(grounded) : _verticalVelocity;
+        var contacts = _cc.Move((_horizontalVelocity + Vector3.up * resolvedVertical) * Time.deltaTime);
+        if (UsesExperienceMovement) HandleExperienceContacts(contacts, grounded);
     }
 
     private void MoveThroughVault()
@@ -254,17 +328,15 @@ public class PlayerMovement : MonoBehaviour
         {
             offset = Vector3.Lerp(_vaultPath.Cross, _vaultPath.Land, Mathf.SmoothStep(0, 1, (progress - 0.79f) / 0.21f));
         }
-        // Use the regular controller so a moving obstruction can still stop the vault.
-        Vector3 next = _vaultOrigin + offset;
-        _cc.Move(next - transform.position);
-        bool obstructed = (next - transform.position).sqrMagnitude > 0.2f;
+        // Keep the regular controller in the path; moving obstructions can still stop the vault.
+        bool obstructed = UsesExperienceMovement ? !MoveExperienceVault(progress) : !MoveToVaultOffset(offset);
         if (obstructed || _vaultTime <= 0)
         {
             bool supported = !obstructed && (_cc.Move(Vector3.down * 0.33f) & CollisionFlags.Below) != 0;
             EndVault(supported);
             return;
         }
-        if (_playerCamera == null) return;
+        if (_playerCamera == null || UsesPlaygroundMovement && PlaygroundThirdPerson) return;
         if (_vaultHands == null) _vaultHands = gameObject.AddComponent<VaultHands>();
         Vector3 grip = (_vaultPath.LeftGrip + _vaultPath.RightGrip) * 0.5f - _cameraPoint.position;
         float gripPitch = Mathf.Atan2(-grip.y, Mathf.Max(0.1f, Vector3.ProjectOnPlane(grip, Vector3.up).magnitude)) * Mathf.Rad2Deg;
@@ -272,13 +344,19 @@ public class PlayerMovement : MonoBehaviour
         float lean = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.02f, 0.24f, progress)) *
             (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.62f, 0.97f, progress)));
         if (_vaultPath.Kind == VaultObstacle.MoveKind.Vault) lean *= 0.55f;
-        _cameraPoint.localEulerAngles = new Vector3(Mathf.Lerp(_cameraPitch, ledgePitch, lean), 0, 0);
+        float vaultPitch = UsesExperienceMovement
+            ? _cameraPitch + Mathf.Clamp(ledgePitch - _cameraPitch, -9f, 9f) * lean
+            : Mathf.Lerp(_cameraPitch, ledgePitch, lean);
+        _cameraPoint.localEulerAngles = new Vector3(vaultPitch, 0, 0);
         _vaultHands.Show(_playerCamera, _vaultPath, progress, _interaction != null && _interaction.HeldItem != null);
     }
 
     private void EndVault(bool landed)
     {
+        if (landed && CoreRound.Current?.IsPvp == true && _capture != null && _capture.IsOwner)
+            _capture.ReportParkourRpc(_vaultPath.Kind);
         _vaultTime = 0;
+        if (landed && UsesPlaygroundMovement) _playgroundLandUntil = Time.time + 0.13f;
         _verticalVelocity = -1f;
         if (!landed)
         {
@@ -294,37 +372,34 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    private Vector3 ReadMoveInput()
-    {
-        var v = _moveAction.ReadValue<Vector2>();
-        return (transform.right * v.x + transform.forward * v.y).normalized;
-    }
-
-    private void UpdateJumpTimers(bool grounded)
+    private void UpdateJumpTimers(bool grounded, CharacterInputFrame input)
     {
         _coyoteTimer = grounded ? _settings.coyoteTime : _coyoteTimer - Time.deltaTime;
 
-        if (_jumpAction != null && _jumpAction.WasPressedThisFrame())
+        if (input.WasPressed(CharacterButton.Jump))
             _jumpBufferTimer = _settings.jumpBufferTime;
         else
             _jumpBufferTimer -= Time.deltaTime;
     }
 
-    private void HandleJump(bool canJump, bool wantsJump)
+    private bool HandleJump(bool canJump, bool wantsJump)
     {
-        if (!canJump || !wantsJump) return;
+        if (!canJump || !wantsJump) return false;
 
         _verticalVelocity = _settings.jumpForce;
+        if (UsesPlaygroundMovement) StartPlaygroundJump(_verticalVelocity);
+        _jumpedForParkour = _vaultEnabled;
         _coyoteTimer = 0f;
         _jumpBufferTimer = 0f;
         _slamming = false;
+        return true;
     }
 
-    private void HandleSlam(bool grounded)
+    private void HandleSlam(bool grounded, bool pressed)
     {
         if (grounded) { _slamming = false; return; }
 
-        if (!_slamming && _slamAction.WasPressedThisFrame())
+        if (!_slamming && pressed)
         {
             _verticalVelocity = -_settings.slamForce;
             _slamming = true;
@@ -352,10 +427,14 @@ public class PlayerMovement : MonoBehaviour
         if (grounded && _verticalVelocity < 0f) { _verticalVelocity = -1f; return; }
         if (grounded) return;
 
+        float fall = UsesPlaygroundMovement && _airborneRuns == 0
+            ? Playground.JumpFallGravityMultiplier : _settings.fallGravityMult;
         float mult = _slamming
             ? _settings.gravityScale
-            : _settings.gravityScale * (_verticalVelocity < 0f ? _settings.fallGravityMult : 1f);
+            : _settings.gravityScale * (_verticalVelocity < 0f ? fall : 1f);
 
         _verticalVelocity += Physics.gravity.y * mult * Time.deltaTime;
+        if (UsesParkourDepth && _airborneRuns > 0 && _verticalVelocity > 0)
+            _verticalVelocity = Mathf.Min(_verticalVelocity, MaxRiseVelocity());
     }
 }

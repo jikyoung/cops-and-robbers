@@ -40,13 +40,21 @@ public sealed class CoreRound : NetworkBehaviour
     [SerializeField, Min(0)] private float _protectionSeconds = 3;
 
     public readonly NetworkVariable<RoundStatus> Status = new NetworkVariable<RoundStatus>();
+    public readonly NetworkVariable<bool> ExperienceMovement = new NetworkVariable<bool>();
+    public readonly NetworkVariable<bool> PlaygroundMovement = new NetworkVariable<bool>();
+    public readonly NetworkVariable<bool> ParkourDepth = new NetworkVariable<bool>();
     public bool IsHuntOpen => CanActAt(NetworkManager.ServerTime.Time);
+    public bool IsPvp => ChaseArena.Instance != null && ChaseArena.Instance.Pvp != null;
+    internal PlayerCaptureState Officer => _officer;
+    internal IReadOnlyList<PlayerCaptureState> Thieves => _roster;
 
     private readonly List<PlayerCaptureState> _roster = new List<PlayerCaptureState>(4);
     private readonly List<PlayerCaptureState> _detainees = new List<PlayerCaptureState>(4);
     private ChaseArena _arena;
     private PoliceNpc _police;
     private PickupItem _item;
+    private PlayerCaptureState _officer;
+    private ulong _officerClientId = ulong.MaxValue;
 
     // Keep the earlier chase, item and movement probes available as standalone regression fixtures.
     public static bool LegacyProbe
@@ -68,6 +76,9 @@ public sealed class CoreRound : NetworkBehaviour
         if (LegacyProbe) return;
         Current = this;
         if (!IsServer) return;
+        ExperienceMovement.Value = ChaseArena.ExperienceRequested;
+        PlaygroundMovement.Value = MovementPlayground.Instance != null && !MovementPlayground.HasArgument("-playground-v1");
+        ParkourDepth.Value = PlaygroundMovement.Value && CoreExperienceCourse.Current?.DepthRequested == true;
         NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
         _preparationSeconds = DurationArgument("-round-preparation", _preparationSeconds);
         _huntSeconds = DurationArgument("-round-hunt", _huntSeconds);
@@ -79,6 +90,8 @@ public sealed class CoreRound : NetworkBehaviour
         if (IsServer) NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
         _roster.Clear();
         _detainees.Clear();
+        _officer = null;
+        _officerClientId = ulong.MaxValue;
         Current = null;
     }
 
@@ -103,16 +116,32 @@ public sealed class CoreRound : NetworkBehaviour
         if (!IsServer || _arena == null || Status.Value.Phase is not (RoundPhase.Lobby or RoundPhase.Result))
             return false;
 
+        if (IsPvp && !PvpArena.HasStartingRoles(NetworkManager.ConnectedClientsList))
+        {
+            Debug.Log("PVP_LOBBY waiting for one police and one to three thieves");
+            return false;
+        }
+
         _roster.Clear();
         _detainees.Clear();
+        _officer = null;
+        _officerClientId = ulong.MaxValue;
         foreach (var client in NetworkManager.ConnectedClientsList)
         {
-            if (client.PlayerObject != null && client.PlayerObject.TryGetComponent<PlayerCaptureState>(out var player))
-                _roster.Add(player);
+            if (client.PlayerObject == null || !client.PlayerObject.TryGetComponent<PlayerCaptureState>(out var player)) continue;
+            if (!IsPvp || player.Role.Value == RoundRole.Thief) _roster.Add(player);
+            else if (player.IsPlayerPolice) _officer = player;
+            else player.ResetForRound(participating: false);
         }
         if (_roster.Count == 0) return false;
-        _item.ResetForRound(ChaseArena.ItemStart);
-        _police.ResetRound();
+        _item.ResetForRound(_arena.RoundItemStart);
+        if (_police != null) _police.ResetRound();
+        if (_officer != null)
+        {
+            _officerClientId = _officer.OwnerClientId;
+            _officer.ResetForRound(spawnOverride: _arena.Pvp.PoliceSpawn);
+            _arena.Pvp.StartMatch();
+        }
         foreach (var player in _roster) player.ResetForRound();
         SetStatus(RoundPhase.Preparation, NetworkManager.ServerTime.Time + _preparationSeconds);
         GameManager.Instance.StartGameRpc();
@@ -120,6 +149,54 @@ public sealed class CoreRound : NetworkBehaviour
     }
 
     private bool CanActAt(double now) => Status.Value.Phase == RoundPhase.Hunt && now < Status.Value.EndsAt;
+
+    internal bool TrySelectRole(PlayerCaptureState player, RoundRole role)
+    {
+        if (!IsServer || !IsPvp || Status.Value.Phase is not (RoundPhase.Lobby or RoundPhase.Result)
+            || role is not (RoundRole.Unassigned or RoundRole.Police or RoundRole.Thief)
+            || !NetworkManager.ConnectedClients.TryGetValue(player.OwnerClientId, out var client)
+            || client.PlayerObject != player.NetworkObject) return false;
+        if (role != RoundRole.Unassigned)
+        {
+            int others = 0;
+            foreach (var other in NetworkManager.ConnectedClientsList)
+                if (other.ClientId != player.OwnerClientId && other.PlayerObject != null &&
+                    other.PlayerObject.TryGetComponent<PlayerCaptureState>(out var current) && current.Role.Value == role)
+                    others++;
+            if (others >= (role == RoundRole.Police ? 1 : 3)) return false;
+        }
+        player.Role.Value = role;
+        return true;
+    }
+
+    internal bool TryPlayerGrab(PlayerCaptureState player)
+    {
+        if (!IsServer || !IsPvp || player != _officer || !player.InRound.Value) return false;
+        double now = NetworkManager.ServerTime.Time;
+        if (!CanActAt(now) || now < player.GrabReadyAt.Value) return false;
+        player.GrabReadyAt.Value = now + 0.95;
+        Physics.SyncTransforms();
+        PlayerCaptureState nearest = null;
+        float best = 5.4f * 5.4f;
+        foreach (var thief in _roster)
+        {
+            if (!thief.CanBeCapturedAt(now)) continue;
+            Vector3 offset = thief.transform.position - player.transform.position;
+            float distance = offset.sqrMagnitude;
+            if (distance > best || Mathf.Abs(offset.y) > 2.6f || !PvpArena.Facing(player, offset, 0.68f)
+                || !PvpArena.HasSight(player, thief)) continue;
+            best = distance;
+            nearest = thief;
+        }
+        return nearest != null && TryDetainAt(nearest, now);
+    }
+
+    internal void ReportParkour(PlayerCaptureState player, VaultObstacle.MoveKind kind)
+    {
+        if (!IsServer || !IsPvp || player.BlocksActions || (player != _officer && !_roster.Contains(player))
+            || kind is not (VaultObstacle.MoveKind.Vault or VaultObstacle.MoveKind.Mantle or VaultObstacle.MoveKind.ClimbOver)) return;
+        _arena.Pvp.LogParkour(player, kind);
+    }
 
     public bool TryDetain(PlayerCaptureState player)
     {
@@ -133,6 +210,7 @@ public sealed class CoreRound : NetworkBehaviour
         _item.DropForCapture(player.OwnerClientId);
         _detainees.Add(player);
         int slot = player.GetComponent<PlayerColour>().PlayerIndex.Value;
+        if (IsPvp) _arena.Pvp.LogCapture(_officer, player, now);
         player.Detain(_arena.JailPosition(slot));
         if (_detainees.Count == _roster.Count) Finish(RoundWinner.Police);
         else RefreshCounts();
@@ -154,13 +232,14 @@ public sealed class CoreRound : NetworkBehaviour
 
     public bool CanRescue(PlayerCaptureState player)
     {
-        return player.InRound.Value && !player.Detained.Value && Status.Value.Phase == RoundPhase.Hunt &&
+        return player.InRound.Value && !player.IsPlayerPolice && !player.Detained.Value && Status.Value.Phase == RoundPhase.Hunt &&
             Status.Value.Detained > 0 && ChaseArena.Instance != null && ChaseArena.Instance.RescueSide(player.transform.position) != 0;
     }
 
     private void LateUpdate()
     {
-        if (IsServer && IsSpawned && Current == this) Advance(NetworkManager.ServerTime.Time);
+        if (IsServer && IsSpawned && Current == this && _arena?.FreeMovement != true)
+            Advance(NetworkManager.ServerTime.Time);
     }
 
     private void Advance(double now)
@@ -195,14 +274,23 @@ public sealed class CoreRound : NetworkBehaviour
             int side = _arena.RescueSide(player.transform.position);
             detainee.ReleaseFromJail(_arena.ReleasePosition(side), now + _protectionSeconds);
             RefreshCounts();
+            if (IsPvp) _arena.Pvp.LogRescue(player, detainee, now);
             Debug.Log($"ROUND_RESCUE rescued={detainee.OwnerClientId} by={player.OwnerClientId}");
         }
     }
 
     private void OnClientDisconnected(ulong clientId)
     {
+        if (_officerClientId == clientId)
+        {
+            Finish(RoundWinner.Thieves);
+            _officer = null;
+            _officerClientId = ulong.MaxValue;
+            return;
+        }
         int index = _roster.FindIndex(player => player.OwnerClientId == clientId);
         if (index < 0) return;
+        if (IsPvp) _arena.Pvp.LogDeparture(_roster[index]);
         _detainees.Remove(_roster[index]);
         _roster.RemoveAt(index);
         if (Status.Value.Phase is RoundPhase.Preparation or RoundPhase.Hunt)
@@ -217,6 +305,7 @@ public sealed class CoreRound : NetworkBehaviour
         if (Status.Value.Phase is not (RoundPhase.Hunt or RoundPhase.Preparation)) return;
         foreach (var player in _roster) player.SetRescueEnd(0);
         if (_item.HeldBy.Value != ulong.MaxValue) _item.DropForCapture(_item.HeldBy.Value);
+        if (IsPvp) _arena.Pvp.EndMatch(winner);
         SetStatus(RoundPhase.Result, 0, winner);
     }
 

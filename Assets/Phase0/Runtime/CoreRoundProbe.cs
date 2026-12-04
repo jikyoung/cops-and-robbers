@@ -18,7 +18,7 @@ namespace CopsAndRobbers.Phase0
             public string action;
             public Vector3 position;
             public Vector3 look;
-            public RoundStatus status;
+            [NonSerialized] public RoundStatus status;
             public int captures;
             public bool detained;
             public bool blocked;
@@ -58,17 +58,29 @@ namespace CopsAndRobbers.Phase0
             _keyboard = LocalNetworkProbe.PairTestInput(_local.NetworkObject);
             _network.CustomMessagingManager.RegisterNamedMessageHandler(Channel, Receive);
             if (!_network.IsServer) yield break;
-            yield return WaitFor(() => _network.ConnectedClientsList.Count == 2, "second player", 22);
-            foreach (var client in _network.ConnectedClientsList)
-                if (client.ClientId != _network.LocalClientId) _peer = client.ClientId;
+            PlayerCaptureState peer = null;
+            yield return WaitFor(() =>
+            {
+                foreach (var client in _network.ConnectedClientsList)
+                {
+                    if (client.ClientId == _network.LocalClientId || client.PlayerObject == null ||
+                        !client.PlayerObject.IsSpawned) continue;
+                    if (!client.PlayerObject.TryGetComponent(out peer)) continue;
+                    _peer = client.ClientId;
+                    return true;
+                }
+                return false;
+            }, "second player's spawned character", 45);
+            if (peer == null) yield break;
             yield return new WaitForSeconds(0.65f);
-            yield return RunRounds(_network.ConnectedClients[_peer].PlayerObject.GetComponent<PlayerCaptureState>());
+            yield return RunRounds(peer);
         }
 
         private void Receive(ulong sender, FastBufferReader reader)
         {
             reader.ReadValueSafe(out string json);
             var message = JsonUtility.FromJson<Message>(json);
+            reader.ReadNetworkSerializable(out message.status);
             if (_network.IsServer)
             {
                 if (sender == _peer && message.action == "report") _report = message;
@@ -80,6 +92,9 @@ namespace CopsAndRobbers.Phase0
                 case "place": PlaceLocal(message.position, message.look); break;
                 case "interact": SetKeys(Key.E); break;
                 case "walk": SetKeys(Key.W); break;
+                case "sprint": SetKeys(Key.W, Key.LeftShift); break;
+                case "slide": SetKeys(Key.W, Key.LeftShift, Key.C); break;
+                case "jump-forward": SetKeys(Key.W, Key.Space); break;
                 case "release": SetKeys(); break;
                 case "quit": Application.Quit(0); break;
                 case "report":
@@ -98,6 +113,8 @@ namespace CopsAndRobbers.Phase0
         {
             using var writer = new FastBufferWriter(1024, Allocator.Temp);
             writer.WriteValueSafe(JsonUtility.ToJson(message));
+            // Use the same binary serializer as the NetworkVariable for exact server deadlines.
+            writer.WriteNetworkSerializable(message.status);
             _network.CustomMessagingManager.SendNamedMessage(Channel, _network.IsServer ? _peer : NetworkManager.ServerClientId, writer);
         }
 
@@ -146,6 +163,8 @@ namespace CopsAndRobbers.Phase0
         {
             var arena = ChaseArena.Instance;
             var agent = _police.GetComponent<NavMeshAgent>();
+            bool boramae = FindFirstObjectByType<BoramaeAppearance>() != null;
+            bool market = CoreExperienceCourse.Current != null;
             Require(_round.Status.Value.Phase == RoundPhase.Lobby && _police.State.Value == PoliceState.Waiting, "host starts in lobby with police at post");
             yield return EnterRound();
             double prepEnd = _round.Status.Value.EndsAt;
@@ -165,16 +184,24 @@ namespace CopsAndRobbers.Phase0
             yield return WaitFor(() => _police.State.Value != PoliceState.Waiting, "police activates in Hunt");
             yield return new WaitForSeconds(0.15f);
             yield return Report();
-            Require(_report.status.Equals(_round.Status.Value), "hunt deadline and counts match");
+            var hostStatus = _round.Status.Value;
+            var peerStatus = _report.status;
+            Require(peerStatus.Equals(hostStatus),
+                $"hunt deadline and counts match: host={hostStatus.Phase}/{hostStatus.EndsAt:R}/{hostStatus.Active}/{hostStatus.Detained}, " +
+                $"client={peerStatus.Phase}/{peerStatus.EndsAt:R}/{peerStatus.Active}/{peerStatus.Detained}");
             Debug.Log("ROUND_CASE PASS Lobby, Preparation, no police deployment/capture, separate Hunt timer and replication");
 
+            Vector3 sightPost = market ? new Vector3(7, 0, -24) : boramae ? new Vector3(-55, 0, 34) : new Vector3(6, 0, 0);
+            Vector3 exposed = market ? new Vector3(15.7f, 3.4f, -21) : boramae ? new Vector3(-52, 3.4f, 24) : new Vector3(6, 3.4f, -12);
+            Vector3 covered = market ? new Vector3(15.7f, 3.4f, -10f) : boramae ? new Vector3(-37, 3.4f, 24) : new Vector3(-6, 3.4f, 0);
+            Require(agent.Warp(sightPost), "place police for sight check");
+            agent.ResetPath();
             agent.isStopped = true;
-            Require(agent.Warp(new Vector3(6, 0, 0)), "place police for sight check");
-            _police.transform.forward = Vector3.back;
-            PlaceLocal(new Vector3(6, 3.4f, -12), new Vector3(6, 5.8f, 0));
+            _police.transform.forward = market ? new Vector3(8, 0, 5).normalized : Vector3.back;
+            PlaceLocal(exposed, sightPost + Vector3.up * 5.8f);
             yield return WaitFor(() => _police.State.Value == PoliceState.Found, "police signals first sight");
             yield return WaitFor(() => _police.State.Value == PoliceState.Chase, "police starts pursuit");
-            PlaceLocal(new Vector3(-6, 3.4f, 0), new Vector3(6, 5.8f, 0));
+            PlaceLocal(covered, sightPost + Vector3.up * 5.8f);
             yield return WaitFor(() => _police.State.Value == PoliceState.Search, "wall causes search");
             yield return new WaitForSeconds(0.15f);
             yield return Report();
@@ -183,16 +210,53 @@ namespace CopsAndRobbers.Phase0
             yield return WaitFor(() => _police.State.Value == PoliceState.Patrol, "police returns to patrol");
             Debug.Log("ROUND_CASE PASS police Patrol, Found, Chase, Search, Released and return to Patrol");
 
-            PlaceLocal(new Vector3(-24, 3.4f, -20), Vector3.zero);
+            if (boramae)
+            {
+                Vector3 at = new Vector3(-8, 3.4f, 19.1f);
+                Send(new Message { action = "place", position = at, look = new Vector3(-8, 7.5f, 16) });
+                yield return WaitFor(() => Vector3.Distance(at, peer.transform.position) < 0.3f, "owner reaches the high-wall approach");
+                Send(new Message { action = "jump-forward" });
+                yield return WaitFor(() => peer.transform.position.y > 11.25f && peer.transform.position.z < 14.4f,
+                    "owner high-wall mantle replicates to the host");
+                Send(new Message { action = "release" });
+                yield return new WaitForSeconds(0.45f);
+                yield return Report();
+                Require(!_report.detained && _report.position.y > 11.25f && _report.position.z < 14.4f &&
+                    Vector3.Distance(_report.position, peer.transform.position) < 0.45f, "both peers agree on the high-wall landing");
+                Debug.Log("ROUND_CASE PASS remote owner jumps and mantles the high wall with matching host position");
+                if (_round.ExperienceMovement.Value)
+                {
+                    Vector3 approach = new Vector3(-54, 3.4f, 50);
+                    Send(new Message { action = "place", position = approach, look = approach + new Vector3(20, 2.5f, 0) });
+                    yield return WaitFor(() => Vector3.Distance(approach, peer.transform.position) < 0.45f, "owner reaches the low beam");
+                    Send(new Message { action = "sprint" });
+                    yield return WaitFor(() => peer.transform.position.x >= -43.7f, "owner sprints toward the low beam");
+                    Send(new Message { action = "slide" });
+                    var bridge = peer.GetComponent<PlayerNetworkBridge>();
+                    var peerMovement = peer.GetComponent<PlayerMovement>();
+                    yield return WaitFor(() => bridge.SlideLow.Value && peerMovement.IsLow, "host sees the low slide capsule");
+                    Require(peer.CanBeCaught, "slide posture does not change capture eligibility");
+                    yield return WaitFor(() => !bridge.SlideLow.Value && peer.transform.position.x > -30f, "host sees the slide clear the beam and returns to standing");
+                    Send(new Message { action = "release" });
+                    yield return new WaitForSeconds(0.35f);
+                    yield return Report();
+                    Require(Vector3.Distance(_report.position, peer.transform.position) < 0.65f && !peerMovement.IsLow,
+                        "both peers agree on the slide exit position and standing posture");
+                    Debug.Log("ROUND_CASE PASS owner slide, low capsule, clearance, and standing state replicate");
+                }
+            }
+
+            PlaceLocal(market ? new Vector3(-18, 3.4f, -10) : boramae ? new Vector3(-43, 3.4f, -24) : new Vector3(-24, 3.4f, -20), Vector3.zero);
             var itemBody = _item.GetComponent<Rigidbody>();
-            itemBody.position = new Vector3(6, 0.6f, -8.5f);
+            Vector3 grabTarget = market ? new Vector3(25, 3.4f, 8) : boramae ? new Vector3(23, 3.4f, 39) : new Vector3(6, 3.4f, -12);
+            itemBody.position = grabTarget - Vector3.up * 2.8f + Vector3.forward * 3.5f;
             itemBody.linearVelocity = itemBody.angularVelocity = Vector3.zero;
-            Send(new Message { action = "place", position = new Vector3(6, 3.4f, -12), look = itemBody.position });
+            Send(new Message { action = "place", position = grabTarget, look = itemBody.position });
             yield return new WaitForSeconds(0.5f);
             Send(new Message { action = "interact" });
             yield return WaitFor(() => _item.HeldBy.Value == _peer, "peer picks up item");
             Send(new Message { action = "release" });
-            Require(agent.Warp(new Vector3(6, 0, -8)), "police starts within grab distance");
+            Require(agent.Warp(grabTarget - Vector3.up * 3.4f + Vector3.forward * 4), "police starts within grab distance");
             _police.transform.forward = Vector3.back;
             agent.isStopped = false;
             yield return WaitFor(() => peer.Detained.Value, "actual police grab detains peer");
@@ -208,7 +272,7 @@ namespace CopsAndRobbers.Phase0
                 Vector3.Distance(jail, peer.transform.position) < 0.5f && _report.holder == ulong.MaxValue, "both peers see jail transfer and blocked input");
             Debug.Log("ROUND_CASE PASS real grab, item drop, owner teleport, detention and blocked movement/interaction");
 
-            Require(agent.Warp(new Vector3(19, 0, -20)), "move police away for rescue fixture");
+            Require(agent.Warp(market ? new Vector3(-18, 0, -14) : boramae ? new Vector3(-48, 0, 37) : new Vector3(19, 0, -20)), "move police away for rescue fixture");
             agent.isStopped = true;
             _local.RequestRescueRpc(true);
             Require(_local.RescueEndsAt.Value == 0, "rescue is rejected away from jail");
@@ -216,18 +280,31 @@ namespace CopsAndRobbers.Phase0
             foreach (int side in new[] { -1, 1 })
             {
                 Vector3 marker = arena.RescuePosition(side) - Vector3.up * 3.4f;
-                Require(NavMesh.CalculatePath(new Vector3(-25, 0, 8), marker, NavMesh.AllAreas, route) &&
+                var approach = market ? new Vector3(22, 0, -9) : boramae ? new Vector3(10, 0, 8) : new Vector3(-25, 0, 8);
+                Require(NavMesh.CalculatePath(approach, marker, NavMesh.AllAreas, route) &&
                     route.status == NavMeshPathStatus.PathComplete, $"jail approach {side} connects to map");
             }
 
-            PlaceLocal(new Vector3(-14.7f, 3.4f, 24), arena.RescuePosition(1) + Vector3.up * 2.4f);
+            var approachPad = arena.RescuePosition(1);
+            PlaceLocal(approachPad + Vector3.right * 6.8f, approachPad + Vector3.up * 2.4f);
             var movement = _local.GetComponent<PlayerMovement>();
-            yield return WaitFor(() => movement.AvailableParkour == VaultObstacle.MoveKind.Vault, "jail approach allows vault");
-            SetKeys(Key.Space);
-            yield return new WaitForSeconds(0.15f);
-            SetKeys();
-            yield return WaitFor(() => !movement.IsVaulting && arena.RescueSide(_local.transform.position) == 1, "vault joins east rescue approach");
-            Debug.Log("ROUND_CASE PASS both jail approaches are connected and east approach can be vaulted");
+            if (market)
+            {
+                SetKeys(Key.W, Key.Space);
+                yield return WaitFor(() => _local.transform.position.x < approachPad.x + 1.2f,
+                    "running jump crosses the east rescue fence");
+                SetKeys();
+                PlaceLocal(approachPad, arena.RescuePosition(-1));
+            }
+            else
+            {
+                yield return WaitFor(() => movement.AvailableParkour == VaultObstacle.MoveKind.Vault, "jail approach allows vault");
+                SetKeys(Key.Space);
+                yield return new WaitForSeconds(0.15f);
+                SetKeys();
+                yield return WaitFor(() => !movement.IsVaulting && arena.RescueSide(_local.transform.position) == 1, "vault joins east rescue approach");
+            }
+            Debug.Log("ROUND_CASE PASS both jail approaches are connected and east fence can be crossed");
 
             SetKeys(Key.E);
             yield return WaitFor(() => _local.RescueEndsAt.Value > 0, "holding E starts rescue");
@@ -289,7 +366,7 @@ namespace CopsAndRobbers.Phase0
             yield return Report();
             Require(_round.Status.Value.Active == 2 && _round.Status.Value.Detained == 0 && _round.Status.Value.Winner == RoundWinner.None &&
                 _local.CaptureCount.Value == 0 && _report.captures == 0 && !_report.blocked && !_report.detained &&
-                Vector3.Distance(_item.transform.position, ChaseArena.ItemStart) < 0.6f, "restart resets players, hold, result and item");
+                Vector3.Distance(_item.transform.position, arena.RoundItemStart) < 0.6f, "restart resets players, hold, result and item");
             yield return WaitFor(() => _round.Status.Value.Phase == RoundPhase.Hunt, "second round Hunt");
             Require(peer.TryCapture(), "prepare exact deadline tie");
             PlaceLocal(arena.RescuePosition(1), westPad);

@@ -4,21 +4,28 @@ using UnityEngine;
 using UnityEngine.AI;
 using CopsAndRobbers.Phase0;
 
-public enum PoliceState { Patrol, Chase, Windup, Grab, Miss, Caught, Waiting, Found, Search, Released }
+public enum PoliceState { Patrol, Chase, Windup, Grab, Miss, Caught, Waiting, Found, Search, Released, Investigate, CutOff }
 
-public class PoliceNpc : NetworkBehaviour
+public partial class PoliceNpc : NetworkBehaviour
 {
     private const float WindupClearance = 3.6f;
     private const float LungeStartup = 0.06f;
+    private const float WindupTrackingFraction = 0.72f;
+    private const float WindupTurnSpeed = 540f;
+    private const float GrabHeight = 3f;
     private const float UphillPursuitSpeed = 12f;
+    private const float SightDistance = 26f;
+    private const float SightHalfAngle = 65f;
+    private const float SearchSpeed = 19f;
+    private const float InvestigateSpeed = 14f;
 
     [SerializeField, Min(0.1f)] private float _chaseSpeed = 22.5f;
 
     [Header("Grab tuning")]
     [SerializeField, Min(0.1f)] private float _windupRange = 4.8f;
-    [SerializeField, Min(0.05f)] private float _windupSeconds = 0.4f;
-    [SerializeField, Min(0.1f)] private float _lungeSpeed = 31f;
-    [SerializeField, Min(0.05f)] private float _lungeSeconds = 0.28f;
+    [SerializeField, Min(0.05f)] private float _windupSeconds = 0.22f;
+    [SerializeField, Min(0.1f)] private float _lungeSpeed = 39f;
+    [SerializeField, Min(0.05f)] private float _lungeSeconds = 0.22f;
     [SerializeField, Min(0.1f)] private float _missRecoverySeconds = 1.05f;
     [SerializeField, Min(0.1f)] private float _grabReach = 1.35f;
 
@@ -66,11 +73,19 @@ public class PoliceNpc : NetworkBehaviour
     {
         _agent.enabled = IsServer;
         _legacyChase = ChaseArena.LegacyChaseFixture;
-        if (!_legacyChase)
+        if (_legacyChase)
+        {
+            // The legacy probe replays the old prototype's timings.
+            _windupSeconds = 0.4f;
+            _lungeSpeed = 31f;
+            _lungeSeconds = 0.28f;
+        }
+        else
         {
             _agent.acceleration = 56;
             _agent.angularSpeed = 540;
         }
+        ConfigureCoreExperience();
         if (IsServer && CoreRound.Current != null) ResetRound();
         State.OnValueChanged += ShowState;
         ShowState(State.Value, State.Value);
@@ -90,6 +105,9 @@ public class PoliceNpc : NetworkBehaviour
         _ignoreTargetsUntil = 0;
         _routedObservation = null;
         _endedAtEdge = false;
+        ResetCoreExperienceTrail();
+        _heardImpact = null;
+        _nextNoiseAt = 0;
         TargetClientId.Value = ulong.MaxValue;
         Enter(PoliceState.Waiting);
     }
@@ -101,7 +119,8 @@ public class PoliceNpc : NetworkBehaviour
             PoliceState.Patrol => new Color(0.16f, 0.46f, 0.92f),
             PoliceState.Windup => new Color(1f, 0.75f, 0.19f),
             PoliceState.Miss => new Color(0.64f, 0.42f, 0.86f),
-            PoliceState.Search => new Color(0.96f, 0.53f, 0.16f),
+            PoliceState.Search or PoliceState.CutOff => new Color(0.96f, 0.53f, 0.16f),
+            PoliceState.Investigate => new Color(0.88f, 0.66f, 0.23f),
             PoliceState.Released => new Color(0.26f, 0.75f, 0.52f),
             _ => new Color(1f, 0.29f, 0.2f)
         };
@@ -115,10 +134,11 @@ public class PoliceNpc : NetworkBehaviour
     private bool CanSee(NetworkObject player, bool checkCone)
     {
         Vector3 eye = transform.position + Vector3.up * 4.8f;
-        Vector3 target = player.transform.Find("CameraPoint").position;
+        Vector3 target = !_situationalPolice && CoreRound.Current?.ExperienceMovement.Value == true
+            ? player.GetComponent<PlayerMovement>().StandingEye : player.transform.Find("CameraPoint").position;
         Vector3 delta = target - eye;
-        if (delta.sqrMagnitude > 26 * 26) return false;
-        if (checkCone && Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(delta, Vector3.up)) > 65) return false;
+        if (delta.sqrMagnitude > SightDistance * SightDistance) return false;
+        if (checkCone && Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(delta, Vector3.up)) > SightHalfAngle) return false;
         if (!Physics.Raycast(eye, delta.normalized, out var hit, delta.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
         return hit.collider.transform.IsChildOf(player.transform);
     }
@@ -164,12 +184,11 @@ public class PoliceNpc : NetworkBehaviour
                 {
                     target = candidate;
                     TargetClientId.Value = candidate.OwnerClientId;
-                    _lastSeen = Time.time;
                     Observe(candidate);
                     if (round != null)
                     {
                         Enter(PoliceState.Found, 0.18f);
-                        FollowObservation();
+                        FollowVisibleTarget();
                         return;
                     }
                     break;
@@ -178,7 +197,8 @@ public class PoliceNpc : NetworkBehaviour
         }
         if (target != null)
         {
-            bool visible = CanSee(target, false);
+            bool searching = State.Value is PoliceState.Search or PoliceState.CutOff;
+            bool visible = CanSee(target, _situationalPolice && searching);
             if (visible)
             {
                 Observe(target);
@@ -188,15 +208,22 @@ public class PoliceNpc : NetworkBehaviour
                     _grabDirection = approach.sqrMagnitude > 0.01f ? approach.normalized : transform.forward;
                     _agent.isStopped = true;
                     _agent.ResetPath();
+                    if (!_legacyChase) _agent.velocity = Vector3.zero;
                     transform.forward = _grabDirection;
                     Enter(PoliceState.Windup, _windupSeconds);
                     return;
                 }
             }
-            if (Time.time - _lastSeen < 3)
+            if (_situationalPolice && !visible && InvestigateImpact()) return;
+            if (Time.time - _lastSeen < (_situationalPolice ? CoreTrailMemory : 3))
             {
-                Enter(round != null && !visible ? PoliceState.Search : PoliceState.Chase);
-                FollowObservation();
+                if (_situationalPolice && !visible) SearchCoreTrail();
+                else
+                {
+                    Enter(round != null && !visible ? PoliceState.Search : PoliceState.Chase);
+                    if (visible) FollowVisibleTarget();
+                    else FollowObservation(_lastSeenPosition);
+                }
                 return;
             }
             if (round != null)
@@ -206,6 +233,7 @@ public class PoliceNpc : NetworkBehaviour
             }
             TargetClientId.Value = ulong.MaxValue;
         }
+        if (_situationalPolice && InvestigateImpact()) return;
         Enter(PoliceState.Patrol);
         _routedObservation = null;
         _agent.speed = 5;
@@ -227,6 +255,7 @@ public class PoliceNpc : NetworkBehaviour
 
     private void Observe(NetworkObject target)
     {
+        float lastSeen = _lastSeen;
         _lastSeen = Time.time;
         if (_legacyChase)
         {
@@ -237,24 +266,35 @@ public class PoliceNpc : NetworkBehaviour
         Vector3 feet = target.transform.TransformPoint(controller.center)
             - Vector3.up * (controller.height * Mathf.Abs(target.transform.lossyScale.y) * 0.5f);
         // Sample the observed walking surface, not the position of the much taller player pivot.
-        _lastSeenPosition = Physics.Raycast(feet + Vector3.up * 0.35f, Vector3.down, out var ground, 2.5f,
+        Vector3 observed = Physics.Raycast(feet + Vector3.up * 0.35f, Vector3.down, out var ground, 2.5f,
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? ground.point : feet;
+        if (_situationalPolice)
+        {
+            ObserveHeading(target, observed, lastSeen);
+            if (CoreRound.Current?.ParkourDepth.Value == true) ObserveDepthFeet(feet);
+        }
+        _lastSeenPosition = observed;
     }
 
-    private void FollowObservation()
+    private void FollowObservation(Vector3 observation)
     {
         bool uphill = !_legacyChase && Physics.Raycast(transform.position + Vector3.up * 0.6f, Vector3.down,
             out var surface, 1.3f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
             && surface.normal.y < 0.96f;
-        _agent.speed = uphill ? UphillPursuitSpeed : _chaseSpeed;
+        float flatSpeed = _situationalPolice && State.Value is (PoliceState.Found or PoliceState.Chase)
+            ? _flatChaseSpeed : _chaseSpeed;
+        _agent.speed = uphill ? (_situationalPolice ? _coreCourse.PoliceClimb : UphillPursuitSpeed) : flatSpeed;
+        if (State.Value == PoliceState.Investigate) _agent.speed = Mathf.Min(_agent.speed, InvestigateSpeed);
+        else if (State.Value is PoliceState.Search or PoliceState.CutOff && _situationalPolice)
+            _agent.speed = Mathf.Min(_agent.speed, SearchSpeed);
         if (_legacyChase)
         {
-            if (NavMesh.SamplePosition(_lastSeenPosition, out var legacyGoal, 8, _agent.areaMask)) _agent.SetDestination(legacyGoal.position);
+            if (NavMesh.SamplePosition(observation, out var legacyGoal, 8, _agent.areaMask)) _agent.SetDestination(legacyGoal.position);
             return;
         }
-        if (_routedObservation is { } routed && (_lastSeenPosition - routed).sqrMagnitude < 0.35f && _agent.hasPath) return;
-        _routedObservation = _lastSeenPosition;
-        if (NavMesh.SamplePosition(_lastSeenPosition, out var goal, 2.4f, _agent.areaMask)
+        if (_routedObservation is { } routed && (observation - routed).sqrMagnitude < 0.35f && _agent.hasPath) return;
+        _routedObservation = observation;
+        if (NavMesh.SamplePosition(observation, out var goal, 2.4f, _agent.areaMask)
             && _agent.CalculatePath(goal.position, _observedPath))
         {
             // A partial path ends at a reachable edge. Never steer toward the unobserved player.
@@ -264,13 +304,14 @@ public class PoliceNpc : NetworkBehaviour
                 return;
             }
         }
-        if (NavMesh.SamplePosition(new Vector3(_lastSeenPosition.x, transform.position.y, _lastSeenPosition.z),
+        if (NavMesh.SamplePosition(new Vector3(observation.x, transform.position.y, observation.z),
             out goal, 4f, _agent.areaMask))
             _agent.SetDestination(goal.position);
     }
 
     private void ReleaseSearch()
     {
+        ResetCoreExperienceTrail();
         _routedObservation = null;
         TargetClientId.Value = ulong.MaxValue;
         Enter(PoliceState.Released, 0.35f);
@@ -292,6 +333,7 @@ public class PoliceNpc : NetworkBehaviour
     private void Enter(PoliceState state, float duration = 0)
     {
         if (State.Value == state) return;
+        if (_situationalPolice) _agent.autoBraking = state is not (PoliceState.Found or PoliceState.Chase);
         double now = NetworkManager.ServerTime.Time;
         StateStart.Value = now;
         StateEnd.Value = now + duration;
@@ -308,12 +350,24 @@ public class PoliceNpc : NetworkBehaviour
             {
                 var target = CurrentTarget();
                 if (target == null) return;
-                // Keep the announced heading and leave room in front of a stationary player.
-                Vector3 observed = _legacyChase || CanSee(target, false) ? target.transform.position : _lastSeenPosition;
+                bool visible = CanSee(target, false);
+                if (_situationalPolice && visible) Observe(target);
+                Vector3 observed = _legacyChase || visible ? target.transform.position : _lastSeenPosition;
+                // Give the warning time to track, then commit to a direction the player can dodge.
+                if (!_legacyChase && visible && now < StateStart.Value + _windupSeconds * (_situationalPolice ? CoreWindupTrackingFraction : WindupTrackingFraction))
+                {
+                    Vector3 aim = Vector3.ProjectOnPlane(observed - transform.position, Vector3.up);
+                    if (aim.sqrMagnitude > 0.04f)
+                    {
+                        _grabDirection = Vector3.RotateTowards(_grabDirection, aim.normalized,
+                            WindupTurnSpeed * Mathf.Deg2Rad * Time.deltaTime, 0);
+                        transform.forward = _grabDirection;
+                    }
+                }
                 float separation = Vector3.Dot(observed - transform.position, _grabDirection);
                 float advance = Mathf.Clamp(separation - WindupClearance, 0, _chaseSpeed * Time.deltaTime);
                 ClipGrabTravel(ref advance);
-                _agent.Move(_grabDirection * advance);
+                if (advance > 0) _agent.Move(_grabDirection * advance);
             }
             else
             {
@@ -333,17 +387,17 @@ public class PoliceNpc : NetworkBehaviour
             _endedAtEdge |= ClipGrabTravel(ref travel);
 
             var target = CurrentTarget();
-            float activeFrom = Mathf.Max(0, LungeStartup - frameStart) * _lungeSpeed;
-            // A low ledge can stop the feet before the hands become active. Test reach at the edge.
-            if (!_legacyChase && _endedAtEdge && elapsed >= LungeStartup) activeFrom = travel;
+            // In normal play the warning is the startup. Check the entire lunge, including its first step.
+            float activeFrom = _legacyChase ? Mathf.Max(0, LungeStartup - frameStart) * _lungeSpeed : 0;
             bool contact = activeFrom <= travel && target != null && InGrabReach(target, activeFrom, travel);
-            _agent.Move(_grabDirection * travel);
             if (contact && target.GetComponent<PlayerCaptureState>().TryCapture())
             {
+                if (_legacyChase) _agent.Move(_grabDirection * travel);
                 Enter(PoliceState.Caught, 0.35f);
                 return;
             }
-            if (now >= StateEnd.Value || (_endedAtEdge && (_legacyChase || elapsed >= LungeStartup)))
+            _agent.Move(_grabDirection * travel);
+            if (now >= StateEnd.Value || _endedAtEdge)
                 Enter(PoliceState.Miss, _missRecoverySeconds);
             return;
         }
@@ -371,20 +425,40 @@ public class PoliceNpc : NetworkBehaviour
     private bool InGrabReach(NetworkObject target, float activeFrom, float travel)
     {
         var controller = target.GetComponent<CharacterController>();
-        Vector3 centre = target.transform.TransformPoint(controller.center);
+        // Keep the same capture envelope while the owner changes locomotion posture.
+        var movement = CoreRound.Current?.ExperienceMovement.Value == true ? target.GetComponent<PlayerMovement>() : null;
+        Vector3 centre = target.transform.TransformPoint(movement != null ? movement.StandingCentre : controller.center);
         float radius = controller.radius * Mathf.Max(Mathf.Abs(target.transform.lossyScale.x), Mathf.Abs(target.transform.lossyScale.z));
-        float halfSegment = Mathf.Max(0, controller.height * Mathf.Abs(target.transform.lossyScale.y) * 0.5f - radius);
+        float height = movement != null ? movement.StandingHeight : controller.height;
+        float halfSegment = Mathf.Max(0, height * Mathf.Abs(target.transform.lossyScale.y) * 0.5f - radius);
         Vector3 flat = Vector3.ProjectOnPlane(centre - transform.position, Vector3.up);
         float ahead = Vector3.Dot(flat, _grabDirection);
+        float grabY = transform.position.y + GrabHeight;
         float verticalReach = halfSegment + radius * (_legacyChase ? 0.75f : 1.12f);
-        if (ahead < activeFrom || Mathf.Abs(centre.y - transform.position.y - 3) > verticalReach) return false;
-        Vector3 sideways = flat - _grabDirection * ahead;
-        if (sideways.sqrMagnitude > (radius + 0.2f) * (radius + 0.2f)) return false;
-        // Sweep the narrow hand reach along the walkable part of this frame's lunge.
-        float handTravel = Mathf.Clamp(ahead - 0.9f, activeFrom, travel);
-        float forwardGap = ahead - handTravel - 0.9f;
-        float reach = radius + _grabReach;
-        return forwardGap * forwardGap + sideways.sqrMagnitude <= reach * reach && CanSee(target, false);
+        if (Mathf.Abs(centre.y - grabY) > verticalReach) return false;
+        // An overlapping player is already in contact even if the agent coasted slightly past them.
+        float bodyReach = radius + _agent.radius;
+        bool bodyContact = !_legacyChase && flat.sqrMagnitude <= bodyReach * bodyReach;
+        if (!bodyContact)
+        {
+            if (ahead < activeFrom) return false;
+            Vector3 sideways = flat - _grabDirection * ahead;
+            float lateralReach = radius + (_legacyChase ? 0.2f : 0.38f);
+            if (sideways.sqrMagnitude > lateralReach * lateralReach) return false;
+            // Sweep from the start of the active step to the hands without moving past a NavMesh edge.
+            float handStart = _legacyChase ? activeFrom + 0.9f : 0;
+            float forwardGap = ahead - Mathf.Clamp(ahead, handStart, travel + 0.9f);
+            float reach = radius + _grabReach;
+            if (forwardGap * forwardGap + sideways.sqrMagnitude > reach * reach) return false;
+        }
+        if (!CanSee(target, false)) return false;
+        if (_legacyChase) return true;
+
+        // Seeing above cover does not let the hands pass through it.
+        Vector3 from = transform.position + Vector3.up * GrabHeight;
+        Vector3 to = new Vector3(centre.x, Mathf.Clamp(grabY, centre.y - halfSegment, centre.y + halfSegment), centre.z);
+        return !Physics.Linecast(from, to, out var hit, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            || hit.collider.transform.IsChildOf(target.transform);
     }
 
     private void AnimateGrab()

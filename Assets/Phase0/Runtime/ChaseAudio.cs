@@ -18,7 +18,7 @@ namespace CopsAndRobbers.Phase0
             _music.loop = true;
             _music.volume = 0.18f;
             _found = Make("Found", 0.075f, 440, 660, 880);
-            _warning = Make("Grab warning", 0.10f, 740, 740, 980);
+            _warning = Make("Grab warning", 0.055f, 740, 740, 980);
             _caught = Make("Caught", 0.115f, 430, 320, 190);
             _miss = Make("Miss", 0.09f, 520, 315, 185, 112);
             _search = Make("Lost sight", 0.09f, 523, 392, 523);
@@ -42,7 +42,7 @@ namespace CopsAndRobbers.Phase0
             {
                 PoliceState.Chase when previous == PoliceState.Patrol => _found,
                 PoliceState.Found => _found,
-                PoliceState.Search => _search,
+                PoliceState.Search or PoliceState.Investigate => _search,
                 PoliceState.Released => _released,
                 PoliceState.Windup => _warning,
                 PoliceState.Caught => _caught,
@@ -57,7 +57,7 @@ namespace CopsAndRobbers.Phase0
             var clip = state switch
             {
                 PoliceState.Waiting => null,
-                PoliceState.Search => _searchLoop,
+                PoliceState.Search or PoliceState.CutOff or PoliceState.Investigate => _searchLoop,
                 PoliceState.Patrol or PoliceState.Released => _idleLoop,
                 _ => _chaseLoop
             };

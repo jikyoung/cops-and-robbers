@@ -1,3 +1,4 @@
+using CopsAndRobbers.Phase0;
 using Unity.Netcode;
 using Unity.Netcode.Components;
 using UnityEngine;
@@ -34,6 +35,12 @@ public class PickupItem : NetworkBehaviour
     private float _currentDist;
     private float _distVelocity;
     private float _stuckTimer;
+    private PoliceNpc _noiseListener;
+    private float _impactUntil;
+    private AudioSource _impactSource;
+    private AudioClip _impactClip;
+
+    internal void SetNoiseListener(PoliceNpc police) => _noiseListener = police;
 
     private void Awake()
     {
@@ -46,11 +53,14 @@ public class PickupItem : NetworkBehaviour
     {
         HeldBy.OnValueChanged += OnHeldByChanged;
         OnHeldByChanged(ulong.MaxValue, HeldBy.Value);
+        if (CoreExperienceCourse.Current != null && !Application.isBatchMode) CreateTinAudio();
     }
 
     public override void OnNetworkDespawn()
     {
         HeldBy.OnValueChanged -= OnHeldByChanged;
+        if (_impactClip != null) Destroy(_impactClip);
+        if (_impactSource != null) Destroy(_impactSource);
     }
 
     private void OnHeldByChanged(ulong previous, ulong current)
@@ -58,6 +68,7 @@ public class PickupItem : NetworkBehaviour
         bool held = current != ulong.MaxValue;
 
         _col.enabled = !held;
+        if (held) _impactUntil = 0;
 
         if (held && !_rb.isKinematic)
         {
@@ -145,12 +156,17 @@ public class PickupItem : NetworkBehaviour
         foreach (var spawned in NetworkManager.SpawnManager.SpawnedObjectsList)
             if (spawned.TryGetComponent<PickupItem>(out var other) && other.HeldBy.Value == clientId) return;
         var player = client.PlayerObject;
-        if (player.TryGetComponent<PlayerCaptureState>(out var capture) && capture.BlocksActions) return;
+        if (player.TryGetComponent<PlayerCaptureState>(out var capture) && !capture.CanUseItems) return;
         var cameraPoint = player.transform.Find("CameraPoint");
         var movement = player.GetComponent<PlayerMovement>();
         if (cameraPoint == null || movement == null) return;
         var ray = new Ray(cameraPoint.position, cameraPoint.forward);
-        if (PlayerInteraction.FindPickupTarget(ray, movement.InteractRange + 0.25f, player.transform) != this) return;
+        if (PlayerInteraction.FindPickupTarget(ray, movement.InteractRange + 0.25f, player.transform) != this)
+        {
+            if (Debug.isDebugBuild && CoreRound.Current?.IsPvp == true)
+                Debug.Log($"PVP_ITEM_AIM rejected actor={clientId} eye={ray.origin:F2} forward={ray.direction:F2} item={transform.position:F2}");
+            return;
+        }
 
         _holderCamPoint = cameraPoint;
         _holderRoot = client.PlayerObject.gameObject;
@@ -171,13 +187,14 @@ public class PickupItem : NetworkBehaviour
     {
         return NetworkManager.ConnectedClients.TryGetValue(HeldBy.Value, out var holder)
             && holder.PlayerObject != null && holder.PlayerObject.TryGetComponent<PlayerCaptureState>(out var capture)
-            && capture.BlocksActions;
+            && !capture.CanUseItems;
     }
 
     public void ResetForRound(Vector3 position)
     {
         if (!IsServer) return;
         if (HeldBy.Value != ulong.MaxValue) Release(false);
+        _impactUntil = 0;
         _rb.position = position;
         _rb.rotation = Quaternion.identity;
         _rb.linearVelocity = _rb.angularVelocity = Vector3.zero;
@@ -193,7 +210,48 @@ public class PickupItem : NetworkBehaviour
         _heldRotation = Quaternion.identity;
         _stuckTimer = 0f;
         HeldBy.Value = ulong.MaxValue;
-        if (throwItem) _rb.AddForce(throwDir * 4f, ForceMode.Impulse);
+        if (!throwItem) return;
+        _rb.AddForce(throwDir * 4f, ForceMode.Impulse);
+        if (_noiseListener != null) _impactUntil = Time.time + 2.5f;
+    }
+
+    private void OnCollisionEnter(Collision collision)
+    {
+        if (!IsServer || _impactUntil <= Time.time || collision.relativeVelocity.sqrMagnitude < 4f
+            || collision.contactCount == 0 || collision.collider.attachedRigidbody != null
+            || collision.collider.GetComponentInParent<NetworkObject>() != null) return;
+        _impactUntil = 0;
+        Vector3 hit = collision.GetContact(0).point;
+        Debug.Log($"CORE_TIN impact={hit:F2}");
+        _noiseListener.HearImpact(hit);
+        PlayTinImpactRpc();
+    }
+
+    [Rpc(SendTo.ClientsAndHost, InvokePermission = RpcInvokePermission.Server)]
+    private void PlayTinImpactRpc()
+    {
+        if (_impactSource != null) _impactSource.PlayOneShot(_impactClip, 0.58f);
+    }
+
+    private void CreateTinAudio()
+    {
+        const int rate = 22050;
+        var samples = new float[rate / 5];
+        for (int i = 0; i < samples.Length; i++)
+        {
+            float t = (float)i / rate;
+            float phase = 2 * Mathf.PI * t;
+            float attack = Mathf.Clamp01(t * 650f);
+            samples[i] = attack * Mathf.Exp(-t * 29f) * (0.33f * Mathf.Sin(phase * 674f)
+                + 0.22f * Mathf.Sin(phase * 1119f) + 0.11f * Mathf.Sin(phase * 1792f));
+        }
+        _impactClip = AudioClip.Create("Tin impact", samples.Length, 1, rate, false);
+        _impactClip.SetData(samples, 0);
+        _impactSource = gameObject.AddComponent<AudioSource>();
+        _impactSource.spatialBlend = 1;
+        _impactSource.minDistance = 2.5f;
+        _impactSource.maxDistance = 32f;
+        _impactSource.playOnAwake = false;
     }
 
     public void DropForCapture(ulong playerId)
