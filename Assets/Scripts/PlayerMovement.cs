@@ -1,3 +1,4 @@
+using CopsAndRobbers.Phase0;
 using System.Collections;
 using Unity.Cinemachine;
 using UnityEngine;
@@ -216,6 +217,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (_settings == null || (_inputOverride == null && _humanInput == null)) return;
 
         bool grounded = _cc.isGrounded;
+        if (MovementWorldFoundation.Active) _cc.stepOffset = grounded && !IsLow ? 0.50f : 0.035f;
         float speedMultiplier = _capture?.IsPlayerPolice == true ? 1.1f : 1f;
         float sprintSpeed = (UsesPlaygroundMovement ? Playground.SprintSpeed : _settings.sprintSpeed) * speedMultiplier;
         bool sprint = input.IsHeld(CharacterButton.Sprint);
@@ -302,8 +304,9 @@ public partial class PlayerMovement : MonoBehaviour
         else HandleHorizontalMovement(grounded, wantsJump, inputDir, speed);
         HandleGravity(grounded);
 
+        _verticalVelocity = LimitFoundationRise(_verticalVelocity);
         float resolvedVertical = UsesPlaygroundMovement ? StickToPlaygroundSlope(grounded) : _verticalVelocity;
-        var contacts = _cc.Move((_horizontalVelocity + Vector3.up * resolvedVertical) * Time.deltaTime);
+        var contacts = MoveFoundationController((_horizontalVelocity + Vector3.up * resolvedVertical) * Time.deltaTime);
         if (UsesExperienceMovement) HandleExperienceContacts(contacts, grounded);
     }
 

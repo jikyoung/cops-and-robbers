@@ -26,6 +26,19 @@ python3 tools/phase0.py build-mac
 
 WASD 이동, 마우스 시점, Shift 달리기, Space 점프, E 집기/던지기, 우클릭 물건 회전. 원본의 내려놓기와 던지기는 아직 분리하지 않았다. 로컬 시험은 Cloud 없이 시작하며 PauseUI가 꺼져 있으므로 Cmd+Tab으로 창 전환하고 창 닫기로 종료한다.
 
+## Movement & World Foundation v1 Mac 실행
+
+```bash
+python3 tools/phase0.py build-foundation
+python3 tools/phase0.py local-host --foundation round --port 8110
+```
+
+Enter로 라운드를 시작한다. V 또는 F2로 시점을 바꾼다. 낮은 턱과 외부 계단은 WASD 이동으로 오른다. 높은 턱은 이전처럼 Space로 뛰어 잡는다. 벽을 따라 Shift로 달리고 Space를 유지하면 벽을 짧게 탄다. 벽에 붙었을 때 Space를 놓아서 밀어낸다. 질주 중 C로 슬라이드한다. `round`를 `practice`로 바꾸면 경찰 없이 시작한다. 로컬 참가자는 같은 포트에서 `local-client --foundation round`로 접속한다.
+
+자동 비교는 `python3 tools/phase0.py experiment-core --foundation-check ground --experiment-id MW01 --trials 2 --headless`로 실행한다. 다른 검사는 `walls`, `police-collision`, `coverage`, `performance`다. `coverage`의 각 시도는 49초 이상 걸리므로 `--trial-timeout 105`를 쓴다. 성능과 동일 카메라 이미지 비교는 `--headless` 없이 실행한다. 기준 프로필은 Foundation 추가 지오메트리, 경찰 에이전트 설정과 이동 변경을 끈다. 원래 Neighborhood 앱과 씬은 원본 작업 트리에 보존한다.
+
+비교 화면과 측정값은 [현재 상태](PROJECT_STATE.md#movement--world-foundation-v1-놀이터-골목)에서 확인한다.
+
 ## Neighborhood Experience v1 Mac 실행
 
 ```bash

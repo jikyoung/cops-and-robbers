@@ -1,0 +1,1133 @@
+{
+  "experiment": "Movement & World Foundation v1 / MW01",
+  "date_kst": "2026-12-04",
+  "automated_verification": "rendered_ground_regression_open",
+  "user_play_evaluation": "pending",
+  "build": {
+    "built_at_utc": "2026-12-04T09:14:20+00:00",
+    "application": "Builds/Mac/MovementWorldFoundationV1.app",
+    "build_payload_sha256": "0cfac7ab4ad6b0365eb2d3f6b67c8278c620e3fe870bc73ed4efc55e7269e141",
+    "build_inputs_before": {
+      "branch": "codex/movement-world-foundation-v1",
+      "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "source_sha256": "32218bf8d5038c893f257fedcdedea1d75f6497b190330ded1e60116de1e7ee0",
+      "settings_assets_sha256": "99d46a1b63c30da50276721bd0f5c212a624379babc6e079b62b641ae505400d",
+      "working_tree_changed": true
+    },
+    "build_inputs_after": {
+      "branch": "codex/movement-world-foundation-v1",
+      "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "source_sha256": "32218bf8d5038c893f257fedcdedea1d75f6497b190330ded1e60116de1e7ee0",
+      "settings_assets_sha256": "a0e1287a2d4e3b281b2ab5fe67327430450673875e0ffcef85d387be398bd281",
+      "working_tree_changed": true
+    },
+    "build_log": "Evidence/Raw/build-foundation-20261204-181336.log"
+  },
+  "environment": {
+    "unity": "6000.3.5f2",
+    "machine": "Apple M1",
+    "window": [
+      960,
+      540
+    ],
+    "urp_render_scale": 0.75,
+    "bundle_id": "com.Unity-Technologies.com.unity.template.urp-blank"
+  },
+  "baseline": {
+    "scene_variant": "Same Foundation build with -foundation-baseline",
+    "original_worktree": "../neighborhood-experience-v1",
+    "original_build": {
+      "built_at_utc": "2026-12-04T08:13:01+00:00",
+      "application": "Builds/Mac/NeighborhoodExperienceV1.app",
+      "build_payload_sha256": "bfde5a3c66e3fa83d48ee16ecd985cbc97990c3597c2bdb7ab8f7178b95031cd",
+      "build_inputs_before": {
+        "branch": "codex/neighborhood-experience-v1",
+        "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+        "source_sha256": "b7efa9abc70298c8afa972c4fee938e3ad355f262c97d77d5315b43effb2718b",
+        "settings_assets_sha256": "256c05928d2bfa4d9f978f6d184f92c1c99fcc6a2ba6161070311c63ffc49526",
+        "working_tree_changed": true
+      },
+      "build_inputs_after": {
+        "branch": "codex/neighborhood-experience-v1",
+        "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+        "source_sha256": "b7efa9abc70298c8afa972c4fee938e3ad355f262c97d77d5315b43effb2718b",
+        "settings_assets_sha256": "256c05928d2bfa4d9f978f6d184f92c1c99fcc6a2ba6161070311c63ffc49526",
+        "working_tree_changed": true
+      },
+      "build_log": "Evidence/Raw/build-neighborhood-experience-20261204-170835.log"
+    },
+    "verified_against_original_record": [
+      "source_at_build",
+      "data_payload_sha256",
+      "macOS_app_signature",
+      "scene_bytes"
+    ]
+  },
+  "preserved_e02": {
+    "worktree_head": "235aea4d75d1215e6038fd10fe29792d0695b682",
+    "build_source": {
+      "branch": "codex/core-parkour-e02",
+      "base_sha": "888f2c3dff6e4c271879e01a1253cdc869f77209",
+      "source_sha256": "c004fefd0d8be2d9022995bcf250ad09defae35f3ef4b45cbaf1dfedd3dd8a21",
+      "settings_assets_sha256": "39a3b21c7e7c9e840ade73e281e1f56dd5b18d72fe2708681b076fbf73f638bd",
+      "working_tree_changed": true
+    },
+    "payload_sha256": "f351e2b6821339dfdd69af8b68e67dc77c9db9dec242a655d1276943579cec33"
+  },
+  "sample_setup": {
+    "ground": "Practice. Normal inputs, no Space on the 1.45-unit curb, outdoor stairs and east ramp. Separate sprint, slide and perimeter samples.",
+    "walls": "Practice. Villa exterior. Sprint toward the southern corner, hold Space across collider seams and around the corner, release and attempt prompt reattachment.",
+    "police-collision": "Hunt with 3-second preparation and 120-second hunt. Same approach to the slide, a normal NavMesh move and an empty probe-triggered grab using the real lunge movement.",
+    "coverage": "Same hunt profile. Unseen runner, 49 seconds of ordinary patrol, forced path clearance to exercise rerouting, then a thrown tin from behind cover.",
+    "performance": "Focused 960×540 third-person practice at 0.75 render scale. Four tests in A–B–B–A order, same scripted 30-second route. Capture uses the same 3rd-person spawn and aim."
+  },
+  "experiments": {
+    "ground": {
+      "manifest": "Evidence/Raw/MW01-final-ground-ud58niar/result.json",
+      "status": "passed",
+      "effective_settings": {
+        "neighborhood": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "ground",
+          "camera": "third",
+          "foundation": false,
+          "headless": true,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 640,
+          "height": 480
+        },
+        "foundation": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "ground",
+          "camera": "third",
+          "foundation": true,
+          "headless": true,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 640,
+          "height": 480
+        }
+      },
+      "summary": {
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "stairs": 2,
+            "slope": 2,
+            "slideBlocked": 2,
+            "runningBlocked": 2,
+            "boundary": 2,
+            "slideMeshes": 1.0,
+            "stepOnGround": 0.3
+          }
+        },
+        "foundation": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "curb": 2,
+            "stairs": 2,
+            "slope": 2,
+            "slideBlocked": 2,
+            "runningBlocked": 2,
+            "boundary": 2,
+            "slideMeshes": 1.0,
+            "stepOnGround": 0.5
+          }
+        }
+      }
+    },
+    "walls": {
+      "manifest": "Evidence/Raw/MW01-final-walls-zr0mt8vb/result.json",
+      "status": "passed",
+      "effective_settings": {
+        "foundation": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "walls",
+          "camera": "third",
+          "foundation": true,
+          "headless": true,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 640,
+          "height": 480
+        }
+      },
+      "summary": {
+        "foundation": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "wallContacts": 2.5,
+            "turns": 1.0,
+            "peakRise": 2.4052,
+            "wallPeak": 21.0059
+          }
+        }
+      }
+    },
+    "police-collision": {
+      "manifest": "Evidence/Raw/MW01-final-police-collision-l18ih2tz/result.json",
+      "status": "passed",
+      "effective_settings": {
+        "neighborhood": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "police-collision",
+          "camera": "third",
+          "foundation": false,
+          "headless": true,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 640,
+          "height": 480
+        },
+        "foundation": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "police-collision",
+          "camera": "third",
+          "foundation": true,
+          "headless": true,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 640,
+          "height": 480
+        }
+      },
+      "summary": {
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "agentNavStops": 2,
+            "slideMeshes": 1.0,
+            "lungeTravel": 5.5669,
+            "lungeLimit": 4.85,
+            "navWalkDistance": 8.8764
+          }
+        },
+        "foundation": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "agentNavStops": 2,
+            "lungeBlocked": 2,
+            "slideMeshes": 1.0,
+            "lungeTravel": 4.0319,
+            "lungeLimit": 4.85
+          }
+        }
+      }
+    },
+    "coverage": {
+      "manifest": "Evidence/Raw/MW01-final-coverage-29_6unhv/result.json",
+      "status": "passed",
+      "effective_settings": {
+        "neighborhood": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "coverage",
+          "camera": "third",
+          "foundation": false,
+          "headless": true,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 640,
+          "height": 480
+        },
+        "foundation": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "coverage",
+          "camera": "third",
+          "foundation": true,
+          "headless": true,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 640,
+          "height": 480
+        }
+      },
+      "summary": {
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "noiseInvestigate": 2,
+            "zones": 1.0,
+            "reachable": 7.0,
+            "routeTime": 49.0001,
+            "visitedZones": [
+              "Terrace"
+            ]
+          }
+        },
+        "foundation": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "noiseInvestigate": 2,
+            "zones": 6.0,
+            "reachable": 7.0,
+            "reroutes": 4.0,
+            "routeTime": 49.0009,
+            "visitedZones": [
+              "Playground, South crossing, East lane, North square, Villa lane, West parking"
+            ]
+          }
+        }
+      }
+    },
+    "performance": {
+      "manifest": "Evidence/Raw/MW01-final-perf-_5hruyw4/result.json",
+      "status": "passed",
+      "effective_settings": {
+        "neighborhood": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "performance",
+          "camera": "third",
+          "foundation": false,
+          "headless": false,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 960,
+          "height": 540
+        },
+        "foundation": {
+          "scene": "MovementWorldFoundationV1",
+          "buildGuid": "3f70c82e12374383b76facdf9e791db0",
+          "test": "performance",
+          "camera": "third",
+          "foundation": true,
+          "headless": false,
+          "sprint": 22.0,
+          "police": 29.0,
+          "localHeight": 2.0,
+          "localRadius": 0.5,
+          "localStep": 0.30000001192092896,
+          "skin": 0.07999999821186066,
+          "slope": 45.0,
+          "scale": 3.1921000480651855,
+          "width": 960,
+          "height": 540
+        }
+      },
+      "summary": {
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "fps": 59.5005,
+            "p95Ms": 17.3134,
+            "routeTime": 30.0
+          }
+        },
+        "foundation": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "fps": 59.4395,
+            "p95Ms": 17.5721,
+            "routeTime": 30.0
+          }
+        }
+      }
+    }
+  },
+  "network_regression": {
+    "status": "passed",
+    "marker": "ROUND_SUITE PASS Neighborhood two-process round",
+    "host_log": "Evidence/Raw/MW01-final-neighborhood-round-host.log",
+    "client_log": "Evidence/Raw/MW01-final-neighborhood-round-client.log",
+    "processes": 2,
+    "transport": "Mac loopback",
+    "arguments": "-round-test -round-preparation 7 -round-hunt 45",
+    "host_override": "-neighborhood-inertia 50",
+    "checks": [
+      "Neighborhood preparation and config replicate",
+      "Neighborhood remote mantle and landing",
+      "Neighborhood real grab, jail and blocked controls replicate",
+      "Neighborhood two jail paths, timed rescue and protection",
+      "Neighborhood final winner replicates"
+    ]
+  },
+  "pursuit_regression": {
+    "status": "passed",
+    "marker": "PLAYGROUND_SUITE PASS profile=c",
+    "host_log": "Evidence/Raw/MW01-final-core-pursuit-host.log",
+    "arguments": "-playground-test -neighborhood-trial pursuit -round-preparation 3",
+    "measured_outcome": {
+      "reaction": 0.0,
+      "toSprint": 0.0,
+      "reversal": 0.0,
+      "brakingDistance": 0.0,
+      "sprintSpeed": 0.0,
+      "reverseMomentum": 0.0,
+      "slideEntry": 0.0,
+      "slidePeak": 0.0,
+      "slideDistance": 0.0,
+      "kickSpeed": 0.0,
+      "kickReach": 0.0,
+      "warningActual": 0.4943591356277466,
+      "suspicionActual": 0.4000905156135559,
+      "roofTime": 1.7263717651367188,
+      "fps": 0.0,
+      "p95Ms": 0.0,
+      "waypoints": 0,
+      "evaded": true,
+      "covered": true,
+      "reacquired": true,
+      "roofCaught": true,
+      "repeatCaught": false
+    }
+  },
+  "media": {
+    "before": "docs/media/movement-world-foundation-v1/playground-lane-before.png",
+    "after": "docs/media/movement-world-foundation-v1/playground-lane-after.png",
+    "representative_video": "docs/media/movement-world-foundation-v1/mac-foundation-playthrough.mp4",
+    "wall_contact": "docs/media/movement-world-foundation-v1/villa-wall-contact.png"
+  },
+  "scope_limits": [
+    "The collision measurements concern the selected slide approach and solid perimeter fixture. The ordinary approach did not cross in either profile.",
+    "The patrol reachability query and physical sector visits are separate observations. The high Terrace sector can stall in normal patrol even though another pursuit probe captures a runner on the roof.",
+    "Wall continuity evidence covers the sampled villa line and corner. Player feel, animation, spatial audio and diverse manual routes remain open."
+  ],
+  "iteration_logs": [
+    "Evidence/Raw/MW01-check-coverage-ce6o794a/result.json",
+    "Evidence/Raw/MW01-check-ground-6h7me99x/result.json",
+    "Evidence/Raw/MW01-check-police-collision-ic9yvosd/result.json",
+    "Evidence/Raw/MW01-check-walls-_c8v426q/result.json",
+    "Evidence/Raw/MW01-pilot-coverage-_yxcmrb8/result.json",
+    "Evidence/Raw/MW01-pilot-ground-mfrld8xe/result.json",
+    "Evidence/Raw/MW01-pilot-police-collision-erarub27/result.json",
+    "Evidence/Raw/MW01-pilot-walls-giqphj8p/result.json"
+  ],
+  "playable_launch": {
+    "mode": "round",
+    "address": "127.0.0.1",
+    "port": 8110,
+    "lobby_ready": true,
+    "raw_log": "Evidence/Raw/local-host-20261204-182117.log"
+  },
+  "feature_close": {
+    "date_kst": "2026-12-04",
+    "user_play_evaluation": "pending",
+    "gameplay_source_verified_against_app": true,
+    "shared_gameplay_settings_before_after": {
+      "runner_sprint_units_per_second": 22,
+      "runner_acceleration_units_per_second2": 90,
+      "runner_brake_units_per_second2": 120,
+      "runner_special_cap_units_per_second": 26,
+      "police_flat_chase_units_per_second": 29,
+      "arrest_warning_seconds": 0.48,
+      "neighborhood_preparation_seconds": 20,
+      "neighborhood_hunt_seconds": 120
+    },
+    "systems": {
+      "overwatch_reference": {
+        "before": "Single airborne wall kick on a new jump press",
+        "after": "Hold Jump during a parallel sprint to attach, release Jump to push off, follow the adjoining face",
+        "sources": [
+          "https://overwatch.blizzard.com/en-us/news/patch-notes/live/2018/05/",
+          "https://us.forums.blizzard.com/en/overwatch/t/overwatch-retail-patch-notes-%E2%80%93-november-17-2020/566454"
+        ],
+        "impact": "Original Unity movement implementation via shared CharacterInputFrame and owner input."
+      },
+      "terrain_and_collision": {
+        "before": {
+          "step_offset_local_standing_and_air": 0.3,
+          "box_tread_assist": false
+        },
+        "after": {
+          "step_offset_local_standing_grounded": 0.5,
+          "step_offset_local_air_or_low": 0.035,
+          "box_tread_assist_rise_limit_world_units": 1.55,
+          "ceiling_clearance_units": 0.14,
+          "same_collider_required_for_riser_and_tread": true,
+          "swept_character_controller_substeps_max": 16
+        },
+        "shared": {
+          "character_controller_local_height": 2,
+          "character_controller_local_radius": 0.5,
+          "character_controller_scale": 3.1921,
+          "skin_width_local": 0.08,
+          "slope_limit_degrees": 45,
+          "slide_asset_collision_meshes": 1
+        },
+        "files": [
+          "Assets/Scripts/PlayerMovement.cs",
+          "Assets/Scripts/PlayerMovement.WorldFoundation.cs",
+          "Assets/Scripts/PlayerMovementExperience.cs",
+          "Assets/Phase0/Editor/MovementWorldFoundationTools.cs"
+        ],
+        "impact": "Walk and sprint use terrain assistance when grounded; sliding keeps a low capsule and bypasses tread assistance; existing jump and mantle still handle tall obstacles."
+      },
+      "continuous_wall_ride": {
+        "before": {
+          "minimum_entry_units_per_second": 11,
+          "airborne_attachments": 1,
+          "push_up_units_per_second": 8.8,
+          "push_out_units_per_second": 8
+        },
+        "after": {
+          "minimum_entry_units_per_second": 13,
+          "minimum_entry_feet_rise_units": 0.62,
+          "airborne_attachments": 2,
+          "wall_contact_grace_seconds": 0.11,
+          "shared_ride_timer_seconds": 0.85,
+          "corner_tangential_retention": 0.94,
+          "release_tangential_retention": 0.94,
+          "push_up_max_units_per_second": 8.2,
+          "push_out_units_per_second": 7,
+          "same_heading_near_plane_reattach_radius_units": 8,
+          "reattach_delay_seconds": 0.23,
+          "airborne_rise_limit_world_units": 5.3
+        },
+        "files": [
+          "Assets/Scripts/PlayerMovement.WorldFoundation.cs",
+          "Assets/Scripts/PlayerMovementPlayground.cs",
+          "Assets/Scripts/ChaseCharacterView.cs"
+        ],
+        "impact": "Wall input, owner motion, replicated wall normal/pose, momentum and landing. Same configured sprint and special cap."
+      },
+      "police_spatial_search": {
+        "before": {
+          "patrol": "Fixed waypoints",
+          "navmesh_bake_radius": 0.5,
+          "navmesh_bake_height": 2,
+          "navmesh_voxel_size": 0.16666667,
+          "obstacle_limit": "NavMesh edge"
+        },
+        "after": {
+          "patrol": "Visited-time and reachable-path scoring",
+          "sector_count": 7,
+          "path_no_progress_seconds": 2.1,
+          "recent_obstacle_stall_seconds": 0.65,
+          "failed_sector_retry_seconds": 9,
+          "navmesh_bake_radius": 1.06,
+          "navmesh_bake_height": 5.8,
+          "navmesh_voxel_size": 0.2,
+          "geometry_stop_skin_units": 0.11,
+          "extra_search": "Observed heading and known reachable destinations"
+        },
+        "shared": {
+          "agent_radius": 1,
+          "agent_height": 5.8,
+          "slope_degrees": 45,
+          "climb_units": 0.75,
+          "trail_memory_seconds": 3.5,
+          "noise_investigation_seconds": 3.2
+        },
+        "files": [
+          "ProjectSettings/NavMeshAreas.asset",
+          "Assets/Phase0/Runtime/ChaseArena.cs",
+          "Assets/Scripts/PoliceNpc.cs",
+          "Assets/Scripts/PoliceNpc.WorldFoundation.cs",
+          "Assets/Scripts/PoliceNpc.CoreExperience.cs"
+        ],
+        "impact": "Server patrol, chase, line-of-sight loss, tin impact, and lunge. Round, grab, jail and rescue are server-authoritative; normal cover does not disclose actual hidden coordinates."
+      },
+      "graphics_motion_and_audio": {
+        "before": "Neighborhood villa approach and existing character/footstep presentation",
+        "after": {
+          "representative_area": "Playground-adjacent villa lane with pavement, coping, canopy, balcony and slide footing",
+          "directional_light_rgb": [
+            1,
+            0.94,
+            0.84
+          ],
+          "shadow_strength": 0.78,
+          "ambient_rgb": [
+            0.47,
+            0.49,
+            0.55
+          ]
+        },
+        "shared": {
+          "camera_default": "third person",
+          "window": [
+            960,
+            540
+          ],
+          "urp_render_scale": 0.75,
+          "cap_fps": 60,
+          "lighting_path": "realtime"
+        },
+        "files": [
+          "Assets/Phase0/Editor/MovementWorldFoundationTools.cs",
+          "Assets/Phase0/Runtime/MovementWorldFoundation.cs",
+          "Assets/Scripts/ChaseCharacterView.cs",
+          "Assets/Phase0/Runtime/ChaseAudio.cs"
+        ],
+        "impact": "Existing speed and observed wall-normal character pose follows the new movement state; reused positional police sound and status cues. Baked GI and Light Probes remain candidates for a later lighting pass."
+      }
+    },
+    "iteration_failures": [
+      {
+        "manifest": "Evidence/Raw/MW01-check-ground-6h7me99x/result.json",
+        "variant": "foundation",
+        "repetition": 2,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-check-ground-6h7me99x/ground-foundation-02.log",
+        "failure": "PLAYGROUND_CASE FAIL running does not cross chute: move=11.57 contact=10.12"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-check-police-collision-ic9yvosd/result.json",
+        "variant": "foundation",
+        "repetition": 1,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-check-police-collision-ic9yvosd/police-collision-foundation-01.log",
+        "failure": "PLAYGROUND_CASE FAIL lunge cannot cross slide travel=4.93 limit=4.85"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-check-police-collision-ic9yvosd/result.json",
+        "variant": "foundation",
+        "repetition": 2,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-check-police-collision-ic9yvosd/police-collision-foundation-02.log",
+        "failure": "PLAYGROUND_CASE FAIL lunge cannot cross slide travel=4.93 limit=4.85"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-check-walls-_c8v426q/result.json",
+        "variant": "foundation",
+        "repetition": 1,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-check-walls-_c8v426q/walls-foundation-01.log",
+        "failure": "PLAYGROUND_CASE FAIL crosses a masonry seam and exterior corner before release contacts=2 turns=0 pos=(-29.74, 4.11, -2.48)"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-check-walls-_c8v426q/result.json",
+        "variant": "foundation",
+        "repetition": 2,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-check-walls-_c8v426q/walls-foundation-02.log",
+        "failure": "PLAYGROUND_CASE FAIL crosses a masonry seam and exterior corner before release contacts=2 turns=0 pos=(-29.74, 4.11, -2.48)"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-pilot-coverage-_yxcmrb8/result.json",
+        "variant": "foundation",
+        "repetition": 1,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-pilot-coverage-_yxcmrb8/coverage-foundation-01.log",
+        "failure": "PLAYGROUND_CASE FAIL patrol reaches distinct sectors without hidden target data, reachable=7 visited=Playground, South crossing"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-pilot-coverage-_yxcmrb8/result.json",
+        "variant": "foundation",
+        "repetition": 2,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-pilot-coverage-_yxcmrb8/coverage-foundation-02.log",
+        "failure": "PLAYGROUND_CASE FAIL patrol reaches distinct sectors without hidden target data, reachable=7 visited=Playground, South crossing"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-pilot-ground-mfrld8xe/result.json",
+        "variant": "foundation",
+        "repetition": 1,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-pilot-ground-mfrld8xe/ground-foundation-01.log",
+        "failure": "PLAYGROUND_CASE FAIL walks across the 1.45-unit curb without Space, at (29.00, 3.27, -28.00)"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-pilot-ground-mfrld8xe/result.json",
+        "variant": "foundation",
+        "repetition": 2,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-pilot-ground-mfrld8xe/ground-foundation-02.log",
+        "failure": "PLAYGROUND_CASE FAIL walks across the 1.45-unit curb without Space, at (29.00, 3.27, -27.99)"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-pilot-walls-giqphj8p/result.json",
+        "variant": "foundation",
+        "repetition": 1,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-pilot-walls-giqphj8p/walls-foundation-01.log",
+        "failure": "PLAYGROUND_CASE FAIL crosses a masonry seam and exterior corner before release contacts=2 turns=0 pos=(-29.74, 3.27, -2.48)"
+      },
+      {
+        "manifest": "Evidence/Raw/MW01-pilot-walls-giqphj8p/result.json",
+        "variant": "foundation",
+        "repetition": 2,
+        "test_status": "failed",
+        "exit_code": 2,
+        "timed_out": false,
+        "raw_log": "Evidence/Raw/MW01-pilot-walls-giqphj8p/walls-foundation-02.log",
+        "failure": "PLAYGROUND_CASE FAIL crosses a masonry seam and exterior corner before release contacts=2 turns=0 pos=(-29.74, 3.27, -2.48)"
+      }
+    ],
+    "user_play_checklist": [
+      "Walk the curb and stairs without Space; use Jump on tall ledges and compare walk, sprint and slide at the slide edge.",
+      "Hold and release Space around the villa corner, compare early release, try immediate reattachment, and switch V/F2 for contact pose and camera feel.",
+      "Hide in the playground, alley and parking zones, throw a tin from cover, and listen for patrol, discovery and warning; observe the terrace and repeat a chase route."
+    ],
+    "unverified": [
+      "Volunteer player feel and spatial sound",
+      "Different wall sections and prolonged route exploits",
+      "Autonomous terrace patrol blocked in the tested window",
+      "Multi-device network or external Relay",
+      "Production baked lighting quality"
+    ],
+    "git_share": {
+      "local_branch": "codex/movement-world-foundation-v1",
+      "head_at_close": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "worktree_is_uncommitted": true,
+      "remote": "https://github.com/jikyoung/cops-and-robbers",
+      "last_verified_remote_branch": "codex/core-parkour-e02",
+      "last_verified_remote_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+      "proposed_branch_exists_remotely": false,
+      "status": "approval_pending",
+      "review_entry_points": [
+        "PROJECT_STATE.md",
+        "Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json",
+        "docs/media/movement-world-foundation-v1/"
+      ],
+      "proposed_commits": [
+        {
+          "message": "feat: Neighborhood 동네 시험 기반 추가",
+          "paths": [
+            "Assets/Phase0/Editor/NeighborhoodExperienceTools.cs",
+            "Assets/Phase0/Editor/NeighborhoodExperienceTools.cs.meta",
+            "Assets/Phase0/Runtime/ChaseArena.cs",
+            "Assets/Phase0/Runtime/ChaseAudio.cs",
+            "Assets/Phase0/Runtime/CoreExperienceCourse.cs",
+            "Assets/Phase0/Runtime/CoreRoundProbe.cs",
+            "Assets/Phase0/Runtime/LocalNetworkProbe.cs",
+            "Assets/Phase0/Runtime/MovementPlayground.cs",
+            "Assets/Phase0/Runtime/MovementPlaygroundProbe.cs",
+            "Assets/Phase0/Runtime/NeighborhoodExperience.cs",
+            "Assets/Phase0/Runtime/NeighborhoodExperience.cs.meta",
+            "Assets/Phase0/Runtime/NeighborhoodExperienceProbe.cs",
+            "Assets/Phase0/Runtime/NeighborhoodExperienceProbe.cs.meta",
+            "Assets/Phase0/Runtime/Phase0Performance.cs",
+            "Assets/Scenes/NeighborhoodExperienceV1.unity",
+            "Assets/Scenes/NeighborhoodExperienceV1.unity.meta",
+            "Assets/Scripts/ChaseCharacterView.cs",
+            "Assets/Scripts/CoreRound.cs",
+            "Assets/Scripts/PlayerMovementPlayground.cs",
+            "Assets/Scripts/PlayerMovementPlaygroundView.cs",
+            "Assets/Scripts/PoliceNpc.CoreExperience.cs",
+            "Assets/Scripts/PoliceNpc.cs",
+            "Evidence/NEIGHBORHOOD_EXPERIENCE_V1_RESULT.json",
+            "GAME_DESIGN.md",
+            "MVP_SCOPE.md",
+            "PROJECT_STATE.md",
+            "README.md",
+            "docs/daily/2026-12-04.md",
+            "docs/media/neighborhood-experience-v1/overview.png",
+            "docs/media/neighborhood-experience-v1/playground.png",
+            "docs/media/neighborhood-experience-v1/villa-alley.png",
+            "tools/core_experiment.py",
+            "tools/neighborhood_experiment.py",
+            "tools/phase0.py"
+          ]
+        },
+        {
+          "message": "feat: 이동과 공간 기반 개선 및 검증 기록",
+          "paths": [
+            "Assets/Phase0/Editor/MovementWorldFoundationTools.cs",
+            "Assets/Phase0/Editor/MovementWorldFoundationTools.cs.meta",
+            "Assets/Phase0/Runtime/ChaseArena.cs",
+            "Assets/Phase0/Runtime/CoreExperienceCourse.cs",
+            "Assets/Phase0/Runtime/CoreExperienceProbe.cs",
+            "Assets/Phase0/Runtime/CoreRoundProbe.cs",
+            "Assets/Phase0/Runtime/LocalNetworkProbe.cs",
+            "Assets/Phase0/Runtime/MovementPlayground.cs",
+            "Assets/Phase0/Runtime/MovementPlaygroundProbe.cs",
+            "Assets/Phase0/Runtime/MovementWorldFoundation.cs",
+            "Assets/Phase0/Runtime/MovementWorldFoundation.cs.meta",
+            "Assets/Phase0/Runtime/Phase0Performance.cs",
+            "Assets/Phase0/Runtime/WorldFoundationProbe.cs",
+            "Assets/Phase0/Runtime/WorldFoundationProbe.cs.meta",
+            "Assets/Scenes/MovementWorldFoundationV1.unity",
+            "Assets/Scenes/MovementWorldFoundationV1.unity.meta",
+            "Assets/Scripts/PlayerMovement.WorldFoundation.cs",
+            "Assets/Scripts/PlayerMovement.WorldFoundation.cs.meta",
+            "Assets/Scripts/PlayerMovement.cs",
+            "Assets/Scripts/PlayerMovementExperience.cs",
+            "Assets/Scripts/PlayerMovementPlayground.cs",
+            "Assets/Scripts/PoliceNpc.CoreExperience.cs",
+            "Assets/Scripts/PoliceNpc.WorldFoundation.cs",
+            "Assets/Scripts/PoliceNpc.WorldFoundation.cs.meta",
+            "Assets/Scripts/PoliceNpc.cs",
+            "Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json",
+            "GAME_DESIGN.md",
+            "MVP_SCOPE.md",
+            "PROJECT_STATE.md",
+            "ProjectSettings/NavMeshAreas.asset",
+            "README.md",
+            "docs/daily/2026-12-04.md",
+            "docs/media/movement-world-foundation-v1/mac-foundation-playthrough.mp4",
+            "docs/media/movement-world-foundation-v1/playground-lane-after.png",
+            "docs/media/movement-world-foundation-v1/playground-lane-before.png",
+            "docs/media/movement-world-foundation-v1/villa-wall-contact.png",
+            "tools/neighborhood_experiment.py",
+            "tools/phase0.py"
+          ]
+        }
+      ],
+      "candidate_count": 55,
+      "rehearsal": "Temporary index verified staged path membership and internal newlines; Unity’s existing empty YAML value spacing was preserved.",
+      "excluded": [
+        "generated apps and Unity cache",
+        "Evidence/Raw logs and capture frames",
+        "secrets and licenses"
+      ],
+      "snapshot_timing": "Prior close, before the follow-up slide fix and explicit publication request. See review_branch for the current review target."
+    },
+    "rendered_ground_recheck": {
+      "manifest": "Evidence/Raw/MW01-close-rendered-lvr6ph9b/result.json",
+      "build": "0cfac7ab4ad6b0365eb2d3f6b67c8278c620e3fe870bc73ed4efc55e7269e141",
+      "result": "failed",
+      "headless": false,
+      "width": 960,
+      "height": 540,
+      "failed_check": "running at the slide side contact",
+      "measured_reference_plane_units": 10.12,
+      "allowed_travel_units": 11.47,
+      "foundation_travel_units": [
+        11.79,
+        11.79
+      ],
+      "trials": [
+        {
+          "variant": "neighborhood",
+          "repetition": 1,
+          "process_exit_code": 0,
+          "process_timed_out": false,
+          "test_status": "passed",
+          "failure_lines": [],
+          "suite_pass": true,
+          "raw_log": "Evidence/Raw/MW01-close-rendered-lvr6ph9b/ground-neighborhood-01.log"
+        },
+        {
+          "variant": "foundation",
+          "repetition": 1,
+          "process_exit_code": 2,
+          "process_timed_out": false,
+          "test_status": "failed",
+          "failure_lines": [
+            "PLAYGROUND_CASE FAIL running does not cross chute: move=11.79 contact=10.12 position=(11.54, 4.33, -9.66)",
+            "InvalidOperationException: running does not cross chute: move=11.79 contact=10.12 position=(11.54, 4.33, -9.66)"
+          ],
+          "suite_pass": false,
+          "raw_log": "Evidence/Raw/MW01-close-rendered-lvr6ph9b/ground-foundation-01.log"
+        },
+        {
+          "variant": "foundation",
+          "repetition": 2,
+          "process_exit_code": 2,
+          "process_timed_out": false,
+          "test_status": "failed",
+          "failure_lines": [
+            "PLAYGROUND_CASE FAIL running does not cross chute: move=11.79 contact=10.12 position=(11.54, 4.28, -9.58)",
+            "InvalidOperationException: running does not cross chute: move=11.79 contact=10.12 position=(11.54, 4.28, -9.58)"
+          ],
+          "suite_pass": false,
+          "raw_log": "Evidence/Raw/MW01-close-rendered-lvr6ph9b/ground-foundation-02.log"
+        },
+        {
+          "variant": "neighborhood",
+          "repetition": 2,
+          "process_exit_code": 0,
+          "process_timed_out": false,
+          "test_status": "passed",
+          "failure_lines": [],
+          "suite_pass": true,
+          "raw_log": "Evidence/Raw/MW01-close-rendered-lvr6ph9b/ground-neighborhood-02.log"
+        }
+      ],
+      "scope": "The rendered Foundation runs ended at the failing sprint check, prior to the following slide and perimeter cases. The original headless checks and separate police lunge tests passed."
+    },
+    "current_status": "review_recorded_awaiting_player_play_and_rendered_ground_fix",
+    "media_capture": {
+      "path": "docs/media/movement-world-foundation-v1/mac-foundation-playthrough.mp4",
+      "metadata": {
+        "programs": [],
+        "stream_groups": [],
+        "streams": [
+          {
+            "codec_name": "h264",
+            "codec_type": "video",
+            "width": 960,
+            "height": 540,
+            "avg_frame_rate": "30/1"
+          }
+        ],
+        "format": {
+          "duration": "19.166667",
+          "size": "2234952"
+        }
+      },
+      "sha256": "dc550c01ff3bba5820cce003e3050daeaf312dae413f6685639964a7721f3fa7",
+      "source": "Unity Mac framebuffer",
+      "build": "Same gameplay inputs with only the existing recorder hooked into the development probe in a temporary project copy.",
+      "capture_build_payload_sha256": "0030f52ecc3007ed4fb6bd47ac071f840bca01182fa500715ed3566cc9c7ffed",
+      "capture_build_log": "Evidence/Raw/MW01-feature-close-film-umhmakc0/capture-build.log",
+      "automation": "existing feel probes replayed via CharacterInputFrame",
+      "audio": false,
+      "chapters": [
+        {
+          "case": "terrain",
+          "start_seconds": 0.0,
+          "duration_seconds": 8.433,
+          "rendered_frames": 157,
+          "raw_log": "Evidence/Raw/MW01-feature-close-film-umhmakc0/terrain-render.log",
+          "suite_pass": false,
+          "failure_lines": [
+            "PLAYGROUND_CASE FAIL running does not cross chute: move=12.08 contact=10.12 position=(11.83, 4.47, -10.05)"
+          ],
+          "status": "failed"
+        },
+        {
+          "case": "wall",
+          "start_seconds": 8.433,
+          "duration_seconds": 1.967,
+          "rendered_frames": 34,
+          "raw_log": "Evidence/Raw/MW01-feature-close-film-umhmakc0/wall-render.log",
+          "suite_pass": true,
+          "failure_lines": [],
+          "status": "passed"
+        },
+        {
+          "case": "pursuit",
+          "start_seconds": 10.4,
+          "duration_seconds": 8.767,
+          "rendered_frames": 160,
+          "raw_log": "Evidence/Raw/MW01-feature-close-film-umhmakc0/pursuit-render.log",
+          "suite_pass": true,
+          "failure_lines": [],
+          "status": "passed"
+        }
+      ],
+      "wall_still": "docs/media/movement-world-foundation-v1/villa-wall-contact.png"
+    }
+  },
+  "initial_automated_verification": "passed",
+  "verified_playtest_build": {
+    "build": {
+      "built_at_utc": "2026-12-04T09:41:54+00:00",
+      "application": "Builds/Mac/MovementWorldFoundationV1.app",
+      "build_payload_sha256": "274901e97fd8cce5983fb392b34c2c3659d3931c7acb3aa0778c629577554578",
+      "build_inputs_before": {
+        "branch": "codex/movement-world-foundation-v1",
+        "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+        "source_sha256": "44843f2d9dae651ec973cdfbd23dafd671d817465e3ef41bb924fd6e27d9b417",
+        "settings_assets_sha256": "a0e1287a2d4e3b281b2ab5fe67327430450673875e0ffcef85d387be398bd281",
+        "working_tree_changed": true
+      },
+      "build_inputs_after": {
+        "branch": "codex/movement-world-foundation-v1",
+        "base_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+        "source_sha256": "44843f2d9dae651ec973cdfbd23dafd671d817465e3ef41bb924fd6e27d9b417",
+        "settings_assets_sha256": "b4da423d58334b709eecd1d704a2bd378f68e6bf42d4a30d84a0987a77bc48b7",
+        "working_tree_changed": true
+      },
+      "build_log": "Evidence/Raw/build-foundation-slide-walk.log"
+    },
+    "scope": "Slide walking surface revision. Original MW01 autotests and media keep their original build identifiers."
+  },
+  "slide_walking_revision": {
+    "ascent": {
+      "manifest": "Evidence/Raw/MW01-slide-walk-gnfw2w1e/result.json",
+      "status": "passed",
+      "summary": {
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "slideDeckGrounded": 2,
+            "slideWalkEndLocalZ": 4.4337
+          }
+        },
+        "foundation": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "slideDeckReached": 2,
+            "slideDeckGrounded": 2,
+            "slideWalkEndLocalZ": 0.0012
+          }
+        }
+      }
+    },
+    "runner_side": {
+      "manifest": "Evidence/Raw/MW01-slide-walk-side-83ffl3tj/result.json",
+      "status": "failed",
+      "summary": {
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "stairs": 2,
+            "slope": 2,
+            "slideBlocked": 2,
+            "runningBlocked": 2,
+            "boundary": 2,
+            "slideMeshes": 1.0,
+            "stepOnGround": 0.3
+          }
+        },
+        "foundation": {
+          "attempts": 2,
+          "passed": 1,
+          "metrics": {
+            "curb": 1,
+            "stairs": 1,
+            "slope": 1,
+            "slideBlocked": 1,
+            "runningBlocked": 1,
+            "boundary": 1,
+            "slideMeshes": 1,
+            "stepOnGround": 0.5
+          }
+        }
+      }
+    },
+    "police_side": {
+      "manifest": "Evidence/Raw/MW01-slide-walk-police-5ccm52uu/result.json",
+      "status": "passed",
+      "summary": {
+        "neighborhood": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "agentNavStops": 2,
+            "slideMeshes": 1.0,
+            "lungeTravel": 5.5669,
+            "lungeLimit": 4.85,
+            "navWalkDistance": 8.9094
+          }
+        },
+        "foundation": {
+          "attempts": 2,
+          "passed": 2,
+          "metrics": {
+            "agentNavStops": 2,
+            "lungeBlocked": 2,
+            "slideMeshes": 1.0,
+            "lungeTravel": 4.0319,
+            "lungeLimit": 4.85
+          }
+        }
+      }
+    },
+    "result": "Automatic 960×540 no-jump uphill walk to the deck: old profile 0/2, slide walk revision 2/2. Existing separate runner side-sprint case remained intermittent (1/2 passed). Police side-lunge controls passed."
+  },
+  "user_report_tree_crown": {
+    "date_kst": "2026-12-04",
+    "status": "confirmed_existing_noncolliding_decoration",
+    "scope": "Inspection only",
+    "object": "Neighborhood park west planter, Tree crown above (-11, 8.9, -11)",
+    "recorded_player_center_world_units": [
+      -9.386,
+      5.072,
+      -12.132
+    ],
+    "crown_center_world_units": [
+      -11,
+      8.9,
+      -11
+    ],
+    "visual_bounds_size_world_units": [
+      5.7,
+      3.4,
+      5.2
+    ],
+    "player_capsule_radius_world_units": 1.596,
+    "overlap_depth_at_recorded_pose_world_units": 1.064,
+    "crown_collider_count": 0,
+    "scene_overlap_capsule_solid_hit_count": 0,
+    "camera": "Overlap is physical space occupied by a visible decoration; EDITOR scene query confirms lack of corresponding collision at the logged pose.",
+    "scene": "Assets/Scenes/MovementWorldFoundationV1.unity",
+    "scene_inspection_log": "Evidence/Raw/MW01-tree-crown-inspection.log",
+    "user_play_log": "Evidence/Raw/local-host-20261204-184408.log",
+    "source": [
+      "Assets/Phase0/Editor/NeighborhoodExperienceTools.cs:48-51",
+      "Assets/Phase0/Editor/ChaseNeighborhoodTools.cs:211-215"
+    ],
+    "gameplay_changed_for_this_report": false
+  },
+  "review_branch": {
+    "repository": "jikyoung/cops-and-robbers",
+    "branch": "codex/movement-world-foundation-v1",
+    "baseline_sha": "235aea4d75d1215e6038fd10fe29792d0695b682",
+    "review": [
+      "PROJECT_STATE.md",
+      "Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json"
+    ]
+  }
+}

@@ -303,7 +303,8 @@ namespace CopsAndRobbers.Phase0
 
         private static void PositionPolice(PoliceNpc police, NavMeshAgent agent, Vector3 at, Vector3 facing, bool stop = false)
         {
-            Check(NavMesh.SamplePosition(at, out var spawn, 1.1f, agent.areaMask) && agent.Warp(spawn.position), $"police starts at {at}");
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            Check(NavMesh.SamplePosition(at, out var spawn, 1.5f, filter) && agent.Warp(spawn.position), $"police starts at {at}");
             agent.ResetPath();
             agent.isStopped = stop;
             if (!stop) agent.velocity = Vector3.zero;

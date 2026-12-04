@@ -53,7 +53,11 @@ namespace CopsAndRobbers.Phase0
                 _captureDirectory = args[captureArg + 1];
                 Directory.CreateDirectory(_captureDirectory);
             }
-            if (NeighborhoodExperience.Current != null && MovementPlayground.HasArgument("-neighborhood-trial"))
+            if (MovementWorldFoundation.Current != null && MovementPlayground.HasArgument("-foundation-trial"))
+            {
+                yield return RunWorldFoundation();
+            }
+            else if (NeighborhoodExperience.Current != null && MovementPlayground.HasArgument("-neighborhood-trial"))
             {
                 yield return RunNeighborhoodExperience();
             }

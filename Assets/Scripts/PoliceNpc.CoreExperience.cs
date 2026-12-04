@@ -124,7 +124,7 @@ public partial class PoliceNpc
     private bool TryCorePath(Vector3 point, out Vector3 destination)
     {
         destination = point;
-        if (!NavMesh.SamplePosition(point, out var sample, 2.2f, _agent.areaMask)
+        if (!NavMesh.SamplePosition(point, out var sample, 2.2f, PathFilter)
             || !_agent.CalculatePath(sample.position, _observedPath)
             || _observedPath.status != NavMeshPathStatus.PathComplete) return false;
         destination = sample.position;
@@ -136,7 +136,7 @@ public partial class PoliceNpc
         if (UsesVerticalInterception && FollowDepthWhileVisible()) return;
         Vector3 goal = _lastSeenPosition;
         if (_situationalPolice && _observedSpeed > 5f &&
-            NavMesh.SamplePosition(goal + _observedHeading * Mathf.Min(4.2f, _observedSpeed * 0.19f), out var lead, 0.85f, _agent.areaMask) &&
+            NavMesh.SamplePosition(goal + _observedHeading * Mathf.Min(4.2f, _observedSpeed * 0.19f), out var lead, 0.85f, PathFilter) &&
             !_agent.Raycast(lead.position, out _))
             goal = lead.position;
         FollowObservation(goal);
@@ -147,12 +147,14 @@ public partial class PoliceNpc
         if (UsesVerticalInterception && FollowDepthWhileHidden()) return;
         if (!_choseSearchExit)
         {
-            _searchExit = FindSearchExit();
+            _searchExit = FindSearchExit() ?? FindWorldSearchZone();
             _choseSearchExit = true;
             _routedObservation = null;
             if (_searchExit is { } exit)
                 Debug.Log($"CORE_POLICE cutoff observed={_lastSeenPosition:F2} heading={_observedHeading:F2} exit={exit:F2}");
         }
+        if (MovementWorldFoundation.Active && Time.time - _worldBlockAt < 0.25f)
+            _searchExit = FindWorldSearchZone() ?? _searchExit;
         Enter(_searchExit.HasValue ? PoliceState.CutOff : PoliceState.Search);
         FollowObservation(_searchExit ?? _lastSeenPosition);
     }

@@ -65,7 +65,9 @@ namespace CopsAndRobbers.Phase0
                 : movement.IsSliding ? "SLIDE" : movement.IsVaulting ? "PARKOUR   /   GRIP AND CLIMB" : "SHIFT  SPRINT     C  SLIDE     SPACE  JUMP";
             if (CoreExperienceCourse.Current is { } course)
             {
-                if (movement.UsesParkourDepth && movement.PlaygroundWallRunning)
+                if (MovementWorldFoundation.Active && movement.PlaygroundWallRunning)
+                    action = "WALL RIDE   /   RELEASE SPACE TO PUSH OFF";
+                else if (movement.UsesParkourDepth && movement.PlaygroundWallRunning)
                 {
                     float timing = movement.DepthWallSeconds;
                     action = timing is >= 0.22f and <= 0.48f

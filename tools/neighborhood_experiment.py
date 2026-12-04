@@ -11,6 +11,7 @@ from core_experiment import (
 )
 
 APP = Path('Builds/Mac/NeighborhoodExperienceV1.app')
+FOUNDATION_APP = Path('Builds/Mac/MovementWorldFoundationV1.app')
 DEFAULT = {'acceleration': 90, 'brake': 120, 'cap': 26, 'warning': 0.48, 'basic': True}
 
 
@@ -56,23 +57,34 @@ def summarize(trials):
         for key in passed[0] if passed else ():
             values = [row[key] for row in passed]
             if any(values):
-                metrics[key] = sum(values) if isinstance(values[0], bool) else round(median(values), 4)
+                if isinstance(values[0], str):
+                    metrics[key] = sorted(set(values))
+                else:
+                    metrics[key] = sum(values) if isinstance(values[0], bool) else round(median(values), 4)
         summary[variant] = {'attempts': len(rows), 'passed': len(passed), 'metrics': metrics}
     return summary
 
 
 def experiment(root, executable, args):
-    build = json.loads((root / APP.with_suffix('.build.json')).read_text())
+    foundation = bool(args.foundation_check)
+    app = FOUNDATION_APP if foundation else APP
+    scene = app.stem
+    build = json.loads((root / app.with_suffix('.build.json')).read_text())
     source = source_snapshot(root)
     if any(source[key] != build['build_inputs_after'][key]
            for key in ('base_sha', 'source_sha256', 'settings_assets_sha256')):
-        raise ValueError('Neighborhood sources or settings changed after the build. Run build-neighborhood-experience.')
-    if build_payload_sha256(root, APP) != build['build_payload_sha256']:
+        raise ValueError(f'{scene} sources or settings changed after the build. Rebuild the same scene.')
+    if build_payload_sha256(root, app) != build['build_payload_sha256']:
         raise ValueError('Neighborhood app payload differs from its build record.')
-    case = args.neighborhood_check
+    case = args.foundation_check or args.neighborhood_check
     if args.headless and case == 'performance':
         raise ValueError('Neighborhood performance requires a focused rendered app.')
-    choices = variants(case)
+    if foundation:
+        choices = [('foundation', (), {'foundation': True})]
+        if case != 'walls':
+            choices.insert(0, ('neighborhood', ('-foundation-baseline',), {'foundation': False}))
+    else:
+        choices = variants(case)
     raw = root / 'Evidence/Raw'
     raw.mkdir(parents=True, exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix=f'{args.experiment_id}-', dir=raw))
@@ -90,8 +102,9 @@ def experiment(root, executable, args):
             log = folder / f'{case}-{label}-{repetition:02d}.log'
             command = [str(executable), '-phase0-role', 'host', '-phase0-port', str(args.port),
                        '-screen-fullscreen', '0', '-screen-width', '960', '-screen-height', '540',
-                       '-logFile', str(log), '-playground-test', '-neighborhood-trial', case]
-            if case in ('pursuit', 'repeat'):
+                       '-logFile', str(log), '-playground-test',
+                       '-foundation-trial' if foundation else '-neighborhood-trial', case]
+            if case in ('pursuit', 'repeat', 'coverage', 'police-collision'):
                 command.extend(['-round-preparation', '3', '-round-hunt', '120'])
             else:
                 command.extend(['-core-practice', '-round-preparation', '70'])
@@ -99,15 +112,18 @@ def experiment(root, executable, args):
                 command.extend(['-batchmode', '-nographics'])
             if not args.headless and case == 'parkour':
                 command.extend(['-neighborhood-key-trace', '-playground-captures', str(folder)])
+            if not args.headless and foundation and case in ('performance', 'slide-climb'):
+                command.extend(['-playground-captures', str(log.with_suffix(''))])
             trial = launch_trial(root, command + list(flags), log, args.trial_timeout, parse)
             trial.update(variant=label, repetition=repetition, requested_settings=expected)
             if trial['test_status'] == 'passed':
                 settings = trial['settings']
-                same = {key: value for key, value in settings.items() if key not in expected}
+                independent = set(expected) | ({'localStep'} if foundation else set())
+                same = {key: value for key, value in settings.items() if key not in independent}
                 applied = all(isinstance(settings.get(key), (float, int)) and abs(settings[key] - value) < 0.001
                               for key, value in expected.items())
                 valid = applied and settings.get('sprint') == 22 and settings.get('police') == 29 \
-                    and settings.get('scene') == 'NeighborhoodExperienceV1' and bool(settings.get('buildGuid'))
+                    and settings.get('scene') == scene and bool(settings.get('buildGuid'))
                 if not valid or reference is not None and same != reference:
                     trial.update(test_status='failed', reason='runtime settings differ from the planned comparison')
                 else:

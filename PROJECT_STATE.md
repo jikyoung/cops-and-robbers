@@ -1,6 +1,70 @@
 # 현재 개발 상태
 
-갱신 2026-12-04 KST. 최신 로컬 개발은 `codex/neighborhood-experience-v1`이다. GitHub 공유 기준은 비공개 저장소 `jikyoung/cops-and-robbers`의 [E02 개발 브랜치](https://github.com/jikyoung/cops-and-robbers/tree/codex/core-parkour-e02) `235aea4`다. 12월 3일 E02 자동 실험 기록은 당시 작업 트리의 기준 SHA `888f2c3d`를 담고 있으며 공유 소스 `722e5f1`의 입력 해시와 일치한다.
+갱신 2026-12-04 KST. Foundation 검토 브랜치는 비공개 저장소 `jikyoung/cops-and-robbers`의 [`codex/movement-world-foundation-v1`](https://github.com/jikyoung/cops-and-robbers/tree/codex/movement-world-foundation-v1)이다. 개발 기준은 [E02 개발 브랜치](https://github.com/jikyoung/cops-and-robbers/tree/codex/core-parkour-e02) `235aea4`다. 12월 3일 E02 자동 실험 기록은 당시 작업 트리의 기준 SHA `888f2c3d`를 담고 있으며 공유 소스 `722e5f1`의 입력 해시와 일치한다.
+
+## Movement & World Foundation v1 놀이터 골목
+
+**기존 자동 비교 18회와 별도 라운드·추격 회귀 통과. 미끄럼틀 정면 보행 개선 확인. 옆면 질주 편차 및 놀이터 나무 장식 겹침은 확인 상태로 남김. 사용자 직접 플레이 평가 대기.** [MW01 결과와 빌드 식별자](Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json).
+
+기준은 E02 공유 SHA `235aea4`의 Neighborhood 미커밋 소스와 설정이다. Neighborhood 원본 작업 트리와 서명된 앱의 해시를 지난 기록과 대조했다. 사용자가 보고한 징후는 벽 타기 조작, 낮은 구조물 통과, 경찰의 미끄럼틀 관통과 순찰 편중, 카메라와 아트 품질이었다. [실행](README.md#movement--world-foundation-v1-mac-실행).
+
+### 구현과 영향 범위
+
+비교 기준은 E02 커밋 `235aea4` 위의 Neighborhood 기본 프로필이다. 같은 서명 앱에서 `-foundation-baseline`으로 Foundation의 지오메트리, 이동 처리, 전용 경찰 NavMesh와 순찰을 끄고 비교했다. E02 및 Neighborhood 원본 앱은 각각 별도 작업 트리에 있다. 도둑 질주 22유닛/초, 지면 가속·감속 90/120유닛/초², 특수 이동 상한 26유닛/초, 경찰 평지 추격 29유닛/초, 검거 예고 0.48초, 동네 준비·수색 20/120초는 양쪽에 적용된다. [빌드와 실효 설정](Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json).
+
+| 영역 | 변경 전 → 변경 후 | 시스템과 영향 |
+| --- | --- | --- |
+| 오버워치 참고 이동 설계 | 공중에서 Space를 다시 눌러 단발 벽 차기 → Shift 질주 중 Space 유지로 벽에 붙고, 놓으면 밀어내기 | 공개 패치에 나온 모서리 연결과 버튼을 놓을 때의 점프에서 조작 원리를 가져왔다. 기존 `CharacterInputFrame`과 소유자 이동 권한으로 처리한다. [Blizzard 2018년 5월](https://overwatch.blizzard.com/en-us/news/patch-notes/live/2018/05/), [Blizzard 2020년 11월](https://us.forums.blizzard.com/en/overwatch/t/overwatch-retail-patch-notes-%E2%80%93-november-17-2020/566454). |
+| 지형·충돌 | 로컬 Step Offset 0.30 → 서 있는 지상 0.50, 공중·낮은 자세 0.035. 윗면과 머리 위 여유를 확인하는 박스형 턱 보조 상한 1.55유닛 추가 | 캡슐 기본 높이 2, 반지름 0.5, 스케일 약 3.1921, Skin Width 0.08, Slope Limit 45°. 이동을 작은 충돌 검사 구간으로 나누고 실제 `CharacterController`로 움직인다. 보행 보조는 지상에서만 쓰며, 슬라이드는 낮은 캡슐을 사용한다. 높은 턱은 기존 점프·잡기 경로로 간다. [기본 이동](Assets/Scripts/PlayerMovement.cs), [턱 보조](Assets/Scripts/PlayerMovement.WorldFoundation.cs). |
+| 연속 벽 타기 | 최소 진입 11유닛/초, 체공당 단발 → 최소 진입 13유닛/초, 체공당 최대 2회 부착 | 표면 방향을 갱신하며 0.11초 접촉 유예와 0.85초 공통 주행 시간을 적용한다. 주행 진입은 최대 질주 속도로 제한하고, 모서리에서 평면 운동량을 94% 유지한다. 밀어내기 설정은 수직 8.8→최대 8.2유닛/초, 바깥 방향 8→7유닛/초다. 상승 한도 5.3유닛과 재부착 대기 0.23초가 적용되며 인접한 같은 방향의 면을 다시 붙는 조건도 검사한다. 기존 벽 상태와 노멀을 모션에 전달한다. [벽 이동 구현](Assets/Scripts/PlayerMovement.WorldFoundation.cs), [이전 단발 벽 차기](Assets/Scripts/PlayerMovementPlayground.cs). |
+| 경찰 공간 탐색·충돌 | 고정 경유점 → 7개 구역의 방문 이력·경로 비용으로 순찰. 굽기 반지름/높이 0.5/2 → 1.06/5.8 | 기존 에이전트 캡슐은 반지름 1, 높이 5.8이다. 경로 실패·정체 시 다른 구역을 고르고, 보통 이동과 돌진에 실제 콜라이더 캡슐 검사를 더했다. 시야를 잃으면 마지막 목격과 관측 방향을 쓰고, 통의 충돌을 들으면 그 지점을 조사한다. 서버가 NPC·검거·감옥·구출·승패를 판정한다. [NavMesh](ProjectSettings/NavMeshAreas.asset), [순찰과 충돌](Assets/Scripts/PoliceNpc.WorldFoundation.cs), [수색과 소리](Assets/Scripts/PoliceNpc.CoreExperience.cs). |
+| 그래픽·모션·소리 | 기본 빌라 입면과 놀이터 → 보도, 담장 두겁, 처마·난간·입구, 미끄럼틀 받침과 지오메트리 추가. 방향광 색 (1, 0.94, 0.84), 그림자 강도 0.78 적용 | 놀이터 인접 골목의 기존 재질과 모듈을 재사용했다. 기존 리그의 실측 이동 속도·벽 노멀 기반 자세를 새 연속 접촉에 연결했고, 경찰 상태별 시선·발소리·큐를 이어 쓴다. 비교는 960×540, URP 렌더 스케일 0.75, 실시간 조명으로 진행했다. Baked GI와 Light Probe는 도입 후보로 남아 있다. [씬 생성기](Assets/Phase0/Editor/MovementWorldFoundationTools.cs), [캐릭터 자세](Assets/Scripts/ChaseCharacterView.cs), [경찰 소리](Assets/Phase0/Runtime/ChaseAudio.cs), [Unity Baked GI](https://docs.unity3d.com/ja/6000.0/ScriptReference/LightmapBakeType.Baked.html). |
+
+E02 생성기는 미끄럼틀을 배치할 때 Collider를 제거했다. Neighborhood와 Foundation은 Doran에서 물려받은 런타임 읽기 가능한 MeshCollider 한 개를 사용하며 Foundation은 받침대도 추가했다. 충돌 비교는 지정된 옆면 접근에서 했다. [E02 생성기](Assets/Phase0/Editor/CoreExperienceTools.cs), [Doran 충돌 생성기](Assets/Phase0/Editor/DoranVillageTools.cs), [Unity Step Offset](https://docs.unity3d.com/kr/current/ScriptReference/CharacterController-stepOffset.html).
+
+### 기존 자동 비교와 회귀
+
+| 항목 | Neighborhood 기준 | Foundation |
+| --- | --- | --- |
+| 1.45유닛 턱 자동 통과 | 0/2 | 2/2 |
+| 외부 계단과 동쪽 경사로 걷기 | 각 2/2 | 각 2/2 |
+| 미끄럼틀 앞 도둑 질주·슬라이드, 외곽 점프 (헤드리스) | 각 2/2 통과 | 각 2/2 통과 |
+| 미끄럼틀 앞 경찰 일반 이동 | 2/2 기준선 안에 정지 | 2/2 기준선 안에 정지 |
+| 같은 접근에서 빈 검거 돌진 이동 거리 | 5.57유닛×2 | 4.03유닛×2 |
+| 시야에 도둑이 없는 49초간 순찰 | 1/7구역×2 | 6/7구역×2 |
+| 담장 뒤 던진 통을 조사하고 숨은 대상을 지정하지 않음 | 2/2 | 2/2 |
+
+경찰 돌진의 미끄럼틀 접촉 기준선은 시작점에서 4.85유닛이다. 기존 NavMesh의 반지름 0.5·높이 2와 에이전트의 반지름 1·높이 5.8이 달랐다. 경찰 전용 NavMesh는 반지름 1.06·높이 5.8을 사용하며 실제 콜라이더로 검거 돌진을 잘라 낸다. [지형](Evidence/Raw/MW01-final-ground-ud58niar/result.json), [경찰 충돌](Evidence/Raw/MW01-final-police-collision-l18ih2tz/result.json).
+
+빌라 담장은 두 번 모두 서로 다른 접촉 면을 2~3개 거쳤고 모서리를 한 번 돌았다. Space를 놓아 벽에서 밀려난 뒤 즉시 재부착이 차단됐고 착지했다. 이 경로에서 최고 수평 속도는 약 21.0유닛/초, 발 높이 증가는 약 2.41유닛이었다. 질주 22유닛/초 및 특수 이동 상한 26유닛/초를 사용했다. [벽 연결](Evidence/Raw/MW01-final-walls-zr0mt8vb/result.json).
+
+새 순찰은 놀이터, 남쪽 교차점, 동쪽 골목, 북쪽 광장, 빌라 골목, 서쪽 주차장을 방문했다. 길찾기 조회상 7개 구역에 도달할 수 있었다. 테라스로 향하는 순찰은 정체를 감지해 다른 구역으로 전환했다. 별도 추격에서는 엄폐 후 수색, 재발견, 잡기 회피, 약 1.73초의 옥상 검거를 확인했다. [구역 순찰과 소리](Evidence/Raw/MW01-final-coverage-29_6unhv/result.json), [추격 원본](Evidence/Raw/MW01-final-core-pursuit-host.log).
+
+두 Mac 로컬 프로세스에서 준비와 이동 설정, 원격 참가자의 턱 오르기와 착지, 실제 검거 후 감옥 제약, 구출과 보호, 승패가 동기화됐다. [호스트 ROUND_SUITE](Evidence/Raw/MW01-final-neighborhood-round-host.log), [참가자](Evidence/Raw/MW01-final-neighborhood-round-client.log).
+
+**같은 Mac 성능과 화면.** Apple M1, 960×540, URP 스케일 0.75, 3인칭의 동일한 30초 경로를 기준→Foundation→Foundation→기준으로 실행했다. 기준은 **59.40~59.60 FPS**, p95 **17.05~17.58ms**, Foundation은 **59.41~59.47 FPS**, p95 **17.57ms**였다. 두 캡처는 같은 위치·방향에서 찍었다. [성능 원본](Evidence/Raw/MW01-final-perf-_5hruyw4/result.json), [기준 화면](docs/media/movement-world-foundation-v1/playground-lane-before.png), [개선 화면](docs/media/movement-world-foundation-v1/playground-lane-after.png).
+
+### 실제 게임 화면과 대표 영상
+
+19초 영상은 동일한 Foundation 게임 소스에 프레임 저장만 켠 임시 Mac 촬영 빌드의 자동 입력 화면이다. **0:00** 낮은 턱·계단·경사로와 미끄럼틀 접근, **0:08** 빌라 벽 접촉·모서리·밀어내기, **0:10** 경찰의 의심·검거 예고·회피와 옥상 검거가 이어진다. 원본 프레임에 맞춰 재생 시간을 적용했다. 영상은 무음이다. 미끄럼틀 질주 컷의 마지막 조건은 실패했으며, 벽과 추격 촬영은 `PLAYGROUND_SUITE PASS`였다. [대표 플레이 영상](docs/media/movement-world-foundation-v1/mac-foundation-playthrough.mp4), [벽 접촉 화면](docs/media/movement-world-foundation-v1/villa-wall-contact.png), [영상 실행 근거](Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json).
+
+### 실패 기록과 직접 플레이에서 확인할 항목
+
+**사용자 확인 — 화단 위 나무 수관.** 사진과 같은 위치에서 남은 플레이 좌표 `(-9.386, 5.072, -12.132)`를 Foundation 씬 복제본에서 확인했다. 플레이어 캡슐은 보이는 `Tree crown` 영역과 약 1.06유닛 겹쳤다. 수관은 `Trim`으로 생성되어 충돌체가 없고, 그 좌표에서 물리 OverlapCapsule도 충돌을 반환하지 않았다. 이 위치에서 장식 안으로 실제로 들어갈 수 있다. 이번 요청은 확인 및 공유이며, 해당 오브젝트의 설정은 검토 결과만 기록했다. [씬 생성 코드](Assets/Phase0/Editor/NeighborhoodExperienceTools.cs#L48-L51), [Trim 구현](Assets/Phase0/Editor/ChaseNeighborhoodTools.cs#L211-L215), [검사 결과](Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json).
+
+**미끄럼틀 정면 보행 후속.** Foundation 씬의 미끄럼틀 중앙에 입구와 발판을 잇는 보행 충돌면을 추가했다. 960×540 같은 입력으로 기준은 0/2, 개선은 2/2 발판에 도착했고 점프 입력 없이 정지했다. 옆면 질주 재검사는 1/2 통과했고 경찰 돌진은 2/2 통과했다. 나무 장식 겹침은 이 미끄럼틀 수정과 별개다. [후속 실험](Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json).
+
+**미끄럼틀 질주 충돌 재현.** Feature Close에서 원래 MW01 Mac 앱을 960×540으로 띄워 같은 접근을 다시 시험했다. 기준은 2/2 통과, Foundation은 2/2 실패했다. 도둑의 실측 전진 거리는 두 번 모두 11.79유닛으로 허용선 11.47유닛을 넘었다. 촬영 빌드에서도 12.08유닛이었다. 별도 헤드리스 회귀와 경찰 검거 돌진 결과는 위 표와 같다. 렌더링 시험은 도둑 질주 실패에서 종료되어 이후 슬라이드와 외곽 점프는 이 실행에서 확인하지 못했다. 접촉 원인과 다른 접근 각도는 후속 재현 대상이다. [렌더링 재검사](Evidence/Raw/MW01-close-rendered-lvr6ph9b/result.json).
+
+중간 빌드에서 1.45유닛 턱이 막혔고, 도둑의 미끄럼틀 질주 한 번이 시험 허용 거리를 넘었다. 반대편 담장 시험에서는 모서리 전 장애물에 막혔고, 초기 경찰 돌진 4.93유닛은 4.85유닛 기준을 넘었다. 초기 순찰도 2개 구역에 머물렀다. 최종 빌드는 지면 보조 범위, 캡슐 여유와 경찰 NavMesh를 수정했고, 벽 연속 시험은 남쪽 빌라 모서리에서 검증했다. 기존에 막힌 구간의 벽 연결과 테라스 자율 순찰은 미해결이다. 외부 Relay·별도 Mac 기기, 장시간 벽 악용, 새 빌드의 직접 조작 및 청취는 미검증이다. [중간·최종 원본 경로](Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json).
+
+1. **지형과 충돌** — 경찰 없이 놀이터와 빌라의 낮은 턱·계단·경사를 WASD로 오르고, 높은 턱은 Space로 뛰어 잡는다. 미끄럼틀 옆면을 걸어서, 달려서, C로 슬라이드해서 각각 접근한다.
+2. **벽과 카메라** — 빌라 담장과 나란히 Shift로 달리고 Space를 눌러 모서리까지 간 뒤 놓는다. 같은 위치에서 급하게 놓는 경우와 비교하고, 같은 벽에 즉시 붙으려 할 때의 반응을 본다. V로 1·3인칭을 바꾸어 손발 접촉, 착지 전환, 카메라가 벽에 가까워질 때를 확인한다.
+3. **수색과 소리** — 라운드에서 놀이터, 골목, 주차장 순으로 숨고 엄폐 뒤 통을 던진다. 순찰·발견·검거 예고를 발소리와 신호로 구분할 수 있는지, 같은 경로와 테라스에서 경찰이 어떻게 돌아오는지 본다. [Mac 실행](README.md#movement--world-foundation-v1-mac-실행).
+
+### GitHub와 ChatGPT 검토
+
+E02 `235aea4d75d1215e6038fd10fe29792d0695b682`를 기준으로 Neighborhood 기반과 Foundation을 두 기능 커밋으로 구성한다. 비공개 개발 브랜치의 `PROJECT_STATE.md`에서 현재 상태를 확인하고, `Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json`에서 실험별 빌드와 화면 증거를 확인한다. 서명 앱과 원본 로그는 로컬에서 조회한다. [Foundation 개발 브랜치](https://github.com/jikyoung/cops-and-robbers/tree/codex/movement-world-foundation-v1).
 
 ## Neighborhood Experience v1 한국형 동네 시험
 
@@ -389,9 +453,10 @@ v1 경찰 증거: `Evidence/POLICE_PROTOTYPE_RESULT.json`; 원본 `build-chase-2
 
 <!-- game-daily:begin -->
 ## 최근 개발 종료: 2026-12-04 (KST)
-기록: [일일 개발 기록](docs/daily/2026-12-04.md). 기준 `235aea4`, 브랜치 `codex/neighborhood-experience-v1`.
+기록: [일일 개발 기록](docs/daily/2026-12-04.md). 기준 `235aea4`, 브랜치 `codex/movement-world-foundation-v1`.
 
 다음 우선 작업:
-1. 새 동네에서 같은 카메라로 두 이동 프로필을 직접 비교한다 — 완료: 조작감, 경찰 행동 이해도, 은신 긴장감, 회피 쾌감, 탐색과 재플레이 의향을 각각 기록했다 / 선행: 사용자 Mac 직접 플레이
-2. 사용자 피드백으로 기본 설정과 동네 동선을 좁힌다 — 완료: 불필요하게 길거나 안전한 경로와 바꿀 설정을 실제 위치, 행동과 함께 기록했다 / 선행: 직접 비교 결과
+1. 렌더링 조건의 미끄럼틀 질주 충돌을 좁히고 수정 — 완료: 같은 시작점과 각도에서 질주와 슬라이드를 모두 미끄럼틀 기준선 앞에서 정지시키고 렌더링·헤드리스에서 재검증한다. / 선행: MW01 렌더링 재검사 로그와 Foundation 원본 Mac 앱
+2. 놀이터 빌라 골목과 테라스 직접 플레이 — 완료: 턱, 벽 유지와 밀어내기, 카메라와 착지, 경찰 추격과 소리에 대한 사용자 평가를 기록한다. / 선행: MovementWorldFoundationV1 Mac 앱과 사용자 동선
+3. 검토된 개발 브랜치 최초 공유 — 완료: 승인 시 두 기능 커밋을 만들고 비공개 origin의 개발 브랜치 SHA와 상태 문서·증거 경로에 접근할 수 있는지 확인한다. / 선행: 사용자의 커밋·최초 푸시 승인
 <!-- game-daily:end -->

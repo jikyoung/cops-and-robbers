@@ -72,6 +72,7 @@ public partial class PoliceNpc : NetworkBehaviour
 
     public override void OnNetworkSpawn()
     {
+        if (MovementWorldFoundation.Active) _agent.agentTypeID = MovementWorldFoundation.OfficerAgentType;
         _agent.enabled = IsServer;
         _legacyChase = ChaseArena.LegacyChaseFixture;
         if (_legacyChase)
@@ -108,6 +109,7 @@ public partial class PoliceNpc : NetworkBehaviour
         _routedObservation = null;
         _endedAtEdge = false;
         ResetCoreExperienceTrail();
+        ResetWorldFoundation();
         _heardImpact = null;
         _nextNoiseAt = 0;
         TargetClientId.Value = ulong.MaxValue;
@@ -151,6 +153,9 @@ public partial class PoliceNpc : NetworkBehaviour
         if (!IsSpawned) return;
         AnimateGrab();
         if (!IsServer || !_agent.isOnNavMesh) return;
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        if (_probeNavigationHold) return;
+#endif
         var round = CoreRound.Current;
         if (round != null)
         {
@@ -243,8 +248,15 @@ public partial class PoliceNpc : NetworkBehaviour
             _agent.isStopped = false;
         }
         if (_situationalPolice && InvestigateImpact()) return;
+        bool wasPatrolling = State.Value == PoliceState.Patrol;
         Enter(PoliceState.Patrol);
         _routedObservation = null;
+        if (MovementWorldFoundation.Active)
+        {
+            if (!wasPatrolling) _zone = -1;
+            PatrolWorldZones();
+            return;
+        }
         _agent.speed = 5;
         if (_route == null || _route.Length == 0) return;
         if (_legacyChase)
@@ -311,6 +323,8 @@ public partial class PoliceNpc : NetworkBehaviour
         _lastSeenPosition = observed;
     }
 
+    private NavMeshQueryFilter PathFilter => new NavMeshQueryFilter { agentTypeID = _agent.agentTypeID, areaMask = _agent.areaMask };
+
     private void FollowObservation(Vector3 observation)
     {
         bool uphill = !_legacyChase && Physics.Raycast(transform.position + Vector3.up * 0.6f, Vector3.down,
@@ -329,7 +343,7 @@ public partial class PoliceNpc : NetworkBehaviour
         }
         if (_routedObservation is { } routed && (observation - routed).sqrMagnitude < 0.35f && _agent.hasPath) return;
         _routedObservation = observation;
-        if (NavMesh.SamplePosition(observation, out var goal, 2.4f, _agent.areaMask)
+        if (NavMesh.SamplePosition(observation, out var goal, 2.4f, PathFilter)
             && _agent.CalculatePath(goal.position, _observedPath))
         {
             // A partial path ends at a reachable edge. Never steer toward the unobserved player.
@@ -340,7 +354,7 @@ public partial class PoliceNpc : NetworkBehaviour
             }
         }
         if (NavMesh.SamplePosition(new Vector3(observation.x, transform.position.y, observation.z),
-            out goal, 4f, _agent.areaMask))
+            out goal, 4f, PathFilter))
             _agent.SetDestination(goal.position);
     }
 
@@ -452,7 +466,8 @@ public partial class PoliceNpc : NetworkBehaviour
 
     private bool ClipGrabTravel(ref float travel)
     {
-        if (travel <= 0 || !_agent.Raycast(transform.position + _grabDirection * travel, out var edge)) return false;
+        bool physicalEdge = MovementWorldFoundation.Active && ClipWorldObstacle(transform.position, _grabDirection, ref travel);
+        if (travel <= 0 || !_agent.Raycast(transform.position + _grabDirection * travel, out var edge)) return physicalEdge;
         travel = Mathf.Clamp(Vector3.Dot(edge.position - transform.position, _grabDirection) - 0.05f, 0, travel);
         return true;
     }

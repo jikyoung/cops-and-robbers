@@ -102,6 +102,7 @@ public partial class PlayerMovement
         _wallRemaining = _wallJumpSteerUntil = _carryUntil = _playgroundLandUntil = 0;
         _playgroundAirPose = PlaygroundAirPose.Grounded;
         ResetParkourDepth();
+        if (MovementWorldFoundation.Active) ResetSurfaceRide();
         if (UsesPlaygroundMovement && _networkBridge != null && _networkBridge.IsSpawned && _networkBridge.IsOwner)
         {
             _networkBridge.AirPose.Value = PlaygroundAirPose.Grounded;
@@ -146,6 +147,7 @@ public partial class PlayerMovement
         if (grounded)
         {
             if (UsesParkourDepth) SetParkourTakeoff();
+            if (MovementWorldFoundation.Active) ResetSurfaceRide();
             if (_airborneRuns > 0) _carryUntil = Time.time + Playground.LandingCarrySeconds;
             _wallSurface = _previousWallSurface = null;
             _airborneRuns = 0;
@@ -157,6 +159,9 @@ public partial class PlayerMovement
             _wallSurface = null;
             return false;
         }
+
+        if (MovementWorldFoundation.Active)
+            return MoveOnFoundationSurface(inputDirection, input);
 
         if (NeighborhoodBasicParkour)
             return TryNeighborhoodWallKick(inputDirection, input);

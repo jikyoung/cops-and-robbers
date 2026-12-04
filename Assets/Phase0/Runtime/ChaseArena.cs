@@ -52,7 +52,12 @@ namespace CopsAndRobbers.Phase0
             if (CoreRound.LegacyProbe || _coreCourse?.Practice == true) _jail.gameObject.SetActive(false);
             if (LegacyChaseFixture) _neighborhood.SetActive(false);
             Physics.SyncTransforms();
-            if (Pvp == null) GetComponent<NavMeshSurface>().BuildNavMesh();
+            if (Pvp == null)
+            {
+                var surface = GetComponent<NavMeshSurface>();
+                if (MovementWorldFoundation.Active) surface.agentTypeID = MovementWorldFoundation.OfficerAgentType;
+                surface.BuildNavMesh();
+            }
         }
 
         private void ConfigureTrialSpawns()

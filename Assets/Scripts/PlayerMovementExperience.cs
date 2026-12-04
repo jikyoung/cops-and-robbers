@@ -159,7 +159,8 @@ public partial class PlayerMovement
 
         HandleGravity(grounded);
         float resolvedVertical = UsesPlaygroundMovement ? StickToPlaygroundSlope(grounded) : _verticalVelocity;
-        var contacts = _cc.Move((_horizontalVelocity + Vector3.up * resolvedVertical) * Time.deltaTime);
+        if (CopsAndRobbers.Phase0.MovementWorldFoundation.Active) _cc.stepOffset = 0.035f;
+        var contacts = MoveFoundationController((_horizontalVelocity + Vector3.up * resolvedVertical) * Time.deltaTime);
         HandleExperienceContacts(contacts, grounded);
         if ((contacts & CollisionFlags.Sides) != 0)
         {

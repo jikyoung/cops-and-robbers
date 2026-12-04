@@ -20,7 +20,7 @@ EDITOR = pathlib.Path('/Applications/Unity/Hub/Editor/6000.3.5f2/Unity.app/Conte
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'experiment-core', 'build-mac', 'build-chase', 'build-neighborhood', 'build-doran', 'build-boramae', 'build-player-experience', 'build-movement-playground', 'build-core-experience', 'build-neighborhood-experience', 'build-pvp', 'build-pvp-windows', 'build-windows', 'local-host', 'local-client'])
+    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'experiment-core', 'build-mac', 'build-chase', 'build-neighborhood', 'build-doran', 'build-boramae', 'build-player-experience', 'build-movement-playground', 'build-core-experience', 'build-neighborhood-experience', 'build-foundation', 'build-pvp', 'build-pvp-windows', 'build-windows', 'local-host', 'local-client'])
     parser.add_argument('--editor', type=pathlib.Path, default=EDITOR)
     parser.add_argument('--scenario', action='store_true', help='Opt-in scripted client interaction integration scenario')
     parser.add_argument('--headless', action='store_true', help='Run a network test process without rendering')
@@ -37,6 +37,9 @@ def main():
                       help='Core Experience v2 scene and chase setup')
     maps.add_argument('--neighborhood-experience', choices=['round', 'practice'],
                       help='Run Neighborhood Experience v1')
+    maps.add_argument('--foundation', choices=['round', 'practice'], help='Run Movement & World Foundation v1')
+    parser.add_argument('--foundation-check', choices=['ground', 'slide-climb', 'walls', 'police-collision', 'coverage', 'performance'])
+    parser.add_argument('--regenerate-foundation-scene', action='store_true')
     parser.add_argument('--neighborhood-check', choices=['inertia', 'slide', 'parkour', 'pursuit', 'repeat', 'performance'],
                         help='Run one Neighborhood comparison through the existing experiment recorder')
     parser.add_argument('--neighborhood-inertia', choices=['145', '90', '50'])
@@ -133,6 +136,12 @@ def main():
         parser.error('--neighborhood-check requires experiment-core without other cases')
     if args.regenerate_neighborhood_scene and args.action != 'build-neighborhood-experience':
         parser.error('--regenerate-neighborhood-scene requires build-neighborhood-experience')
+    if args.foundation and not args.action.startswith('local-'):
+        parser.error('--foundation requires a local host or client')
+    if args.foundation_check and (args.action != 'experiment-core' or args.neighborhood_check or args.depth_check or args.route_check):
+        parser.error('--foundation-check requires experiment-core without other cases')
+    if args.regenerate_foundation_scene and args.action != 'build-foundation':
+        parser.error('--regenerate-foundation-scene requires build-foundation')
     if args.action == 'experiment-core':
         if (not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_-]{0,31}', args.experiment_id)
                 or args.trials < 2 or not 0 < args.trial_timeout < float('inf')):
@@ -140,6 +149,8 @@ def main():
         if args.prep_seconds is not None or args.hunt_seconds is not None or args.core_experience:
             parser.error('experiment-core sets the scenario and round times for both variants')
         try:
+            if args.foundation_check:
+                return neighborhood_experiment.experiment(ROOT, app_executable(ROOT / neighborhood_experiment.FOUNDATION_APP), args)
             if args.neighborhood_check:
                 return neighborhood_experiment.experiment(ROOT, app_executable(ROOT / neighborhood_experiment.APP), args)
             return core_experiment.experiment(ROOT, app_executable(ROOT / core_experiment.CORE_APP), args)
@@ -158,6 +169,8 @@ def main():
     if args.action.startswith('local-'):
         if args.pvp:
             app_name, build = 'PvpPrototypeV01', 'build-pvp'
+        elif args.foundation:
+            app_name, build = 'MovementWorldFoundationV1', 'build-foundation'
         elif args.neighborhood_experience:
             app_name, build = 'NeighborhoodExperienceV1', 'build-neighborhood-experience'
         elif args.core_experience:
@@ -184,7 +197,7 @@ def main():
         if args.action == 'local-client' and not args.headless:
             # A distinct bundle id lets macOS and UI tools select the client independently.
             source = app
-            instance = f'-{os.getpid()}' if args.pvp or args.experience or args.playground or args.core_experience or args.neighborhood_experience else ''
+            instance = f'-{os.getpid()}' if args.pvp or args.experience or args.playground or args.core_experience or args.neighborhood_experience or args.foundation else ''
             app = ROOT / f'Builds/Mac/{app_name}Client{instance}.app'
             if app.exists():
                 shutil.rmtree(app)
@@ -263,6 +276,8 @@ def main():
                 command.append('-core-e01-depth')
             if args.police_speed is not None:
                 command.extend(['-core-police-flat-speed', str(args.police_speed)])
+        if args.foundation == 'practice':
+            command.append('-core-practice')
         if args.neighborhood_experience:
             if args.neighborhood_experience == 'practice':
                 command.append('-core-practice')
@@ -311,6 +326,10 @@ def main():
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildBoramaeMac'])
     elif args.action == 'build-player-experience':
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildPlayerExperienceMac'])
+    elif args.action == 'build-foundation':
+        command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildMovementWorldFoundationMac'])
+        if args.regenerate_foundation_scene:
+            command.append('-foundation-regenerate')
     elif args.action == 'build-neighborhood-experience':
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildNeighborhoodExperienceMac'])
         if args.regenerate_neighborhood_scene:
@@ -337,7 +356,8 @@ def main():
         command.extend(['-buildTarget', target, '-executeMethod', f'Phase0Tools.{method}'])
     print(f'Running {args.action}. Close this project in the Editor first. Log: {log}', flush=True)
     recorded_app = {'build-core-experience': core_experiment.CORE_APP,
-                    'build-neighborhood-experience': neighborhood_experiment.APP}.get(args.action)
+                    'build-neighborhood-experience': neighborhood_experiment.APP,
+                    'build-foundation': neighborhood_experiment.FOUNDATION_APP}.get(args.action)
     build_inputs = core_experiment.source_snapshot(ROOT) if recorded_app else None
     result = subprocess.run(command, cwd=ROOT)
     if build_inputs is not None and result.returncode == 0:

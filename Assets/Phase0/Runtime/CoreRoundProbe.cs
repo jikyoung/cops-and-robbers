@@ -193,7 +193,8 @@ namespace CopsAndRobbers.Phase0
             Vector3 captureAt = new Vector3(0, 3.4f, -51);
             Send(new Message { action = "place", position = captureAt, look = captureAt + Vector3.forward });
             yield return WaitFor(() => Vector3.Distance(peer.transform.position, captureAt) < 0.45f, "peer moves into the exposed road");
-            Require(NavMesh.SamplePosition(captureAt - Vector3.up * 3.4f + Vector3.back * 4.4f, out var mark, 1f, agent.areaMask) &&
+            var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
+            Require(NavMesh.SamplePosition(captureAt - Vector3.up * 3.4f + Vector3.back * 4.4f, out var mark, 1f, filter) &&
                 agent.Warp(mark.position), "officer can reach the road");
             agent.ResetPath();
             agent.isStopped = false;
@@ -210,7 +211,7 @@ namespace CopsAndRobbers.Phase0
             {
                 var path = new NavMeshPath();
                 Vector3 pad = arena.RescuePosition(side) - Vector3.up * 3.4f;
-                Require(NavMesh.CalculatePath(agent.transform.position, pad, agent.areaMask, path) &&
+                Require(NavMesh.CalculatePath(agent.transform.position, pad, filter, path) &&
                     path.status == NavMeshPathStatus.PathComplete, $"jail approach {side} remains reachable");
             }
             SetKeys(Key.E);
