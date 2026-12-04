@@ -1,6 +1,142 @@
 # 현재 개발 상태
 
-갱신 2026-12-02 KST. 현재 검토 기준은 GitHub의 [`codex/chase-vertical-neighborhood`](https://github.com/jikyoung/cops-and-robbers/tree/codex/chase-vertical-neighborhood), 검증한 게임 소스는 `1c81a45`다. 시작점은 v3 공유 커밋 `7ccbff4`와 `codex/core-game-v6`의 로컬 변경 전체다. 원래 v6 작업 트리와 앱은 보존한다.
+갱신 2026-12-04 KST. 현재 개발 상태는 비공개 저장소 `jikyoung/cops-and-robbers`의 [E02 개발 브랜치](https://github.com/jikyoung/cops-and-robbers/tree/codex/core-parkour-e02)를 기준으로 읽는다. 공유한 게임 소스는 `722e5f1`이다. 12월 3일 자동 실험은 커밋 전 `888f2c3d`를 기준으로 기록했으며, 커밋에 포함된 소스와 설정의 해시는 당시 실험 기록과 일치한다.
+
+## Core Experience v2 E02 벽 이동과 수직 추격
+
+**Mac 자동 검증 및 플레이 준비 완료. E02 사용자 플레이 확인 대기.** 사용자는 E01 비교 후 경찰 평지 29유닛/초가 더 적절했다고 평가했다. E02는 29유닛/초와 도둑 질주 22유닛/초, 특수 이동 상한 34유닛/초를 유지한다. 기준 `888f2c3d`에서 E01의 미커밋 소스와 설정을 별도 작업 트리로 복제했다. [비교 실행](README.md#core-experience-v2-e02-벽-이동과-추격), [공유 검증 결과](Evidence/CORE_PARKOUR_E02_RESULT.json).
+
+기존 Mac 앱 `Builds/Mac/E01Baseline.app`과 새 앱 `Builds/Mac/CoreExperienceV2.app`, `Evidence/Raw` 원본은 개발 Mac에 보관한다. GitHub에는 결과 요약과 화면 증거가 있다.
+
+- **원인 재현.** 보존 E01 앱에서 벽 추격이 3/3 해제됐다. 기존 NavMesh로 고지대 세 곳에 모두 접근했다. 도둑이 벽을 타고 시야를 끊자 경찰이 마지막 지점으로 접근한 뒤 골목을 돌아 나오던 중 3.5초 기억이 만료됐다. E02 경찰은 관측한 상승 중 위치와 이동 방향에서 완전한 NavMesh 경로를 먼저 선택하고, 시야가 끊겨도 해당 출구를 최대 6.2초 확인한다. 지정 경로에서 북쪽 지상 출구로 우회했다. E01 재현 `Evidence/Raw/E02-baseline/result.json`, 고지대 접근 `Evidence/Raw/E02-baseline-nav.log`, E02 동선 원본 `Evidence/Raw/E02-pursuit-g5c2hxf0/wall_escape-E02-01.log`.
+- **같은 빌드의 벽 추격 비교.** 같은 시작 간격 약 17.2유닛, 맵, 3인칭과 자동 입력에서 E01은 3/3 해제(5.53초 중앙값), E02는 3/3 재발견 및 검거(5.26초, 예고 4.93초)였다. E02 반복 루프 시도 두 번은 첫 우회를 마치는 도중 16.23~16.38초에 검거됐다. 별도 옥상 정지 시험에서는 1.33초에 검거했고, 엄폐 뒤 수색과 소리 유인 및 경고 후 옆으로 회피도 통과했다. 추격 `Evidence/Raw/E02-pursuit-g5c2hxf0/result.json`, 반복 시도 `Evidence/Raw/E02-repeat-x_orj9vp/result.json`, 옥상·수색·소리 `Evidence/Raw/E02-integration-host.log`.
+- **같은 테라스 도착 구역, 경찰 없음.** 평지 우회 3/3의 중앙값은 5.72초, 120.04유닛, 최고 22.00유닛/초였다. 벽 연결 3/3은 2.55초, 66.83유닛, 최고 34.00유닛/초, 출발 대비 높이 +5.69유닛이었다. 기존 E01 원본의 벽 경로는 2.67초였다. 시간 차이에는 경로 길이도 포함된다. E02 경로 원본 `Evidence/Raw/E02-routes-1b61a57p/result.json`.
+
+| 같은 벽 경로의 입력 | 테라스 도착 | 완료 시간 중앙값 | 출발 대비 최고점 중앙값 |
+| --- | ---: | ---: | ---: |
+| 이른 입력 약 0.10초 | 1/3 | 2.28초 (1회) | +2.57유닛 |
+| 적정 입력 약 0.34초 | 3/3 | 2.32초 | +4.96유닛 |
+| 늦은 입력 약 0.60초 | 0/3 |  | +3.48유닛 |
+| 적정 입력 및 A/D로 밀기 | 3/3 | 2.90초 | +6.32유닛 |
+
+모든 타이밍 실행은 측정을 마쳤다. 실패한 동선의 시간은 도착 통계에서 제외했다. 대표 첫 점프에서 벽을 떠나기 전과 후의 실속도는 이른 입력 28.28→28.68, 적정 입력 34.00→34.00, 늦은 입력 34.00→31.51유닛/초였다. 벽 점프 타이밍 원본 `Evidence/Raw/E02-timing-bfiooug1/result.json`.
+
+| 위치 | 설정과 동작 | 영향 및 검사 |
+| --- | --- | --- |
+| [벽 이동 계산](Assets/Scripts/PlayerMovementParkourDepth.cs), [이동 연결](Assets/Scripts/PlayerMovementPlayground.cs) | 진입 15유닛/초와 부착 0.78초를 유지하고, 0.34초를 추진 중심으로 사용. 벽 이동 중 출발 대비 상승 상한 8.25유닛 및 무전진 공중 감속 | 두 벽과 테라스, 일반 점프, 장애물, 물리 경계와 슬라이드 |
+| [캐릭터 뷰](Assets/Scripts/ChaseCharacterView.cs), [동작](Assets/Scripts/RunnerPose.cs), [벽 표시 복제](Assets/Scripts/PlayerNetworkBridge.cs) | 기존 캐릭터로 진행 방향과 접촉면을 반영하고 벽 달리기와 밀어내기 자세를 구분. 발걸음과 동작 재생을 속도에 연동 | 같은 이동과 조준의 F2 전환, 클라이언트 움직임 및 자세 복제 |
+| [수직 경로 AI](Assets/Scripts/PoliceNpc.ParkourDepth.cs), [라운드 설정](Assets/Scripts/CoreRound.cs) | 1.45유닛 이상 띄워 보이고 관측 속도가 17유닛/초 이상일 때 경로를 선택. Core에서 서버가 E01/E02 프로필을 결정 | 기존 직선 검거, 도중 회피, 옥상 정지, 수색과 소리, 두 프로세스 라운드 및 구출 |
+
+직선 검거, 두 프로세스 라운드·구출 11건과 물건 9건, 클라이언트 벽 이동·잡기·슬라이드와 호스트 표시, 이동·충돌 회귀 및 F2 비교가 통과했다. 렌더링한 벽 경로는 1인칭과 3인칭 각각 두 벽과 착지 후 재발견 및 검거로 이어졌다. 영상은 자동 입력으로 캡처한 실제 게임 화면이다. [Mac 비교 영상](docs/media/core-parkour-e02/mac-wall-comparison.mp4), [벽 타기 1인칭](docs/media/core-parkour-e02/wall-first-person.png), [벽 타기 3인칭](docs/media/core-parkour-e02/wall-third-person.png).
+
+**Mac 성능.** Apple M1 Metal에서 960×540, 60FPS 목표, 포커스 유지, 경찰 없는 동일 30초 경로를 E01→E02→E02→E01 순서로 실행했다. E01은 59.73~59.80FPS 및 p95 17.02~17.18ms, E02는 59.73~59.87FPS 및 p95 16.72~17.14ms였다. 네 번 모두 경유점 28개를 통과했다. [실행 순서와 원본](Evidence/CORE_PARKOUR_E02_RESULT.json). 플레이 로비 UDP 8083 `Evidence/Raw/local-host-20261203-194509.log`에서 호스트 연결과 렌더링을 확인했다.
+
+다음 작업은 같은 청록색 경로에서 E01/E02를 직접 조작해 벽 접촉과 밀어내기의 어색함, 입력 타이밍 이해도, 테라스에서 도주 방향을 바꿀 여유를 확인하는 것이다. 테스트 표본 밖 경로의 안전지대, 조작감과 재미는 사용자 플레이 검증 대기다.
+
+## Core Experience v2 E01 경찰 속도 실험
+
+**Mac 자동 측정 완료. 사용자는 29유닛/초인 A가 더 적절하다고 평가했다.** E01은 `888f2c3d`의 별도 로컬 `codex/core-balance-e01`에서 실행했다. 기존 Core Experience 및 Movement Playground 작업 트리와 기준 앱을 보존했다. E01은 기존 씬·Prefab·이동 에셋을 그대로 사용했다. [요약 데이터](Evidence/CORE_BALANCE_E01_RESULT.json), [실행과 복귀](README.md#core-experience-v2-e01-경찰-속도-비교).
+
+같은 Unity 6000.3.5f2 Mac 빌드에서 헤드리스 로컬 호스트 1인, 준비 3초, 수색 75초, 기본 3인칭 프로필로 실행했다. A/B 순서를 교대로 배정하고 직선과 벽 경로를 각각 5회씩 반복했다. 모든 실행이 설정 확인과 `PLAYGROUND_SUITE PASS`를 통과했다. 직선 출발 간격은 11.00유닛, 벽 경로는 17.18유닛이었다. 적용값은 도둑 평지 22유닛/초, 경찰 가속 92유닛/초², 예고 0.30초, 예고 중 전진 상한 29유닛/초, 돌진 39유닛/초와 0.22초로 양쪽이 같았다. 변경값은 평지 직접 추격 29와 26유닛/초 한 항목이다. [20회 원본 결과](Evidence/Raw/E01-xwn6n5zk/result.json).
+
+| 관측 결과 | A 29유닛/초 | B 26유닛/초 |
+| --- | ---: | ---: |
+| 직선 경찰 실측 평균 / 최고 속도, 추격 상태 | 28.24 / 29.00 | 25.74 / 26.00 |
+| 직선 도둑 실측 평균 / 최고 속도 | 21.12 / 22.00 | 21.41 / 22.00 |
+| 직선 첫 예고 시각 | 1.38초 | 2.21초 |
+| 직선 검거 횟수 및 검거 시각 | 5/5, 1.70초 | 5/5, 2.53초 |
+| 벽 경로 경찰 실측 평균 / 최고 속도, 추격 상태 | 25.50 / 29.00 | 23.92 / 26.00 |
+| 벽 경로 도둑 실측 평균 / 최고 속도 | 14.20 / 34.23 | 14.43 / 34.23 |
+| 벽 경로 경찰 추적 해제 | 5/5, 5.52초 | 5/5, 5.43초 |
+| 두 경로의 헛손질 합계 | 0회 | 0회 |
+
+속도 단위는 유닛/초이며, 표의 수치는 실행별 측정값의 중앙값이다. 시각은 자동 입력 시작 기준이다. 직선 간격은 0.6초 구간 **10.13 / 11.00**, 1.0초 구간 **7.33 / 9.39**, 1.4초 구간 **4.52 / 7.80유닛** 순이었다. 간격은 0.2초 단위 원본 표본으로 추적했으며, 감옥 순간이동 프레임은 실제 이동과 간격에서 제외했다. 26유닛/초는 직선 검거를 약 0.83초 늦췄다. 이 표본의 벽 경로에서는 두 값 모두 경찰 수색 종료까지 도달했다.
+
+경찰 없는 별도 확인에서 동일 출발점과 테라스 도착 구역으로 지상 우회와 벽 타기·벽 점프를 각각 3회 모두 완주했다. 지상 우회의 중앙값은 **5.72초 / 120.05유닛 / 최고 22.00유닛/초**, 벽 경로는 **2.67초 / 69.91유닛 / 최고 34.23유닛/초**였다. 34는 벽 진행 방향의 내부 속도 상한이고, 실측 수평 속도에는 벽 쪽 접촉 보정 이동이 포함된다. 경로별 이동 시간에는 경로 길이도 반영된다. [경로 비교 원본](Evidence/Raw/E01-routes-ktzu_qpq/result.json), [벽 이동 계산](Assets/Scripts/PlayerMovementPlayground.cs).
+
+| 위치 | 변경과 영향 | 해당 검사 |
+| --- | --- | --- |
+| [CoreExperienceCourse](Assets/Phase0/Runtime/CoreExperienceCourse.cs), [경찰 추격](Assets/Scripts/PoliceNpc.cs) | Core 호스트 시작 시 29 또는 26을 선택해 평지 직접 추격에 적용 | E01 직선과 벽 추격, 기존 직선 검거 및 라운드 |
+| [CoreBalanceProbe](Assets/Phase0/Runtime/CoreBalanceProbe.cs) | 실효값과 시작 위치, 실제 수평 속도·간격, 경찰 상태 전환을 기록 | E01 반복 측정과 동일 테라스 경로 확인 |
+| [phase0](tools/phase0.py), [실험 실행기](tools/core_experiment.py) | 빌드 입력과 앱 해시, 런타임 ID, 원본 로그, PASS/실패/시간 초과를 연결 | 판독 자동 검사 6개, 실행 제한 시간 진단 |
+
+Mac 빌드 오류 0개, 조준 4개, Python 검사 11개, 기존 직선 검거, 두 프로세스 라운드·구출 11개와 물건 9개 및 이동 상태 복제가 통과했다. 이동 상태 검사의 첫 실행은 실행기의 종료 조건 때문에 호스트가 먼저 끝날 때 참가자 완료 로그까지 기다리지 못했다. 양쪽 결과를 기다려 재실행했다. 프로세스 제한 시간을 의도적으로 0.01초로 설정한 별도 진단 8건은 모두 `timed_out`으로 기록됐다. [빌드](Evidence/Raw/build-core-experience-20261203-184206.log), [직선 회귀](Evidence/Raw/e01-regression-straight-host.log), [라운드](Evidence/Raw/e01-regression-round-host.log), [물건](Evidence/Raw/e01-regression-items-host.log), [이동 호스트](Evidence/Raw/e01-regression-retry-network-host.log), [이동 참가자](Evidence/Raw/e01-regression-retry-network-client.log), [시간 초과 진단](Evidence/Raw/E01-runner-timeout-hsuckkkw/result.json).
+
+플레이용 B 로비는 UDP 8063에서 실제 평지 추격 26, 예고 중 전진 상한 29 및 960×540 렌더링을 확인했다. [B 로비](Evidence/Raw/local-host-20261203-185104.log).
+
+기존 29유닛/초 설정의 복귀 기준은 원래 Core 앱이나 E01 앱의 기본 시작이다. 사용자 평가에서 A의 속도가 더 적절했고, E02에서 A를 기준으로 삼았다. 표의 자동 결과는 두 지정 경로에서 측정했다.
+
+## Core Experience v2
+
+**시장 골목 통합 프로토타입 구현. 사용자 플레이 검증 대기.** 12월 3일 Daily Start에서 기본 작업 폴더의 v4 및 별도 `codex/movement-playground-v2`의 최신 소스를 확인했다. 후자를 `888f2c3d` 기반의 별도 작업 트리에 복제했다. 기존 B-01, PvP, Movement Playground 씬과 원래 작업 트리 및 앱을 보존했다. [통합 씬](Assets/Scenes/CoreExperienceV2.unity), [Mac 실행과 모드](README.md#core-experience-v2-mac-실행).
+
+- **이동과 맵.** 104×102유닛 골목에 두 지상 루프의 교차점, 벽 타기 양면과 테라스, 작은 옥상, 낮은 보, 경찰 경사로를 연결했다. 기존 공통 입력, 캐릭터 외형과 동작, 발소리, 착지음, 바람, FOV 및 카메라 충돌 처리를 재사용한다. 도둑의 질주 22유닛/초와 경찰의 평지 추격 29유닛/초는 씬에서 독립적으로 조정한다. 벽 경로의 상한은 34유닛/초다. F2는 같은 캐릭터의 표시 시점만 바꾼다.
+- **경찰과 물건.** 서버가 마지막 시야와 관측된 진행 방향으로 출구를 한 번 선택한다. 직접 보이는 동안에만 진행 방향으로 짧게 앞을 막는다. 통은 기존 E 집기와 던지기를 쓴다. 첫 지형 충돌을 들으면 충돌 지점으로 움직이고 실제 발견 시 추격으로 바꾼다. 사전 경고의 초반 이후에는 잡는 방향을 고정한다.
+- **라운드.** 통합 씬의 기본값은 준비 10초와 수색 75초다. 검거, 구금, 1.2초 E 구출, 3초 보호와 승패는 기존 서버 판정을 사용한다. 다른 씬의 기본 라운드는 준비 60초와 수색 300초다. [기획](GAME_DESIGN.md#core-experience-v2-시험-라운드).
+- **이동 자동 검증.** 같은 지상 30유닛 질주에서 v1은 1.60초·20유닛/초, v2 1인칭과 3인칭은 약 1.43초·22유닛/초였다. 벽 교대와 테라스 착지는 5회 표본으로 반복했다. 일반 점프의 공중 가속 제한, 5.3유닛 담장 잡기, 슬라이드 충돌과 착지, 낮은 보 통과, 카메라와 조준을 확인했다. 경찰 없는 모드에서 두 지상 루프의 경유점 18개를 17.87초에 통과했다. [기준 이동](Evidence/Raw/final-movement-a-host.log), [1인칭](Evidence/Raw/final-movement-b-host.log), [3인칭](Evidence/Raw/verified-movement-c-host.log), [동선 및 시점 비교](Evidence/Raw/final-practice-practice-host.log).
+- **추격 자동 검증.** 같은 서쪽 길에서 기존 경찰은 도둑이 끝 지점까지 가는 2.89초 동안 검거하지 못했다. 새 경찰은 발견 후 2.35초에 예고와 실제 검거를 완료했다. 다른 시험의 도둑은 벽을 두 번 연결해 34유닛/초로 달리고 테라스에 착지했다. 2.32초 뒤 시야를 끊고 경사로로 내려갔다. 지상 루프 추격에서는 첫 바퀴를 마치기 전에 검거됐다. 경찰은 접근 가능한 고지대 세 곳의 경로를 찾았고 정지한 옥상 도둑을 1.34초에 검거했다. [이전 직선](Evidence/Raw/verified-old-straight-old-host.log), [새 직선](Evidence/Raw/verified-straight-straight-host.log), [벽 경로](Evidence/Raw/verified-wall-loop-host.log), [지상 반복 시도](Evidence/Raw/verified-repeat-host.log).
+- **수색과 소리 자동 검증.** 벽 뒤 이동 중 마지막 관측 위치가 고정됐고 수색은 종료됐다. 기존 경찰은 마지막 지점을 확인하고 같은 통 던지기에도 순찰을 유지했다. 새 경찰은 관측된 방향의 출구를 선택했고, 통이 떨어진 지점으로 이동했다. 충돌을 조사할 때는 숨은 도둑을 대상으로 지정하지 않았으며, 실제 시야가 열리자 다시 발견했다. 잡기 예고에 옆으로 질주해 피하면 헛손질과 회복이 나타났다. [기존 경찰](Evidence/Raw/final-round-old-host.log), [통합 라운드](Evidence/Raw/verified-round-host.log).
+- **빌드와 회귀.** Unity 6000.3.5f2로 Mac 빌드 오류 0개, 물리 조준 4개, 로컬 두 프로세스 라운드·구출 11개와 물건 9개를 통과했다. 참가자가 실행한 벽 연결, 담장 잡기와 착지, 슬라이드 낮은 충돌체와 서기 복귀를 호스트에서 확인했다. 별도 Mac 앱으로 B-01의 이동·수색·데크 검거, PvP 1대1의 역할·검거·승패를 다시 실행했다. [통합 빌드](Evidence/Raw/build-core-experience-20261203-174244.log), [라운드](Evidence/Raw/verified-round-network-host.log), [물건](Evidence/Raw/verified-items-host.log), [이동 호스트](Evidence/Raw/verified-network-host.log), [이동 참가자](Evidence/Raw/verified-network-client.log), [B-01](Evidence/Raw/verified-b01-host.log), [PvP](Evidence/Raw/final-pvp-host.log).
+- **Mac 성능과 시작.** M1 Mac에서 전경 단일 창 960×540, 60fps 제한과 같은 30초 경로를 사용했다. 기존 Movement Playground v2는 평균 59.64fps와 p95 17.34ms, 최종 통합판은 평균 59.67fps와 p95 17.27ms였다. 두 실행 모두 경유점 28개를 지나고 전 프레임이 전경이었다. 두 앱의 종료 로그에 Unity 임시 할당 경고가 남았다. 최종 앱은 로컬 서명 검사를 통과했다. 기본 UDP 7777에서 포트 충돌이 확인돼 기존 창을 유지하고 UDP 8050에서 통합 로비와 렌더링을 열었다. [이전 성능](Evidence/Raw/final-old-performance-host.log), [최종 성능](Evidence/Raw/verified-performance-host.log), [플레이 로비](Evidence/Raw/local-host-20261203-175036.log).
+- **실행 자료.** [직선 추격과 벽 경로의 자동 입력 영상](docs/media/core-experience-v2/mac-chase.mp4), [맵 상단](docs/media/core-experience-v2/market-overview.png), [벽 타기](docs/media/core-experience-v2/wall-run.png), [1인칭](docs/media/core-experience-v2/first-person.png), [3인칭](docs/media/core-experience-v2/third-person.png), [출구 수색](docs/media/core-experience-v2/cutoff-search.png), [통 충돌 조사](docs/media/core-experience-v2/tin-investigation.png). 영상은 Mac의 실제 렌더링 창을 약 5초 캡처했다. 음성 트랙은 없다.
+- **초기 검증에서 해결한 문제.** 평지 27유닛/초는 직선 끝에 도달했을 때 경고만 나온 경우가 있어 29로 조정했다. 두 프로세스의 슬라이드 검사는 새 감옥에 막히던 시험 위치를 빈 차선으로 옮겨 다시 통과했다. B-01의 첫 재검사에서는 두 번째 준비 시간 전에 실행 한도에 도달했고, 전체 시험을 다시 실행했다.
+
+- **사용자 플레이 확인.** v1의 직접 평가 평균 1.5/5를 비교 기준으로 사용한다. 새 판에서 조작 편안함, 벽에서 벽으로 이동할 때의 쾌감, 잡기 회피와 통 유인의 이해도, 재플레이 의향을 확인한다. Mac 두 장치 간 실제 접속과 장시간 반복 플레이는 미검증이다. [Mac 플레이 방법](README.md#core-experience-v2-mac-실행).
+
+## Movement Playground v2
+
+**구현 및 Mac 자동 검증 완료. 최신판 직접 플레이 확인 대기.** 최종 앱은 `MovementPlaygroundV2Motion.app`이다. 로컬 `codex/movement-playground-v2` HEAD는 `888f2c3dff6e4c271879e01a1253cdc869f77209`이며, 이 실험의 변경분은 작업 트리에 있다. B-01, PvP 및 앞선 비교 앱을 보존했다. [Mac 실행과 조작](README.md#movement-playground-v2-mac-비교), [독립 Unity 씬](Assets/Scenes/MovementPlaygroundV2.unity).
+
+### 구현과 사용자 피드백
+
+- **A·B·C 비교.** 104×102유닛 골목에서 A(v1 1인칭), B(v2 1인칭), C(v2 3인칭)를 같은 지형에서 실행한다. B와 C의 이동은 같다. 평지 질주 상한은 22유닛/초이며, 표시된 벽을 연결하면 최대 34유닛/초까지 가속한다. 따로 마련한 지상 우회로로 NPC도 상층 테라스에 오를 수 있다.
+- **슬라이드.** 이전판에서 앉는 것처럼 보였다는 직접 피드백을 받았다. 질주 중 C로 진입하면 관성이 이어지고 한쪽 다리와 손을 뻗는다. 발은 지면을 따라 움직이며, 창이 좁아지면 3인칭 카메라가 몸 쪽으로 당겨진다. [슬라이드 Unity 화면](docs/media/movement-playground-v2/c-slide-followup.png), [당시 자동 검증](Evidence/Raw/playground-slide-final-c.log).
+- **점프와 담장.** 공중에서 걷거나 달리는 것처럼 보였다는 직접 피드백을 반영해 상승·하강·착지 자세를 나눴다. 일반 점프에서는 Shift로 공중 질주 가속이 생기지 않는다. 낮은 장애물은 일반 점프로 통과한다. 높은 담장은 공중에서 손이 윗면에 닿고 이동 경로와 착지면이 확보됐을 때 잡고 넘는다. [담장 Unity 화면](docs/media/movement-playground-v2/c-jump-grip.png), [하강 Unity 화면](docs/media/movement-playground-v2/c-jump-fall.png).
+
+### 최종 앱 자동 검증
+
+- **이동과 카메라.** C에서 걷다가 점프한 뒤 Shift를 눌러도 11.00유닛/초를 유지했고 착지 후 지상 질주가 재개됐다. 정지 점프 후 W+Shift의 공중 조향 속도는 5.50유닛/초였다. 낮은 울타리는 일반 점프로, 5.3유닛 담장은 공중 잡기로 넘어 반대편에 착지했다. 벽 연결·상층 착지 5/5회, 슬라이드 22.00→26.44유닛/초 및 입력 해제 후 약 19.8유닛 활주, 낮은 보 통과, 슬라이드 점프, 카메라 충돌·복귀 및 서버 물건 집기·던지기도 통과했다. 같은 앱의 A 이동 회귀도 통과했다. [C 로그](Evidence/Raw/playground-jump-final-c.log), [A 로그](Evidence/Raw/playground-jump-final-a.log).
+- **NPC와 네트워크.** Feature Close에서 같은 최종 앱으로 3개 고지대 NavMesh 경로, 실제 시야 차단 뒤 NPC의 수색 전환, 상층 정지 표적 검거를 재확인했다. 한 Mac의 두 독립 프로세스에서 벽 연결 후 위치, 담장 잡기·착지, 슬라이드 자세와 충돌체 복귀를 호스트에서 받았다. [NPC](Evidence/Raw/playground-close-npc.log), [호스트](Evidence/Raw/playground-close-net-host.log), [참가자](Evidence/Raw/playground-close-net-client.log).
+- **빌드와 시작.** Unity Mac 빌드 오류 0개, 로컬 앱 서명 검사를 통과했다. 3인칭 자유 이동 창의 UDP 7994 시작 로그를 확인했다. 기본 포트는 UDP 7777이다. [빌드](Evidence/Raw/playground-jump-final-build.log), [3인칭 시작](Evidence/Raw/local-host-20261203-171502.log).
+
+### 직접 플레이에서 남은 확인
+
+- 최초 v1 직접 플레이의 점수는 이동 재미 1/5, 파쿠르 쾌감 1/5, 조작 반응성 3/5, 경찰 회피 쾌감 1/5, 경로 탐색 의향 2/5, 재플레이 의향 1/5였다. v2 중간판에서 받은 슬라이드·공중 동작 피드백은 위 수정에 반영했다.
+- 다음은 C에서 낮은 울타리 점프, 오른쪽 **JUMP TO GRAB** 담장, 평지 슬라이드의 접근 타이밍과 조작감을 확인하는 것이다. 이어 B와 C에서 NPC 회피, 카메라 편안함, 효과음 크기와 재플레이 의향을 비교한다. 벽 타기를 공통 능력으로 채택할지는 직접 플레이 후 결정한다.
+- 최종 앱의 별도 성능 측정과 기기 간 네트워크 확인은 미검증이다. 로컬 두 프로세스에서는 같은 앱을 사용했다.
+
+### 최초 비교 자료
+
+최초 `MovementPlaygroundV2.app`에서 평지 30유닛 질주 A/B/C는 1.650/1.483/1.483초, 장애물 두 번은 2.194/1.700/1.701초였다. 당시 M1 MacBook Air의 전경 960×540에서 동일한 지상 경로를 각 30초씩 측정한 결과는 A 59.70fps/p95 17.22ms, B 59.70fps/17.27ms, C 59.65fps/17.26ms였다. [15초 비교 영상](docs/media/movement-playground-v2/abc-wall-slide.mp4), [전체 블록아웃](docs/media/movement-playground-v2/playground-overview.png), [A 성능](Evidence/Raw/playground-performance-a.log), [B 성능](Evidence/Raw/playground-performance-b.log), [C 성능](Evidence/Raw/playground-performance-c.log).
+
+## Player Experience v1
+
+- **기준과 보존.** Daily Start에서 `codex/pvp-ai-player-p1`의 기준 `888f2c3d`와 미공유 경로 87개를 확인했다. 기존 작업 트리와 앱은 보존했다. B-01 및 PvP 씬은 원본과 해시가 일치한다.
+- **구현.** 같은 B-01 앱에서 기준 이동과 개선판을 고를 수 있다. 개선판은 지상 가속·감속과 반대 방향 제동을 조정하고, 공중에서 속도가 계속 쌓이지 않도록 제어한다. 검증된 파쿠르 충돌 경로를 따라 구간 사이 정지를 줄이고, 착지 뒤 접근 속도의 일부를 이어간다. 시선 보정, 착지 카메라 움직임과 짧은 로컬 효과음을 적용했다. 질주 중 C 슬라이드는 진입 속도에서 감속하며, 낮은 보 아래에서 시간이 끝나면 천장을 벗어날 때까지 낮은 자세로 움직인다. 기존 공통 입력과 소유자 이동 구조를 사용하며 서버는 평소 검거 거리와 시야로 판정한다. [Mac 실행과 조작](README.md#player-experience-v1-mac-비교).
+- **같은 장소 자동 비교.** 걷기에서 18유닛/초까지 0.117→0.083초, 방향 반전 0.083→0.117초, 키를 뗀 뒤 정지 0.239→0.136초다. 두 번의 연속 오르기는 1.783→1.601초였고 첫 착지의 수평 속도는 6.50→13.00유닛/초였다. 두 프로필의 점프·공중 조향·착지, 개선판의 보 통과·천장 확인·고정 기둥 충돌, 엄폐로 인한 NPC 수색 전환과 슬라이드 중 서버 구금을 확인했다. [기준판 로그](Evidence/Raw/experience-background-course-baseline.log), [개선판 로그](Evidence/Raw/experience-background-course-v1.log).
+- **NPC와 네트워크 회귀.** B-01 전체 추격 검사에서 산책로·터널·연속 파쿠르, NPC 시야 차단, 지상 및 데크 검거를 통과했다. 두 Mac 프로세스에서 파쿠르 착지와 슬라이드 자세, 보를 통과한 위치, 일어서기 상태를 호스트가 받았다. 라운드·아이템·구출을 포함해 13개 확인을 통과했다. 별도로 재빌드한 PvP 1대1의 역할 교대와 공통 입력 회귀도 통과했다. [NPC](Evidence/Raw/experience-confirmed-npc-v1.log), [호스트](Evidence/Raw/experience-confirmed-round-host.log), [참가자](Evidence/Raw/experience-confirmed-round-client.log), [PvP 회귀](Evidence/Raw/pvp-experience-regression-host.log).
+- **M1 Mac 성능.** 같은 B-01 경로에서 전경 960×540 창, 60fps 상한으로 각각 45초를 측정했다. 기준판은 평균 59.7fps와 p95 17.2ms, 개선판은 평균 59.6fps와 p95 17.4ms였다. 두 표본은 모두 전경이며 각각 경유지 19곳을 통과했다. 공통 입력을 사용한 질주 경로의 표본이다. [기준판](Evidence/Raw/experience-settled-performance-baseline.log), [개선판](Evidence/Raw/experience-settled-performance-v1.log).
+- **Unity 화면.** [같은 카메라 기준판](docs/media/player-experience-v1/baseline-beam-approach.png), [같은 카메라 개선판](docs/media/player-experience-v1/v1-beam-approach.png), [보 앞에서 멈춘 기준판](docs/media/player-experience-v1/baseline-beam-blocked.png), [슬라이드 중 1인칭](docs/media/player-experience-v1/v1-slide.png), [연속 파쿠르 착지](docs/media/player-experience-v1/v1-parkour-landing.png), [NPC 수색 전환](docs/media/player-experience-v1/v1-npc-search.png).
+- **사용자 플레이 확인.** B-01 v1을 직접 플레이한 결과 이동 재미와 파쿠르 쾌감은 각각 1/5, 조작 반응성은 3/5였다. 상세 평가는 위 Movement Playground v2에 기록했다. [빌드](Evidence/Raw/build-player-experience-20261203-154535.log), [당시 연습 시작 로그](Evidence/Raw/local-host-20261203-155411.log), [비교 실행](README.md#player-experience-v1-mac-비교).
+
+## PvP 및 AI 플레이어 P1
+
+- **기준과 보존.** Daily Start에서 GitHub의 `codex/chase-vertical-neighborhood` HEAD `888f2c3d`와 로컬 `codex/pvp-prototype-v01`에서 진행한 PvP 소스·검증을 확인했다. 새 로컬 `codex/pvp-ai-player-p1` 작업 트리로 분리했다. PvP와 B-01 씬의 파일 해시는 원래 작업 트리와 일치한다.
+- **공통 제어.** 사람 입력과 대체 입력이 `ICharacterInputSource`로 `CharacterInputFrame`을 공급한다. 소유 캐릭터의 `PlayerMovement`가 프레임당 한 번 읽고, 이동·질주·조준·점프·파쿠르와 `PlayerInteraction`의 집기·회전·던지기, F 검거와 E 구출이 같은 입력을 처리한다. 물건, 역할, 검거·구출과 승패는 기존 서버 판정을 쓴다. [공통 입력](Assets/Scripts/CharacterInputFrame.cs), [조작과 교대](README.md#pvp-prototype-v01-실행).
+- **Mac 자동 검증.** Unity Mac 빌드가 오류 0개로 끝났다. 1대1에서 6개 검사가 통과했다. 공통 입력으로 움직임·조준·질주·검거를 실행하고, 준비 중 움직임·검거 제한, 경찰·도둑 교대 후 재시작, 구금 동기화와 양팀 승리를 확인했다. 1대3에서 6개 검사가 통과했다. 독립 프로세스 4개에서 다른 클라이언트의 데크 파쿠르 착지를 호스트가 받았고 경찰의 구출 요청은 거부됐으며 도둑의 E 구출과 3초 보호를 확인했다. 같은 Mac에서 실제 LAN IPv4 주소로 실행한 1대1도 통과했다. 자동 시험은 라운드 시간을 단축했다. 테스트 앱은 준비 60초와 수색 300초, 자동 석방 없음이 기본이다. [빌드](Evidence/Raw/build-pvp-20261202-173255.log), [1대1](Evidence/Raw/pvp-p1-verification-1v1-host.log), [1대3](Evidence/Raw/pvp-p1-verification-1v3-host.log), [LAN 호스트](Evidence/Raw/pvp-p1-verification-lan-host.log), [LAN 참가자](Evidence/Raw/pvp-p1-verification-lan-client-1.log).
+- **기존 B-01 회귀.** 동일 작업 트리에서 별도로 빌드한 B-01의 NPC 추격·검거와 파쿠르가 통과했다. 첫 실행에선 프레임이 급락해 산책로 측정 지점을 건너뛰었으며 순차 실행에선 89유닛 동선을 통과했다. 두 프로세스의 물건 상호작용 9건에서 E 집기·던지기, 동시 집기, 물건 권한과 벽에 막혔을 때의 자동 드롭을 확인했다. 라운드 시험이 원격 캐릭터 생성 전에 진행되던 문제는 시험 코드에서 생성 확인을 추가해 해결했다. 재빌드 후 두 프로세스의 라운드 시험 12건이 통과했다. [최종 B-01 빌드](Evidence/Raw/build-boramae-20261202-182109.log), [NPC 회귀](Evidence/Raw/p1-b01-npc-retry.log), [물건 회귀](Evidence/Raw/p1-b01-items-retry-host.log), [라운드 회귀](Evidence/Raw/p1-b01-round-spawn-ready-host.log).
+- **사용자 플레이 검증 보류.** 12월 2일 Mac 호스트·참가자 창의 Metal 렌더링과 UDP 7980 연결, ZIP 무결성을 확인했다. 동생의 실제 장치는 Windows로 확인돼 기기 간 플레이를 보류했다. [이전 작업의 Mac 앱 ZIP](../pvp-ai-p1/Builds/Mac/PvpPrototypeV01-LAN-Mac.zip), [호스트](Evidence/Raw/local-host-20261202-180345.log), [참가자](Evidence/Raw/local-client-20261202-180503.log), [Mac 플레이와 LAN 실행](README.md#같은-lan의-mac에서-접속).
+- **다음 AI 제약.** 이 단계는 이미 소유되어 플레이 중인 캐릭터의 입력 교체까지다. 서버 소유 봇을 별도의 슬롯으로 등록하고 로컬 카메라 없이 실행하는 수명 주기, 센서와 행동 결정은 후속 작업이다. [입력 계약과 제약](README.md#다음-ai-플레이어에서-쓸-입력).
+
+## PvP Prototype v0.1
+
+- **작업 기준.** Daily Start에서 기존 공유 HEAD `888f2c3`와 B-01 미커밋 상태를 확인했다. `codex/pvp-prototype-v01`의 별도 작업 트리에 최신 로컬 소스를 복제했다. 원래 작업 트리의 B-01 씬, 생성 앱, 자동 검증과 사용자 플레이 로그를 보존했다.
+- **역할과 라운드.** 1로 경찰, 2로 도둑, 0으로 선택을 비운다. 서버가 경찰 1명과 도둑 1~3명을 확인하고 호스트 Enter로 시작한다. 준비 60초에는 경찰 이동을 막고, 수색은 300초다. 경찰의 F는 서버가 역할, 거리, 방향, 높이와 시야 및 재사용 시간으로 판정한다. 도둑은 기존 아이템, 파쿠르, 감옥 양쪽 E 구출을 쓴다. 경찰의 물건과 구출 요청은 서버에서 거부한다.
+- **독립 맵.** 340×280유닛 씬에 놀이터, 숲길, 골목, 두 입구 건물과 감옥을 연결했다. 양쪽 팀이 데크의 기존 파쿠르를 쓴다. [PvP 씬](Assets/Scenes/PvpPrototypeV01.unity).
+- **호스트 로그.** `PVP_EVENT` JSON에 최초 조준 방향 내 시야 확보, 추격 시작·종료와 지속 시간, 서버 검거·구출, 구역 체류, 소유자가 보고한 파쿠르 완료를 남긴다. 시야와 추격은 서버의 기하 표본이다. [접속과 로그 안내](README.md#pvp-prototype-v01-실행).
+- **Mac 자동 검증.** 최종 빌드 오류 0개. 1대1의 클라이언트 경찰과 1대3의 호스트 경찰 모두 실제 입력으로 이동하고 F로 검거했다. 담 너머 검거와 도둑의 검거 요청을 서버에서 거부했다. 도둑의 E 집기와 검거 때 드롭, 네 프로세스에서의 E 구출과 3초 재검거 보호, 양팀 승리와 역할을 유지하는 재시작을 확인했다. 테스트 시간은 준비 3초, 수색 90초, 도둑 승리 재시작 수색 1.5초다. 네 프로세스에서 숲길, 골목, 건물 내부와 감옥으로 걸었고 데크 파쿠르를 복제했다. 로그 JSON의 요청 이벤트 8종도 파싱했다. [최종 빌드](Evidence/Raw/build-pvp-20261202-165847.log), [1대1](Evidence/Raw/pvp-release-1v1-host.log), [1대3](Evidence/Raw/pvp-release-1v3-host.log).
+- **호환과 접속.** 이 작업 트리에서 별도로 빌드한 B-01 NPC 추격·검거 회귀가 통과했다. 같은 Mac의 비루프백 LAN IPv4 주소로 다른 프로세스를 연결한 1대1도 통과했다. Windows 빌드 명령은 현재 설치에 Windows Build Support가 없어 모듈 검사에서 멈췄다. Relay 프로젝트 연결 요건과 공식 요금을 README에 정리했다. 실제 두 기기 LAN, 외부 Relay, Windows 실행과 친구 직접 플레이는 후속 검증 범위다. [B-01 NPC 회귀](Evidence/Raw/pvp-npc-b01-regression.log), [LAN 호스트](Evidence/Raw/pvp-release-lan-host.log), [LAN 클라이언트](Evidence/Raw/pvp-release-lan-client-1.log), [Windows와 Relay 절차](README.md#같은-lan의-mac에서-접속).
+- **플레이 준비 완료.** UDP 7970에서 Mac 호스트와 클라이언트 창을 열고 연결과 렌더링을 확인했다. 한 창에서 1, 다른 창에서 2를 눌러 역할을 선택하고 호스트 Enter로 기본 60초 준비 라운드를 시작한다. [호스트](Evidence/Raw/local-host-20261202-170046.log), [클라이언트](Evidence/Raw/local-client-20261202-170052.log).
 
 ## B-01 Unity 화면 검토
 
@@ -10,6 +146,64 @@
 
 - **동일 카메라 비교** — [블록아웃](docs/media/boramae-b01/blockout.png) · [아트 샘플](docs/media/boramae-b01/art-sample.png)
 - **실제 1인칭 화면** — [놀이터](docs/media/boramae-b01/playground-first-person.png) · [터널 내부](docs/media/boramae-b01/tunnel-first-person.png) · [상층 데크](docs/media/boramae-b01/deck-first-person.png)
+
+## 보라매공원 B-01 풍경놀이터
+
+- **범위.** 12월 2일 Daily Start에서 공유 기준 `79db8bb`와 게임 코드 기준 `1c81a45`, 로컬 A-01 작업을 확인했다. B-01은 340×280유닛 후보의 남서쪽 풍경놀이터와 공용 가로 연결을 140×112유닛 독립 씬으로 구현했다. 북쪽 산책로, 주황 터널, 두 언덕, 낮은 턱에서 암석과 8.3유닛 데크까지 이어지는 파쿠르, 계단, 경찰 우회 경사로와 화단을 배치했다. 실제 풍경놀이터의 지형과 터널에서 출발해 게임 동선에 맞춰 위치와 비율을 잡았다. [Figma 설계](https://www.figma.com/design/Xd4FMBr652zCw4IsZ3OKUf?node-id=11-87), [서울시 풍경놀이터 소개](https://mediahub.seoul.go.kr/archives/2011397), [Unity 씬](Assets/Scenes/BoramaeParkB01.unity).
+- **아트.** 블록아웃과 아트 샘플은 같은 충돌 지형을 사용한다. 청록 데크 외곽, 주황 아치, 밝은 콘크리트, 녹지와 조명으로 길과 시설을 구분했다. 베벨과 층을 나눈 데크 단면, 면을 나눈 언덕과 수목은 Unity 메시로 제작했다. 기존 CC0 미끄럼틀과 재질 일부를 재사용했다. Mac에서 기본은 아트 표시이며 `--b01-blockout`으로 블록아웃을 표시한다. [Mac 실행](README.md#보라매공원-b-01-풍경놀이터-실행)
+- **이동과 경찰 자동 검증.** 최종 Mac 빌드는 오류 0개다. 실제 렌더링 창에서 공용 가로 89유닛 4.74초, 터널 43유닛 2.45초, 낮은 턱 점프와 암석·데크 연속 오르기 3.37초를 기록했다. 상층 착지와 계단의 지면 연결을 확인했다. 터널 셸로 경찰 시야가 끊겼을 때 수색과 추격 해제를 확인했고, 오래 노출된 길에서는 경찰이 도둑과의 간격을 16.98→15.15유닛으로 좁혔다. 순찰 14곳과 고지대 4곳, 감옥 양쪽에 NavMesh 경로가 있다. 경찰이 실제 추격에서 우회 램프로 데크 높이 8.42까지 올랐고, 정지 표적은 12초 안에 검거하지 못했다. A-01에서도 관찰한 이 검거 조건은 사용자 플레이와 함께 재확인 대상이다. [최종 B-01 실행](Evidence/Raw/local-host-20261202-152729.log), [빌드](Evidence/Raw/build-boramae-20261202-152627.log).
+- **회귀.** 최종 B-01 앱으로 두 로컬 프로세스에서 라운드·구출 11항목과 물건 9항목을 통과했다. 첫 라운드 재현에서 남아 있던 순찰 경로가 경찰을 움직여 터널 시야 차단 시험을 방해했다. 자동 시험에서 워프 후 경로를 지우고 정지 배치를 한 뒤 재검증했다. 보존한 기존 놀이터 앱의 추격 회귀 9항목도 다시 통과했다. [B-01 라운드 호스트](Evidence/Raw/b01-round-host.log), [라운드 클라이언트](Evidence/Raw/b01-round-client.log), [물건 호스트](Evidence/Raw/b01-items-host.log), [기존 추격](Evidence/Raw/b01-regression-legacy-pursuit.log).
+- **화면.** 같은 카메라 구도의 블록아웃과 아트, 맵 상단뷰 및 실제 1인칭 캡처를 [B-01 리뷰 화면](#b-01-unity-화면-검토)에 정리했다.
+
+- **M1 성능.** Mac 단일 전경 창, 960×540, 60fps 제한에서 45초씩 측정했다. 같은 W/S 입력에서 A-01은 평균 59.5fps와 p95 17.3ms, B-01은 59.5fps와 17.4ms였다. 두 앱 모두 412.0유닛을 이동하며 2,677프레임을 전경에서 렌더링했다. B-01 아트 표시의 실제 공원 순환 입력은 891.0유닛과 경유점 19회, 평균 59.3fps와 p95 17.6ms, 전경 2,669/2,669프레임이었다. 포커스를 잃은 두 첫 표본은 제외했다. 이 표본은 자동 이동이며 준비 중 단일 창 조건이다. [A-01 동일 입력](Evidence/Raw/b01-perf-A01-matched-2.log), [B-01 동일 입력](Evidence/Raw/b01-perf-B01-matched-2.log), [B-01 공원 순환](Evidence/Raw/b01-perf-B01-tour-1.log).
+- **첫 아트 샘플의 플레이 로비.** `BoramaeParkB01.app`을 포트 7777과 준비 20초로 열고 호스트 연결 및 렌더링을 확인했다. Enter를 눌러 시작한다. 터널 입구와 각 도주로가 처음에도 읽히는지, 낮은 턱 점프와 연속 착지의 조작감, 데크 위 추격 압박이 사용자 확인 대상이다. 로컬 작업 트리에 기록과 앱이 있다. [플레이 로비](Evidence/Raw/local-host-20261202-153432.log), [Mac 실행](README.md#보라매공원-b-01-풍경놀이터-실행).
+
+
+### B-01 플레이 피드백 후 검거와 높은 담
+
+- **사용자 피드백과 구현.** 경고음 직후 옆으로 피하면 경찰 추격의 긴장감이 약하고 높은 담에서 점프와 파쿠르가 이어지길 원했다. 기존 B-01 앱을 다시 실행해 데크 위 정지 표적의 검거 누락을 확인했다. 추가 진단에서 경찰이 돌진 시작 시 이미 정지 표적을 1.399유닛 지나쳤으며, 시야와 접촉 가능 높이는 유효했다. 예고 초반 조준 보정, 돌진 첫 프레임 검사, 몸이 겹치는 경우의 접촉 판정, 검거 즉시 이동 종료를 적용했다. 점프 상승 중 Space를 유지하거나 다시 누르면 도달 가능한 높은 모서리를 잡는다. [기존 앱 재현](Evidence/Raw/local-host-20261202-154249.log), [데크 진단](Evidence/Raw/b01-feedback-deck-diagnostic-7942.log).
+- **두 프로세스 자동 검증.** `BoramaeParkB01Playtest.app` 빌드 오류 0개. 클라이언트 소유 캐릭터가 8.3유닛 벽을 올랐고 호스트와 착지 위치가 일치했다. 실제 경찰 검거 후 물건 드롭과 구금, 구출과 라운드 결과를 포함해 12항목을 통과했다. 별도 물건 회귀 9항목도 통과했다. [최종 빌드](Evidence/Raw/build-boramae-20261202-155259.log), [라운드 호스트](Evidence/Raw/b01-feedback-round-host.log), [라운드 클라이언트](Evidence/Raw/b01-feedback-round-client.log), [물건 호스트](Evidence/Raw/b01-feedback-items-host.log).
+
+- **렌더링 자동 검증.** 경찰은 짧은 초반 옆걸음을 따라 첫 돌진에서 검거했다. 방향 고정 뒤 옆으로 전력질주한 사례는 탈출했다. 경찰이 경사로를 통해 데크에 올라 정지 표적을 첫 돌진에서 검거했다. 8.3유닛 데크 벽을 바닥에서 점프해 올랐고, 터널 출구의 6.4유닛 담을 넘어 반대편에 착지했다. 낮은 턱 일반 점프, 암석과 데크 연속 오르기, 터널 수색 전환도 다시 통과했다. [렌더링 실행](Evidence/Raw/b01-feedback-render.log).
+- **첫 수정본 플레이.** 기본 포트 7777, 준비 20초, 960×540으로 열었다. 사용자 플레이에서 멈춰 있다가 경고음을 듣고 움직여도 피할 수 있다는 피드백이 이어졌다. 후속 타이밍 조정 결과는 아래에 기록했다. [플레이 로비](Evidence/Raw/local-host-20261202-155533.log).
+
+
+### B-01 검거 타이밍 단축
+
+- **사용자 피드백과 수정.** 멈춰 있다가 경고음을 듣고 움직여도 빠져나갈 수 있다는 피드백을 받았다. 경고를 0.40초에서 0.22초로 줄이고 돌진 속도를 초당 31에서 39유닛으로 올렸다. 돌진은 0.22초여서 이동 거리는 약 8.6유닛이다. 세 음 경고를 약 0.17초로 압축했다. [Mac 빌드](Evidence/Raw/build-boramae-20261202-160035.log).
+- **실제 앱 자동 검증.** 이전 렌더링 시험에서는 230ms 뒤 옆으로 전력질주해 빠져나갔다. 같은 출발 위치로 새 앱을 실행하니 첫 돌진에서 경고 후 242ms에 구금했다. 이 프레임에서 예정한 옆달리기 입력은 아직 전송 전이었다. 데크 정지 표적 검거와 터널 시야 차단을 재확인했다. 두 프로세스에서 라운드·구출을 포함한 12항목, 물건 9항목이 통과했다. [이전 타이밍](Evidence/Raw/b01-feedback-render.log), [새 렌더링 실행](Evidence/Raw/b01-quick-grab-render.log), [라운드 호스트](Evidence/Raw/b01-quick-grab-round-host.log), [물건 호스트](Evidence/Raw/b01-quick-grab-items-host.log).
+- **사용자 플레이 확인 및 마감.** `BoramaeParkB01QuickGrab.app`을 포트 7788, 준비 20초로 실행했다. 사용자는 직접 플레이한 뒤 “오 이제 거의 못피한다”라고 확인했다. 해당 플레이 로그에 실제 검거와 경찰 승리가 기록됐다. 현재 타이밍으로 이번 작업을 마감한다. 미리 경로를 바꿀 때의 회피 여지, 높은 담 조작감과 친구 여러 명이 함께하는 실전 라운드의 밸런스는 후속 플레이 확인 범위다. [사용자 플레이 앱 로그](Evidence/Raw/local-host-20261202-160455.log), [실행과 조작](README.md#보라매공원-b-01-풍경놀이터-실행).
+
+## 도란마을 A-01 레벨 디자인 시뮬레이션
+
+- **독립 블록아웃.** 로컬 `codex/chase-vertical-neighborhood`에서 공유 기준 `79db8bb`, 게임 소스 `1c81a45`와 이후 로컬 경사로 보정을 확인했다. 메인 맵과 기존 추격 씬 및 앱을 보존했다. 별도 160×120유닛 씬에 중앙 어린이공원, 서쪽 적벽 주택 골목, 동쪽 지붕과 테라스를 배치했다. 남쪽 광장에서 세 길이 갈라지고 북쪽 광장에서 합쳐진다. 기존 이동, 파쿠르, 경찰 AI와 라운드 시스템을 재사용한다. [Unity 씬](Assets/Scenes/DoranVillageA01.unity), [Mac 실행 및 편집](README.md#도란마을-a-01-레벨-디자인-테스트).
+- **렌더링 자동 입력 실측.** 같은 남쪽 광장과 북쪽 광장 기준으로 공원 직선 4.56초, 적벽 골목 8.85초, 옥상 11.63초를 기록했다. 공원은 85유닛, 골목은 굽은 경유지를 따라 146.3유닛이다. 옥상은 울타리 넘기, 화단과 지붕 오르기, 테라스 계단을 연속으로 통과했다. 초기 계단은 개별 단의 충돌체에서 오르막 입력이 막혔다. 계단 외형에 연속된 충돌면을 붙인 뒤 점프 없이 양방향으로 이동했다. [최종 렌더링 실행](Evidence/Raw/local-host-20261202-134859.log), [초기 계단 재현](Evidence/Raw/local-host-20261202-134343.log).
+- **경찰 접근과 시야.** 최종 빌드는 오류 0개였다. 렌더링 실행 중 포커스를 잃어 추격 입력이 멈춘 구간은 같은 앱의 무화면 자동 입력으로 재검증했다. 공원에서 경찰과 달리는 도둑 사이 간격이 17.08→15.24유닛으로 줄었다. 적벽 골목에서는 담장이 시야를 끊어 경찰이 수색으로 전환한 뒤 추적을 해제했다. NavMesh에서 순찰 15개 지점, 주요 고지대 3곳, 감옥 양쪽 접근을 확인했다. 순찰 한 바퀴는 484.5유닛이다. [빌드](Evidence/Raw/doran-a01-final-build.log), [최종 자동 검사](Evidence/Raw/local-host-20261202-135016.log).
+- **플레이와 승인 대기.** 지붕과 테라스를 한 충돌면으로 이은 뒤에도 경찰은 동쪽 경사로로 지붕의 정지 표적 위치까지 접근했으나 14초 시험 동안 검거하지 못했다. 지붕이 추격 선택지로 작동하는지와 해당 정지 지점의 검거 문제를 직접 플레이에서 확인한다. 메인 맵에 반영할 범위는 그 결과와 설계 승인 이후 결정한다.
+- **화면.** Unity 직교 카메라 상단뷰는 1440×1080이다. 노랑은 공원, 초록은 골목, 하늘색은 옥상 경로다. 실제 플레이어 카메라 화면 3장을 같은 앱에서 캡처했다. [상단뷰](Evidence/Raw/doran-a01-overhead.png), [공원](Evidence/Raw/doran-a01-park.png), [골목](Evidence/Raw/doran-a01-alley.png), [옥상](Evidence/Raw/doran-a01-rooftop.png).
+
+### 도란마을 A-01 미끄럼틀과 연속 벽 오르기
+
+- **사용자 피드백과 수정.** 미끄럼틀을 통과하는 문제와 낮은 턱에 파쿠르가 붙는 동작을 보고받았다. A-01 전용으로 미끄럼틀 외형을 따라 충돌 메시를 만들어 플레이어와 경찰 NavMesh에 연결하고 공원 직선에서 비켜 배치했다. 옥상 길의 낮은 턱은 1.45유닛, 옆 상자는 1.65유닛으로 두었다. 파란 담장은 4.7유닛, 적벽 옥상은 9.4유닛이며 첫 담장 착지점에서 다음 면을 곧바로 잡을 수 있는 간격이다. 높이에 맞춰 경찰 경사로와 테라스 계단도 조정했다.
+- **자동 검증.** 최종 Mac 빌드 오류 0개. 초기 미끄럼틀 원본 메시가 런타임 NavMesh에서 제외돼 A-01에서 읽을 수 있는 동일 형상의 충돌 메시를 만들었다. 최종 앱에서 W 입력으로 미끄럼틀에 걸리고, 낮은 턱은 파쿠르 안내 없이 Space 일반 점프로 넘었다. 첫 담장에 착지한 위치에서 별도 이동 없이 다음 Space로 두 번째 담장을 탔다. 공원, 골목, 옥상 길과 계단 회귀를 통과했고 경찰은 높아진 옥상까지 접근했다. 이전에 보고한 옥상 정지 표적은 이번 14초 시험에서도 검거되지 않았다. [빌드](Evidence/Raw/doran-a01-parkour-final-build.log), [렌더링 자동 입력](Evidence/Raw/local-host-20261202-140506.log), [연속 오르기 화면](Evidence/Raw/doran-a01-wall-chain.png).
+- **플레이 재확인 대기.** 수정 앱 `Builds/Mac/DoranVillageA01Parkour.app`을 준비 시간 20초로 열었다. 실제 플레이에서 높은 벽을 이어서 오르는 타이밍과 낮은 턱의 조작감을 확인한다. [Mac 실행](README.md#도란마을-a-01-레벨-디자인-테스트), [플레이용 로비](Evidence/Raw/local-host-20261202-140623.log).
+
+## Neighborhood Prototype P1
+
+**메인 동네 블록아웃 구현과 Mac 자동 검증 통과. 사용자 플레이 검증 대기.** 로컬 `codex/chase-vertical-neighborhood`의 공유 기준은 `79db8bb`, 이전 검증 게임 코드 기준은 `1c81a45`다. P1은 이 작업 트리의 로컬 변경이다. 기존 추격 씬과 앱, 기본 작업 폴더의 v4 변경은 보존했다.
+
+- **기존 맵 조사.** 바닥은 84×70유닛이고, 8개 순찰 지점의 NavMesh 한 바퀴는 446.9유닛이다. 순찰 속도 5를 적용하면 약 89초다. 앞선 12월 2일 자동 입력에서 W/S 왕복 45초 동안 404.7유닛을 이동했다. 놀이터 엄폐물과 기존 중앙 벽은 시야를 끊고, 주요 고지대 8곳에는 경찰 접근로가 있다. 기존 테라스는 점프 없이 오를 수 있고 경찰도 실제 경사면을 따라 올라갔다. [기존 맵 경로 실측](Evidence/Raw/main-neighborhood-scene-final.log), [이전 이동](Evidence/Raw/local-host-20261202-013159.log), [이전 추격](Evidence/Raw/local-host-20261202-114959.log).
+- **구현.** Work 연구의 340×280 후보를 참고하고 경찰 한 명의 순찰 속도 5, 발견 거리 26, 도둑 질주 20에 맞춰 첫 블록아웃을 136×112유닛으로 잡았다. 놀이터와 주택 골목에서 동쪽으로 가면 지상 도로, 시야를 가리는 통로, 울타리 → 데크 → 지붕의 파쿠르로 갈라진다. 세 길은 북쪽에서 합쳐져 감옥으로 이어진다. 추가한 고지대 2곳에는 기존 테라스와 같은 형태의 속이 찬 경찰 경사로가 있다. 상가와 학교는 북쪽에 외곽 구획을 잡았다. 기존 60초 준비, 300초 생존, 구금과 수동 구출 규칙을 재사용한다. [새 씬](Assets/Scenes/MainNeighborhood.unity), [플레이 방법](README.md#메인-동네-맵-p1-실행).
+- **Mac 단일 창 자동 검증.** 같은 갈림길에서 같은 출구까지 도로 4.37초, 은신 통로 3.27초, 울타리 넘기와 두 번 오르기 7.25초를 기록했다. 파쿠르 시간은 화면 캡처 대기 0.4초를 포함한다. 출구에서 서쪽 구출 발판까지 실제 입력으로 6.52초에 도달했다. 통로 진입 후 경찰이 추격에서 수색으로 바뀌고 추적을 해제했다. 경사로 북쪽에 배치한 경찰이 지붕으로 직접 올라 2.20초에 정지한 도둑을 검거했다. [실행 로그](Evidence/Raw/local-host-20261202-122120.log), [뒷마당 화면](Evidence/Raw/main-neighborhood-yard.png).
+- **순찰과 고지대 접근.** 새 순찰 21개 지점의 연속 구간과 고지대 10곳, 감옥 양쪽의 구출·석방 지점이 연결됐다. 경로 합계는 801.6유닛이며 5유닛/초로 환산한 순찰은 약 160초다. 실제 라운드의 순찰 간격은 추격과 수색에 따라 달라진다. [NavMesh 검사와 실제 추격 로그](Evidence/Raw/local-host-20261202-122120.log).
+- **빌드와 두 프로세스 자동 회귀.** 최종 앱은 빌드 오류 0개, 물리 조준 4개, 라운드 11개, 물건 회귀 9개를 통과했다. 양쪽 감옥 접근과 동쪽 울타리 파쿠르, 검거와 아이템 드롭, 1.2초 구출과 보호, 승패와 재시작을 확인했다. 초기 시험에서 클라이언트 기동이 늦었고, 마감 시각을 비교하는 검사 메시지는 정확한 값을 전달하도록 라운드의 바이너리 직렬화를 재사용했다. 이후 두 프로세스로 재검증했다. 최종 앱의 기본 포트 7777 로비와 렌더링 시작도 확인했다. [최종 빌드](Evidence/Raw/build-neighborhood-20261202-122353.log), [라운드 호스트](Evidence/Raw/main-neighborhood-peer-round-host.log), [라운드 클라이언트](Evidence/Raw/main-neighborhood-peer-round-client.log), [물건 호스트](Evidence/Raw/main-neighborhood-peer-items-host.log), [물건 클라이언트](Evidence/Raw/main-neighborhood-peer-items-client.log), [플레이용 로비](Evidence/Raw/local-host-20261202-122607.log).
+- **사용자 확인 대기.** 외길처럼 느껴지는 구간, 경찰에게 쫓길 때 세 길을 고르게 되는지, 지붕에서 체류할 때의 위협과 감옥 구출 동선은 플레이로 확인한다. 이 빌드의 피드백을 받은 뒤 P2를 시작한다.
+
+### 메인 맵 경사로 접합부 보정
+
+- **사용자 피드백과 재현.** 12월 2일 20초 준비로 실행한 메인 맵에서 사용자가 오르막 끝에 걸리고 일부는 통과할 수 없다고 보고했다. 플레이 로그에서 코트 경사로 상단에 머문 위치를 확인했다. 수정 전 빌드에 W와 W+Shift를 넣었을 때 10곳 중 7곳에서 양쪽 조건이 모두 막혔다. 코트는 W를 3.20초 입력해도 x=19.26에서 더 진행하지 못했다. [사용자 실행](Evidence/Raw/local-host-20261202-122758.log), [수정 전 자동 재현](Evidence/Raw/main-neighborhood-ramps-before.log).
+- **구현.** 메인 맵에서 직선 경사판 7곳과 뒷마당 경사로 2곳을 속이 찬 메시로 구성했다. 발판 약 2유닛 전부터 같은 높이의 평평한 면으로 바뀐다. 주황 담장 쪽 입구는 중앙 벽 옆으로 옮겼다. 이전에 보정한 놀이터 테라스도 같은 시험에 포함했다.
+- **자동 검증 및 사용자 재확인 대기.** Mac 자동 입력으로 10곳의 중앙 걷기와 중심에서 0.55유닛 벗어난 달리기를 확인했다. 20개 조건 모두 Space를 쓰지 않고 통과했으며, 코트는 W로 1.60초 만에 x=16.05에 도달했다. 초기 내리막 시험은 정지 목표를 넘겨 실패했다. 지상 착지와 북쪽 길 연결을 검사하도록 수정한 뒤 메인 맵 7항목을 모두 통과했다. 새 순찰 21개 지점과 고지대 10곳이 연결됐고, 순찰 경로 819.4유닛은 속도 5 기준 약 164초다. 두 프로세스 라운드 11개와 물건 9개도 통과했다. 수정 앱은 `Builds/Mac/MainNeighborhoodRamps.app`이며 기존 창은 이전 앱을 실행 중이다. [최종 빌드](Evidence/Raw/main-neighborhood-ramps-verified-build.log), [오르막](Evidence/Raw/local-host-20261202-124124.log), [메인 맵](Evidence/Raw/main-neighborhood-ramps-verified-p1.log), [라운드](Evidence/Raw/main-neighborhood-ramps-round-host.log), [물건](Evidence/Raw/main-neighborhood-ramps-items-host.log).
 
 ## 놀이터 테라스 경사로 보정
 
@@ -155,11 +349,10 @@ v1 경찰 증거: `Evidence/POLICE_PROTOTYPE_RESULT.json`; 원본 `build-chase-2
 아래 블록은 첫 v3 아트 빌드의 Daily Close 기록이다. 이후 v3 후속 빌드와 v4 결과는 문서 상단에 있다.
 
 <!-- game-daily:begin -->
-## 최근 개발 종료: 2026-11-27 (KST)
-기록: [일일 개발 기록](docs/daily/2026-11-27.md). 기준 `a6d2d00`, 브랜치 `codex/chase-v3-art`.
+## 최근 개발 종료: 2026-12-03 (KST)
+기록: [일일 개발 기록](docs/daily/2026-12-03.md). 기준 `888f2c3`, 브랜치 `codex/core-parkour-e02`.
 
 다음 우선 작업:
-1. v3 30~60초 사용자 추격 플레이 — 완료: 경찰 구분, 노란 예고와 옆 회피, 주황 벽 손 짚기에서 본 점을 기록한다. / 선행: 기본 포트의 v3 Mac 빌드
-2. 피드백 반영 후 Feature Close 마감 — 완료: 재현된 문제에 필요한 수정을 검증하고 사용자 결과를 PROJECT_STATE에 반영한다. / 선행: 사용자 플레이 결과
-3. 승인된 v3 변경 공유 — 완료: 승인 범위에서 커밋·최초 push 후 개발 브랜치의 문서와 SHA를 확인한다. / 선행: 기능 마감과 사용자 Git 승인
+1. 같은 시작점에서 E01과 E02를 직접 조작한다 — 완료: 벽 연결 입력, 이동 표현과 두 카메라, 테라스에서의 추격 압박을 각각 평가했다 / 선행: 사용자 직접 Mac 플레이
+2. 플레이 피드백과 자동 결과를 함께 보고 후속 튜닝 범위를 정한다 — 완료: 재현 가능한 사용자 동선과 조정 대상 설정을 기록했다 / 선행: E02 사용자 비교 피드백
 <!-- game-daily:end -->

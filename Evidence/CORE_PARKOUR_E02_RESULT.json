@@ -1,0 +1,320 @@
+{
+  "experiment": "E02",
+  "date_kst": "2026-12-03",
+  "status": "playtest_pending",
+  "source": {
+    "branch": "codex/core-parkour-e02",
+    "base_sha": "888f2c3dff6e4c271879e01a1253cdc869f77209",
+    "source_sha256": "c004fefd0d8be2d9022995bcf250ad09defae35f3ef4b45cbaf1dfedd3dd8a21",
+    "settings_assets_sha256": "39a3b21c7e7c9e840ade73e281e1f56dd5b18d72fe2708681b076fbf73f638bd",
+    "working_tree_changed": true
+  },
+  "build": {
+    "build_guid": "822dd1b7d3dc4328b2f44e0de00ee41b",
+    "built_at_utc": "2026-12-03T10:36:50+00:00",
+    "application": "Builds/Mac/CoreExperienceV2.app",
+    "build_payload_sha256": "f351e2b6821339dfdd69af8b68e67dc77c9db9dec242a655d1276943579cec33",
+    "build_inputs_before": {
+      "branch": "codex/core-parkour-e02",
+      "base_sha": "888f2c3dff6e4c271879e01a1253cdc869f77209",
+      "source_sha256": "c004fefd0d8be2d9022995bcf250ad09defae35f3ef4b45cbaf1dfedd3dd8a21",
+      "settings_assets_sha256": "39a3b21c7e7c9e840ade73e281e1f56dd5b18d72fe2708681b076fbf73f638bd",
+      "working_tree_changed": true
+    },
+    "build_inputs_after": {
+      "branch": "codex/core-parkour-e02",
+      "base_sha": "888f2c3dff6e4c271879e01a1253cdc869f77209",
+      "source_sha256": "c004fefd0d8be2d9022995bcf250ad09defae35f3ef4b45cbaf1dfedd3dd8a21",
+      "settings_assets_sha256": "39a3b21c7e7c9e840ade73e281e1f56dd5b18d72fe2708681b076fbf73f638bd",
+      "working_tree_changed": true
+    },
+    "build_log": "Evidence/Raw/build-core-experience-20261203-193605.log"
+  },
+  "preserved_application": {
+    "application": "Builds/Mac/E01Baseline.app",
+    "manifest": "Builds/Mac/E01Baseline.build.json",
+    "runtime_build_guid": "6c625f6d9df747caa7134ed1f8642ff8",
+    "build_payload_sha256": "3a5db7eda6bdea8fc435d3e998956185bf51696dd6baf4d28db7714db16f2fad"
+  },
+  "scenario": {
+    "scene": "CoreExperienceV2",
+    "camera": "third_person",
+    "players": 1,
+    "preparation_seconds": 3.0,
+    "hunt_seconds": 75.0,
+    "police_start": {
+      "x": 0.0,
+      "y": 0.08333349227905273,
+      "z": -43.999996185302734
+    },
+    "thief_start": {
+      "x": -2.4600000381469727,
+      "y": 3.4000000953674316,
+      "z": -27.0
+    },
+    "unity": "6000.3.5f2",
+    "headless": true,
+    "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O"
+  },
+  "settings": {
+    "police_ground_speed_u_s": 29.0,
+    "thief_sprint_u_s": 22.0,
+    "thief_special_horizontal_cap_u_s": 34.0,
+    "wall_entry_u_s": 15.0,
+    "wall_max_seconds": 0.7799999713897705,
+    "depth_wall_timing_center_seconds": 0.34,
+    "depth_wall_air_rise_cap_u": 8.25,
+    "depth_police_route_min_air_clearance_u": 1.45,
+    "depth_police_route_min_observed_speed_u_s": 17,
+    "police_default_memory_seconds": 3.5,
+    "police_active_interception_memory_seconds": 6.2
+  },
+  "original_app_reproduction": {
+    "original_result": "Evidence/Raw/E02-baseline/result.json",
+    "scenarios": {
+      "wall_escape:A": {
+        "attempts": 3,
+        "outcomes": {
+          "escaped": 3
+        },
+        "median_metrics": {
+          "escapeSeconds": 5.527
+        }
+      }
+    }
+  },
+  "paired_pursuit": {
+    "original_result": "Evidence/Raw/E02-pursuit-g5c2hxf0/result.json",
+    "scenarios": {
+      "wall_escape:E01": {
+        "attempts": 3,
+        "outcomes": {
+          "escaped": 3
+        },
+        "median_metrics": {
+          "escapeSeconds": 5.533,
+          "reacquisitions": 0,
+          "thiefPeakSpeed": 34.234,
+          "policeChasePeakSpeed": 29.0
+        }
+      },
+      "wall_escape:E02": {
+        "attempts": 3,
+        "outcomes": {
+          "captured": 3
+        },
+        "median_metrics": {
+          "captureSeconds": 5.26,
+          "firstWarningSeconds": 4.935,
+          "reacquisitions": 1,
+          "thiefPeakSpeed": 34.0,
+          "policeChasePeakSpeed": 29.0
+        }
+      }
+    }
+  },
+  "movement_routes": {
+    "original_result": "Evidence/Raw/E02-routes-1b61a57p/result.json",
+    "scenarios": {
+      "ground_route:route": {
+        "attempts": 3,
+        "outcomes": {
+          "route_complete": 3
+        },
+        "median_metrics": {
+          "seconds": 5.717,
+          "thiefDistance": 120.043,
+          "thiefMeanSpeed": 20.999,
+          "thiefPeakSpeed": 22.0,
+          "peakRise": 4.272,
+          "peakAirGain": 0.125,
+          "wallVisits": 0
+        }
+      },
+      "wall_route:route": {
+        "attempts": 3,
+        "outcomes": {
+          "route_complete": 3
+        },
+        "median_metrics": {
+          "seconds": 2.549,
+          "thiefDistance": 66.831,
+          "thiefMeanSpeed": 26.216,
+          "thiefPeakSpeed": 34.0,
+          "peakRise": 5.693,
+          "peakAirGain": 5.821,
+          "wallVisits": 2
+        }
+      }
+    }
+  },
+  "timing": {
+    "original_result": "Evidence/Raw/E02-timing-bfiooug1/result.json",
+    "scenarios": {
+      "wall_route:early": {
+        "attempts": 3,
+        "outcomes": {
+          "route_incomplete": 2,
+          "route_complete": 1
+        },
+        "median_metrics": {
+          "peakRise": 2.574,
+          "wallVisits": 1,
+          "peakAirGain": 2.701
+        },
+        "completion_time_median_seconds": 2.284,
+        "first_wall_jump_sample": {
+          "wall_seconds": 0.117,
+          "before_u_s": 28.28,
+          "after_u_s": 28.68,
+          "outward_input": 0.0
+        },
+        "first_wall_jump_log": "Evidence/Raw/E02-timing-bfiooug1/wall_route-early-01.log"
+      },
+      "wall_route:window": {
+        "attempts": 3,
+        "outcomes": {
+          "route_complete": 3
+        },
+        "median_metrics": {
+          "peakRise": 4.96,
+          "wallVisits": 2,
+          "peakAirGain": 5.088
+        },
+        "completion_time_median_seconds": 2.317,
+        "first_wall_jump_sample": {
+          "wall_seconds": 0.367,
+          "before_u_s": 34.0,
+          "after_u_s": 34.0,
+          "outward_input": 0.0
+        },
+        "first_wall_jump_log": "Evidence/Raw/E02-timing-bfiooug1/wall_route-window-01.log"
+      },
+      "wall_route:late": {
+        "attempts": 3,
+        "outcomes": {
+          "route_incomplete": 3
+        },
+        "median_metrics": {
+          "peakRise": 3.477,
+          "wallVisits": 1,
+          "peakAirGain": 3.605
+        },
+        "completion_time_median_seconds": null,
+        "first_wall_jump_sample": {
+          "wall_seconds": 0.617,
+          "before_u_s": 34.0,
+          "after_u_s": 31.51,
+          "outward_input": 0.0
+        },
+        "first_wall_jump_log": "Evidence/Raw/E02-timing-bfiooug1/wall_route-late-01.log"
+      },
+      "wall_route:angled": {
+        "attempts": 3,
+        "outcomes": {
+          "route_complete": 3
+        },
+        "median_metrics": {
+          "peakRise": 6.322,
+          "wallVisits": 2,
+          "peakAirGain": 6.45
+        },
+        "completion_time_median_seconds": 2.899,
+        "first_wall_jump_sample": {
+          "wall_seconds": 0.367,
+          "before_u_s": 34.0,
+          "after_u_s": 34.0,
+          "outward_input": 0.48
+        },
+        "first_wall_jump_log": "Evidence/Raw/E02-timing-bfiooug1/wall_route-angled-01.log"
+      }
+    }
+  },
+  "repeat_attempts": {
+    "original_result": "Evidence/Raw/E02-repeat-x_orj9vp/result.json",
+    "scenarios": {
+      "wall_escape:repeat": {
+        "attempts": 2,
+        "outcomes": {
+          "captured": 2
+        },
+        "median_metrics": {
+          "captureSeconds": 16.306,
+          "escapeSeconds": 7.497,
+          "completedLoops": 0.0,
+          "wallVisits": 2.0
+        }
+      }
+    }
+  },
+  "regression": {
+    "python_tests": 11,
+    "stationary_roof_capture_seconds": 1.33,
+    "reachable_roof_surfaces": 3,
+    "logs": {
+      "straight-host": "Evidence/Raw/E02-straight-host.log",
+      "round-host": "Evidence/Raw/E02-round-host.log",
+      "network-host": "Evidence/Raw/E02-network-host.log",
+      "network-client": "Evidence/Raw/E02-network-client.log",
+      "items-host": "Evidence/Raw/E02-items-host.log",
+      "integration-host": "Evidence/Raw/E02-integration-host.log",
+      "movement-host": "Evidence/Raw/E02-movement-host.log",
+      "practice-host": "Evidence/Raw/E02-practice-host.log",
+      "clip-host": "Evidence/Raw/E02-clip-host.log",
+      "clip-first-host": "Evidence/Raw/E02-clip-first-host.log"
+    },
+    "lobby_log": "Evidence/Raw/local-host-20261203-194509.log"
+  },
+  "performance": {
+    "condition": "Apple M1 Metal, 960×540, 60 FPS target, focused foreground, solo 30-second practice route",
+    "runs_in_order": [
+      {
+        "profile": "E01",
+        "fps": 59.73,
+        "p95_ms": 17.18,
+        "waypoints": 28,
+        "focused_frames": 1793,
+        "sample_frames": 1793,
+        "log": "Evidence/Raw/E02-perf-A1-performance-host.log"
+      },
+      {
+        "profile": "E02",
+        "fps": 59.87,
+        "p95_ms": 16.72,
+        "waypoints": 28,
+        "focused_frames": 1796,
+        "sample_frames": 1796,
+        "log": "Evidence/Raw/E02-perf-B1-performance-host.log"
+      },
+      {
+        "profile": "E02",
+        "fps": 59.73,
+        "p95_ms": 17.14,
+        "waypoints": 28,
+        "focused_frames": 1793,
+        "sample_frames": 1793,
+        "log": "Evidence/Raw/E02-perf-B2-performance-host.log"
+      },
+      {
+        "profile": "E01",
+        "fps": 59.8,
+        "p95_ms": 17.02,
+        "waypoints": 28,
+        "focused_frames": 1794,
+        "sample_frames": 1794,
+        "log": "Evidence/Raw/E02-perf-A2-performance-host.log"
+      }
+    ]
+  },
+  "media": {
+    "third_person_comparison": "docs/media/core-parkour-e02/mac-wall-comparison.mp4",
+    "comparison_legacy_profile_log": "Evidence/Raw/E02-legacy-clip-host.log",
+    "first_person_wall": "docs/media/core-parkour-e02/wall-first-person.png",
+    "third_person_wall": "docs/media/core-parkour-e02/wall-third-person.png"
+  },
+  "limits": [
+    "Designated scripted routes and a stationary rooftop test on a single Mac.",
+    "The wall route repeat exercise was interrupted by arrest before the first lap ended.",
+    "The clip is game capture with automated inputs and no audio. E02 human control feel is pending."
+  ]
+}

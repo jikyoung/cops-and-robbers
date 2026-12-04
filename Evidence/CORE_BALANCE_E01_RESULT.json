@@ -1,0 +1,1322 @@
+{
+  "experiment_id": "E01",
+  "date_kst": "2026-12-03",
+  "branch": "codex/core-balance-e01",
+  "base_sha": "888f2c3dff6e4c271879e01a1253cdc869f77209",
+  "scope": "Mac loopback single host, headless scripted trials; direct player evaluation pending",
+  "build_guid": "6c625f6d9df747caa7134ed1f8642ff8",
+  "build_payload_sha256": "3a5db7eda6bdea8fc435d3e998956185bf51696dd6baf4d28db7714db16f2fad",
+  "build_log": "Evidence/Raw/build-core-experience-20261203-184206.log",
+  "environment": {
+    "os": "macOS-26.6.2-arm64-arm-64bit-Mach-O",
+    "machine": "arm64",
+    "port": 8062,
+    "headless": true,
+    "requested_window": [
+      960,
+      540
+    ]
+  },
+  "source_at_execution": {
+    "branch": "codex/core-balance-e01",
+    "base_sha": "888f2c3dff6e4c271879e01a1253cdc869f77209",
+    "source_sha256": "1e4c550da04c4e9bdc19b4892e181dffe2dbb0c199b9ef21f7504a9a97927a27",
+    "settings_assets_sha256": "f989c1b522bf374a079f42bd67c55e4a69e9010c375bb4c8f3479d7ca17b0c82",
+    "working_tree_changed": true
+  },
+  "baseline_application": "../core-experience-v2/Builds/Mac/CoreExperienceV2.app",
+  "experiment_application": "Builds/Mac/CoreExperienceV2.app",
+  "runs": {
+    "pursuit": {
+      "result_log": "Evidence/Raw/E01-xwn6n5zk/result.json",
+      "status": "passed",
+      "plan": {
+        "repetitions_per_variant": 5,
+        "process_timeout_seconds": 40,
+        "cases": [
+          "straight",
+          "wall_escape"
+        ]
+      },
+      "sampled_setup": {
+        "straight:A": {
+          "scene": "CoreExperienceV2",
+          "mode": "straight",
+          "buildGuid": "6c625f6d9df747caa7134ed1f8642ff8",
+          "unity": "6000.3.5f2",
+          "camera": "third_person",
+          "input": "forward_sprint",
+          "headless": true,
+          "players": 1,
+          "frameCap": 60,
+          "width": 640,
+          "height": 480,
+          "walk": 11.0,
+          "sprint": 22.0,
+          "top": 34.0,
+          "groundAcceleration": 145.0,
+          "groundBrake": 185.0,
+          "airAcceleration": 58.0,
+          "jumpSteering": 18.0,
+          "jumpSpeed": 15.0,
+          "gravity": -9.8100004196167,
+          "gravityScale": 2.990000009536743,
+          "fallMultiplier": 1.5800000429153442,
+          "wallEntrySpeed": 15.0,
+          "wallAcceleration": 35.0,
+          "wallSeconds": 0.7799999713897705,
+          "wallJumpOut": 19.0,
+          "wallJumpUp": 11.5,
+          "fixedDeltaSeconds": 0.019999992102384567,
+          "preparationSeconds": 3.0,
+          "huntSeconds": 75.0,
+          "initialGap": 11.0,
+          "routeLimitSeconds": 5.0,
+          "thiefStart": {
+            "x": -18.0,
+            "y": 3.4000000953674316,
+            "z": -14.0
+          },
+          "policeStart": {
+            "x": -18.0,
+            "y": 0.08333349227905273,
+            "z": -25.0
+          },
+          "thiefHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "policeHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "police": {
+            "flatChase": 29.0,
+            "climb": 15.0,
+            "acceleration": 92.0,
+            "turnRate": 540.0,
+            "sightDistance": 26.0,
+            "sightHalfAngle": 65.0,
+            "hearingDistance": 27.0,
+            "trailSeconds": 3.5,
+            "searchSpeed": 19.0,
+            "investigateSpeed": 14.0,
+            "investigationSeconds": 3.200000047683716,
+            "warningSeconds": 0.30000001192092896,
+            "warningTurnFraction": 0.25,
+            "warningSpeedLimit": 29.0,
+            "warningRange": 4.800000190734863,
+            "warningClearance": 3.5999999046325684,
+            "warningTurnRate": 540.0,
+            "lungeSpeed": 39.0,
+            "lungeSeconds": 0.2199999988079071,
+            "missRecoverySeconds": 1.0499999523162842,
+            "grabReach": 1.350000023841858
+          }
+        },
+        "straight:B": {
+          "scene": "CoreExperienceV2",
+          "mode": "straight",
+          "buildGuid": "6c625f6d9df747caa7134ed1f8642ff8",
+          "unity": "6000.3.5f2",
+          "camera": "third_person",
+          "input": "forward_sprint",
+          "headless": true,
+          "players": 1,
+          "frameCap": 60,
+          "width": 640,
+          "height": 480,
+          "walk": 11.0,
+          "sprint": 22.0,
+          "top": 34.0,
+          "groundAcceleration": 145.0,
+          "groundBrake": 185.0,
+          "airAcceleration": 58.0,
+          "jumpSteering": 18.0,
+          "jumpSpeed": 15.0,
+          "gravity": -9.8100004196167,
+          "gravityScale": 2.990000009536743,
+          "fallMultiplier": 1.5800000429153442,
+          "wallEntrySpeed": 15.0,
+          "wallAcceleration": 35.0,
+          "wallSeconds": 0.7799999713897705,
+          "wallJumpOut": 19.0,
+          "wallJumpUp": 11.5,
+          "fixedDeltaSeconds": 0.019999992102384567,
+          "preparationSeconds": 3.0,
+          "huntSeconds": 75.0,
+          "initialGap": 11.0,
+          "routeLimitSeconds": 5.0,
+          "thiefStart": {
+            "x": -18.0,
+            "y": 3.4000000953674316,
+            "z": -14.0
+          },
+          "policeStart": {
+            "x": -18.0,
+            "y": 0.08333349227905273,
+            "z": -25.0
+          },
+          "thiefHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "policeHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "police": {
+            "flatChase": 26.0,
+            "climb": 15.0,
+            "acceleration": 92.0,
+            "turnRate": 540.0,
+            "sightDistance": 26.0,
+            "sightHalfAngle": 65.0,
+            "hearingDistance": 27.0,
+            "trailSeconds": 3.5,
+            "searchSpeed": 19.0,
+            "investigateSpeed": 14.0,
+            "investigationSeconds": 3.200000047683716,
+            "warningSeconds": 0.30000001192092896,
+            "warningTurnFraction": 0.25,
+            "warningSpeedLimit": 29.0,
+            "warningRange": 4.800000190734863,
+            "warningClearance": 3.5999999046325684,
+            "warningTurnRate": 540.0,
+            "lungeSpeed": 39.0,
+            "lungeSeconds": 0.2199999988079071,
+            "missRecoverySeconds": 1.0499999523162842,
+            "grabReach": 1.350000023841858
+          }
+        },
+        "wall_escape:A": {
+          "scene": "CoreExperienceV2",
+          "mode": "wall_escape",
+          "buildGuid": "6c625f6d9df747caa7134ed1f8642ff8",
+          "unity": "6000.3.5f2",
+          "camera": "third_person",
+          "input": "sprint_wall_jumps",
+          "headless": true,
+          "players": 1,
+          "frameCap": 60,
+          "width": 640,
+          "height": 480,
+          "walk": 11.0,
+          "sprint": 22.0,
+          "top": 34.0,
+          "groundAcceleration": 145.0,
+          "groundBrake": 185.0,
+          "airAcceleration": 58.0,
+          "jumpSteering": 18.0,
+          "jumpSpeed": 15.0,
+          "gravity": -9.8100004196167,
+          "gravityScale": 2.990000009536743,
+          "fallMultiplier": 1.5800000429153442,
+          "wallEntrySpeed": 15.0,
+          "wallAcceleration": 35.0,
+          "wallSeconds": 0.7799999713897705,
+          "wallJumpOut": 19.0,
+          "wallJumpUp": 11.5,
+          "fixedDeltaSeconds": 0.019999992102384567,
+          "preparationSeconds": 3.0,
+          "huntSeconds": 75.0,
+          "initialGap": 17.17706298828125,
+          "routeLimitSeconds": 9.0,
+          "thiefStart": {
+            "x": -2.4600000381469727,
+            "y": 3.4000000953674316,
+            "z": -27.0
+          },
+          "policeStart": {
+            "x": 0.0,
+            "y": 0.08333349227905273,
+            "z": -43.999996185302734
+          },
+          "thiefHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "policeHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "police": {
+            "flatChase": 29.0,
+            "climb": 15.0,
+            "acceleration": 92.0,
+            "turnRate": 540.0,
+            "sightDistance": 26.0,
+            "sightHalfAngle": 65.0,
+            "hearingDistance": 27.0,
+            "trailSeconds": 3.5,
+            "searchSpeed": 19.0,
+            "investigateSpeed": 14.0,
+            "investigationSeconds": 3.200000047683716,
+            "warningSeconds": 0.30000001192092896,
+            "warningTurnFraction": 0.25,
+            "warningSpeedLimit": 29.0,
+            "warningRange": 4.800000190734863,
+            "warningClearance": 3.5999999046325684,
+            "warningTurnRate": 540.0,
+            "lungeSpeed": 39.0,
+            "lungeSeconds": 0.2199999988079071,
+            "missRecoverySeconds": 1.0499999523162842,
+            "grabReach": 1.350000023841858
+          }
+        },
+        "wall_escape:B": {
+          "scene": "CoreExperienceV2",
+          "mode": "wall_escape",
+          "buildGuid": "6c625f6d9df747caa7134ed1f8642ff8",
+          "unity": "6000.3.5f2",
+          "camera": "third_person",
+          "input": "sprint_wall_jumps",
+          "headless": true,
+          "players": 1,
+          "frameCap": 60,
+          "width": 640,
+          "height": 480,
+          "walk": 11.0,
+          "sprint": 22.0,
+          "top": 34.0,
+          "groundAcceleration": 145.0,
+          "groundBrake": 185.0,
+          "airAcceleration": 58.0,
+          "jumpSteering": 18.0,
+          "jumpSpeed": 15.0,
+          "gravity": -9.8100004196167,
+          "gravityScale": 2.990000009536743,
+          "fallMultiplier": 1.5800000429153442,
+          "wallEntrySpeed": 15.0,
+          "wallAcceleration": 35.0,
+          "wallSeconds": 0.7799999713897705,
+          "wallJumpOut": 19.0,
+          "wallJumpUp": 11.5,
+          "fixedDeltaSeconds": 0.019999992102384567,
+          "preparationSeconds": 3.0,
+          "huntSeconds": 75.0,
+          "initialGap": 17.17706298828125,
+          "routeLimitSeconds": 9.0,
+          "thiefStart": {
+            "x": -2.4600000381469727,
+            "y": 3.4000000953674316,
+            "z": -27.0
+          },
+          "policeStart": {
+            "x": 0.0,
+            "y": 0.08333349227905273,
+            "z": -43.999996185302734
+          },
+          "thiefHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "policeHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "police": {
+            "flatChase": 26.0,
+            "climb": 15.0,
+            "acceleration": 92.0,
+            "turnRate": 540.0,
+            "sightDistance": 26.0,
+            "sightHalfAngle": 65.0,
+            "hearingDistance": 27.0,
+            "trailSeconds": 3.5,
+            "searchSpeed": 19.0,
+            "investigateSpeed": 14.0,
+            "investigationSeconds": 3.200000047683716,
+            "warningSeconds": 0.30000001192092896,
+            "warningTurnFraction": 0.25,
+            "warningSpeedLimit": 29.0,
+            "warningRange": 4.800000190734863,
+            "warningClearance": 3.5999999046325684,
+            "warningTurnRate": 540.0,
+            "lungeSpeed": 39.0,
+            "lungeSeconds": 0.2199999988079071,
+            "missRecoverySeconds": 1.0499999523162842,
+            "grabReach": 1.350000023841858
+          }
+        }
+      },
+      "summary": {
+        "straight:A": {
+          "attempts": 5,
+          "test_statuses": {
+            "passed": 5
+          },
+          "outcomes": {
+            "captured": 5
+          },
+          "misses": 0,
+          "escaped": 0,
+          "medians": {
+            "seconds": {
+              "value": 1.7029,
+              "n": 5
+            },
+            "firstSightSeconds": {
+              "value": 0.0,
+              "n": 5
+            },
+            "firstWarningSeconds": {
+              "value": 1.384,
+              "n": 5
+            },
+            "captureSeconds": {
+              "value": 1.7029,
+              "n": 5
+            },
+            "thiefDistance": {
+              "value": 35.6022,
+              "n": 5
+            },
+            "thiefMeanSpeed": {
+              "value": 21.1177,
+              "n": 5
+            },
+            "thiefPeakSpeed": {
+              "value": 22.0001,
+              "n": 5
+            },
+            "policeChaseMeanSpeed": {
+              "value": 28.2384,
+              "n": 5
+            },
+            "policeChasePeakSpeed": {
+              "value": 29.0001,
+              "n": 5
+            },
+            "minGap": {
+              "value": 3.6,
+              "n": 5
+            },
+            "finalGap": {
+              "value": 3.9668,
+              "n": 5
+            }
+          },
+          "gap_by_elapsed_0_2s": [
+            {
+              "from_seconds": 0.0,
+              "median_gap": 11.0403,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.2,
+              "median_gap": 12.2263,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.4,
+              "median_gap": 11.5251,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.6,
+              "median_gap": 10.1251,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.8,
+              "median_gap": 8.725,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.0,
+              "median_gap": 7.325,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.2,
+              "median_gap": 5.9247,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.4,
+              "median_gap": 4.524,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.6,
+              "median_gap": 3.6,
+              "n": 5
+            }
+          ]
+        },
+        "straight:B": {
+          "attempts": 5,
+          "test_statuses": {
+            "passed": 5
+          },
+          "outcomes": {
+            "captured": 5
+          },
+          "misses": 0,
+          "escaped": 0,
+          "medians": {
+            "seconds": {
+              "value": 2.5328,
+              "n": 5
+            },
+            "firstSightSeconds": {
+              "value": 0.0,
+              "n": 5
+            },
+            "firstWarningSeconds": {
+              "value": 2.2145,
+              "n": 5
+            },
+            "captureSeconds": {
+              "value": 2.5328,
+              "n": 5
+            },
+            "thiefDistance": {
+              "value": 53.8683,
+              "n": 5
+            },
+            "thiefMeanSpeed": {
+              "value": 21.4091,
+              "n": 5
+            },
+            "thiefPeakSpeed": {
+              "value": 22.0001,
+              "n": 5
+            },
+            "policeChaseMeanSpeed": {
+              "value": 25.7373,
+              "n": 5
+            },
+            "policeChasePeakSpeed": {
+              "value": 26.0001,
+              "n": 5
+            },
+            "minGap": {
+              "value": 3.6,
+              "n": 5
+            },
+            "finalGap": {
+              "value": 3.9667,
+              "n": 5
+            }
+          },
+          "gap_by_elapsed_0_2s": [
+            {
+              "from_seconds": 0.0,
+              "median_gap": 11.0403,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.2,
+              "median_gap": 12.2263,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.4,
+              "median_gap": 11.8033,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.6,
+              "median_gap": 11.0016,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.8,
+              "median_gap": 10.1926,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.0,
+              "median_gap": 9.3923,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.2,
+              "median_gap": 8.5619,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.4,
+              "median_gap": 7.803,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.6,
+              "median_gap": 7.0022,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.8,
+              "median_gap": 6.1982,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.0,
+              "median_gap": 5.3838,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.2,
+              "median_gap": 4.5463,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.4,
+              "median_gap": 3.6,
+              "n": 5
+            }
+          ]
+        },
+        "wall_escape:A": {
+          "attempts": 5,
+          "test_statuses": {
+            "passed": 5
+          },
+          "outcomes": {
+            "escaped": 5
+          },
+          "misses": 0,
+          "escaped": 5,
+          "medians": {
+            "seconds": {
+              "value": 5.5166,
+              "n": 5
+            },
+            "firstSightSeconds": {
+              "value": 0.0,
+              "n": 5
+            },
+            "escapeSeconds": {
+              "value": 5.5166,
+              "n": 5
+            },
+            "thiefDistance": {
+              "value": 78.3539,
+              "n": 5
+            },
+            "thiefMeanSpeed": {
+              "value": 14.2037,
+              "n": 5
+            },
+            "thiefPeakSpeed": {
+              "value": 34.2345,
+              "n": 5
+            },
+            "policeChaseMeanSpeed": {
+              "value": 25.5032,
+              "n": 5
+            },
+            "policeChasePeakSpeed": {
+              "value": 29.0001,
+              "n": 5
+            },
+            "minGap": {
+              "value": 15.5384,
+              "n": 5
+            },
+            "finalGap": {
+              "value": 34.2056,
+              "n": 5
+            }
+          },
+          "gap_by_elapsed_0_2s": [
+            {
+              "from_seconds": 0.0,
+              "median_gap": 17.255,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.2,
+              "median_gap": 18.423,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.4,
+              "median_gap": 17.6027,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.6,
+              "median_gap": 16.1865,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.8,
+              "median_gap": 15.5442,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.0,
+              "median_gap": 16.1083,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.2,
+              "median_gap": 16.4951,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.4,
+              "median_gap": 17.2946,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.6,
+              "median_gap": 17.9522,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.8,
+              "median_gap": 18.7342,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.0,
+              "median_gap": 23.3958,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.2,
+              "median_gap": 31.5176,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.4,
+              "median_gap": 41.6264,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.6,
+              "median_gap": 52.1474,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.8,
+              "median_gap": 57.4216,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.0,
+              "median_gap": 61.0328,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.2,
+              "median_gap": 61.9854,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.4,
+              "median_gap": 59.6697,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.6,
+              "median_gap": 56.551,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.8,
+              "median_gap": 53.5195,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.0,
+              "median_gap": 50.5921,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.2,
+              "median_gap": 47.7889,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.4,
+              "median_gap": 45.1287,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.6,
+              "median_gap": 42.6406,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.8,
+              "median_gap": 40.5168,
+              "n": 5
+            },
+            {
+              "from_seconds": 5.0,
+              "median_gap": 38.4013,
+              "n": 5
+            },
+            {
+              "from_seconds": 5.2,
+              "median_gap": 36.6033,
+              "n": 5
+            },
+            {
+              "from_seconds": 5.4,
+              "median_gap": 35.1431,
+              "n": 5
+            }
+          ]
+        },
+        "wall_escape:B": {
+          "attempts": 5,
+          "test_statuses": {
+            "passed": 5
+          },
+          "outcomes": {
+            "escaped": 5
+          },
+          "misses": 0,
+          "escaped": 5,
+          "medians": {
+            "seconds": {
+              "value": 5.43,
+              "n": 5
+            },
+            "firstSightSeconds": {
+              "value": 0.0,
+              "n": 5
+            },
+            "escapeSeconds": {
+              "value": 5.43,
+              "n": 5
+            },
+            "thiefDistance": {
+              "value": 78.3542,
+              "n": 5
+            },
+            "thiefMeanSpeed": {
+              "value": 14.4299,
+              "n": 5
+            },
+            "thiefPeakSpeed": {
+              "value": 34.2345,
+              "n": 5
+            },
+            "policeChaseMeanSpeed": {
+              "value": 23.9244,
+              "n": 5
+            },
+            "policeChasePeakSpeed": {
+              "value": 26.0001,
+              "n": 5
+            },
+            "minGap": {
+              "value": 16.8214,
+              "n": 5
+            },
+            "finalGap": {
+              "value": 32.5388,
+              "n": 5
+            }
+          },
+          "gap_by_elapsed_0_2s": [
+            {
+              "from_seconds": 0.0,
+              "median_gap": 17.2172,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.2,
+              "median_gap": 18.3818,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.4,
+              "median_gap": 17.9271,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.6,
+              "median_gap": 17.1072,
+              "n": 5
+            },
+            {
+              "from_seconds": 0.8,
+              "median_gap": 16.9776,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.0,
+              "median_gap": 18.144,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.2,
+              "median_gap": 19.0354,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.4,
+              "median_gap": 20.3822,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.6,
+              "median_gap": 21.7583,
+              "n": 5
+            },
+            {
+              "from_seconds": 1.8,
+              "median_gap": 22.8426,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.0,
+              "median_gap": 27.8129,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.2,
+              "median_gap": 36.2357,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.4,
+              "median_gap": 46.3711,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.6,
+              "median_gap": 56.9283,
+              "n": 5
+            },
+            {
+              "from_seconds": 2.8,
+              "median_gap": 61.7114,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.0,
+              "median_gap": 61.3813,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.2,
+              "median_gap": 58.4401,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.4,
+              "median_gap": 55.352,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.6,
+              "median_gap": 52.3576,
+              "n": 5
+            },
+            {
+              "from_seconds": 3.8,
+              "median_gap": 49.4748,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.0,
+              "median_gap": 46.7234,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.2,
+              "median_gap": 44.1241,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.4,
+              "median_gap": 41.714,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.6,
+              "median_gap": 39.5212,
+              "n": 5
+            },
+            {
+              "from_seconds": 4.8,
+              "median_gap": 37.5996,
+              "n": 5
+            },
+            {
+              "from_seconds": 5.0,
+              "median_gap": 35.95,
+              "n": 5
+            },
+            {
+              "from_seconds": 5.2,
+              "median_gap": 34.4976,
+              "n": 5
+            },
+            {
+              "from_seconds": 5.4,
+              "median_gap": 32.6619,
+              "n": 4
+            }
+          ]
+        }
+      },
+      "trial_logs": [
+        "Evidence/Raw/E01-xwn6n5zk/straight-A-01.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-B-01.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-B-02.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-A-02.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-A-03.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-B-03.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-B-04.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-A-04.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-A-05.log",
+        "Evidence/Raw/E01-xwn6n5zk/straight-B-05.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-A-01.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-B-01.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-B-02.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-A-02.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-A-03.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-B-03.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-B-04.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-A-04.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-A-05.log",
+        "Evidence/Raw/E01-xwn6n5zk/wall_escape-B-05.log"
+      ],
+      "timeout_attempts": 0
+    },
+    "routes": {
+      "result_log": "Evidence/Raw/E01-routes-ktzu_qpq/result.json",
+      "status": "passed",
+      "plan": {
+        "repetitions_per_variant": 3,
+        "process_timeout_seconds": 40,
+        "cases": [
+          "ground_route",
+          "wall_route"
+        ]
+      },
+      "sampled_setup": {
+        "ground_route:route": {
+          "scene": "CoreExperienceV2",
+          "mode": "ground_route",
+          "buildGuid": "6c625f6d9df747caa7134ed1f8642ff8",
+          "unity": "6000.3.5f2",
+          "camera": "third_person",
+          "input": "ground_waypoints_sprint",
+          "headless": true,
+          "players": 1,
+          "frameCap": 60,
+          "width": 640,
+          "height": 480,
+          "walk": 11.0,
+          "sprint": 22.0,
+          "top": 34.0,
+          "groundAcceleration": 145.0,
+          "groundBrake": 185.0,
+          "airAcceleration": 58.0,
+          "jumpSteering": 18.0,
+          "jumpSpeed": 15.0,
+          "gravity": -9.8100004196167,
+          "gravityScale": 2.990000009536743,
+          "fallMultiplier": 1.5800000429153442,
+          "wallEntrySpeed": 15.0,
+          "wallAcceleration": 35.0,
+          "wallSeconds": 0.7799999713897705,
+          "wallJumpOut": 19.0,
+          "wallJumpUp": 11.5,
+          "fixedDeltaSeconds": 0.019999992102384567,
+          "preparationSeconds": 0.0,
+          "huntSeconds": 0.0,
+          "initialGap": -1.0,
+          "routeLimitSeconds": 14.0,
+          "thiefStart": {
+            "x": -2.4600000381469727,
+            "y": 3.4000000953674316,
+            "z": -27.0
+          },
+          "policeStart": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "thiefHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "policeHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "police": {
+            "flatChase": 0.0,
+            "climb": 0.0,
+            "acceleration": 0.0,
+            "turnRate": 0.0,
+            "sightDistance": 0.0,
+            "sightHalfAngle": 0.0,
+            "hearingDistance": 0.0,
+            "trailSeconds": 0.0,
+            "searchSpeed": 0.0,
+            "investigateSpeed": 0.0,
+            "investigationSeconds": 0.0,
+            "warningSeconds": 0.0,
+            "warningTurnFraction": 0.0,
+            "warningSpeedLimit": 0.0,
+            "warningRange": 0.0,
+            "warningClearance": 0.0,
+            "warningTurnRate": 0.0,
+            "lungeSpeed": 0.0,
+            "lungeSeconds": 0.0,
+            "missRecoverySeconds": 0.0,
+            "grabReach": 0.0
+          }
+        },
+        "wall_route:route": {
+          "scene": "CoreExperienceV2",
+          "mode": "wall_route",
+          "buildGuid": "6c625f6d9df747caa7134ed1f8642ff8",
+          "unity": "6000.3.5f2",
+          "camera": "third_person",
+          "input": "sprint_wall_jumps",
+          "headless": true,
+          "players": 1,
+          "frameCap": 60,
+          "width": 640,
+          "height": 480,
+          "walk": 11.0,
+          "sprint": 22.0,
+          "top": 34.0,
+          "groundAcceleration": 145.0,
+          "groundBrake": 185.0,
+          "airAcceleration": 58.0,
+          "jumpSteering": 18.0,
+          "jumpSpeed": 15.0,
+          "gravity": -9.8100004196167,
+          "gravityScale": 2.990000009536743,
+          "fallMultiplier": 1.5800000429153442,
+          "wallEntrySpeed": 15.0,
+          "wallAcceleration": 35.0,
+          "wallSeconds": 0.7799999713897705,
+          "wallJumpOut": 19.0,
+          "wallJumpUp": 11.5,
+          "fixedDeltaSeconds": 0.019999992102384567,
+          "preparationSeconds": 0.0,
+          "huntSeconds": 0.0,
+          "initialGap": -1.0,
+          "routeLimitSeconds": 14.0,
+          "thiefStart": {
+            "x": -2.4600000381469727,
+            "y": 3.4000000953674316,
+            "z": -27.0
+          },
+          "policeStart": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "thiefHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 1.0
+          },
+          "policeHeading": {
+            "x": 0.0,
+            "y": 0.0,
+            "z": 0.0
+          },
+          "police": {
+            "flatChase": 0.0,
+            "climb": 0.0,
+            "acceleration": 0.0,
+            "turnRate": 0.0,
+            "sightDistance": 0.0,
+            "sightHalfAngle": 0.0,
+            "hearingDistance": 0.0,
+            "trailSeconds": 0.0,
+            "searchSpeed": 0.0,
+            "investigateSpeed": 0.0,
+            "investigationSeconds": 0.0,
+            "warningSeconds": 0.0,
+            "warningTurnFraction": 0.0,
+            "warningSpeedLimit": 0.0,
+            "warningRange": 0.0,
+            "warningClearance": 0.0,
+            "warningTurnRate": 0.0,
+            "lungeSpeed": 0.0,
+            "lungeSeconds": 0.0,
+            "missRecoverySeconds": 0.0,
+            "grabReach": 0.0
+          }
+        }
+      },
+      "summary": {
+        "ground_route:route": {
+          "attempts": 3,
+          "test_statuses": {
+            "passed": 3
+          },
+          "outcomes": {
+            "route_complete": 3
+          },
+          "misses": 0,
+          "escaped": 0,
+          "medians": {
+            "seconds": {
+              "value": 5.7169,
+              "n": 3
+            },
+            "thiefDistance": {
+              "value": 120.0493,
+              "n": 3
+            },
+            "thiefMeanSpeed": {
+              "value": 20.9988,
+              "n": 3
+            },
+            "thiefPeakSpeed": {
+              "value": 22.0001,
+              "n": 3
+            }
+          },
+          "gap_by_elapsed_0_2s": []
+        },
+        "wall_route:route": {
+          "attempts": 3,
+          "test_statuses": {
+            "passed": 3
+          },
+          "outcomes": {
+            "route_complete": 3
+          },
+          "misses": 0,
+          "escaped": 0,
+          "medians": {
+            "seconds": {
+              "value": 2.6689,
+              "n": 3
+            },
+            "thiefDistance": {
+              "value": 69.9059,
+              "n": 3
+            },
+            "thiefMeanSpeed": {
+              "value": 26.1925,
+              "n": 3
+            },
+            "thiefPeakSpeed": {
+              "value": 34.2345,
+              "n": 3
+            }
+          },
+          "gap_by_elapsed_0_2s": []
+        }
+      },
+      "trial_logs": [
+        "Evidence/Raw/E01-routes-ktzu_qpq/ground_route-route-01.log",
+        "Evidence/Raw/E01-routes-ktzu_qpq/ground_route-route-02.log",
+        "Evidence/Raw/E01-routes-ktzu_qpq/ground_route-route-03.log",
+        "Evidence/Raw/E01-routes-ktzu_qpq/wall_route-route-01.log",
+        "Evidence/Raw/E01-routes-ktzu_qpq/wall_route-route-02.log",
+        "Evidence/Raw/E01-routes-ktzu_qpq/wall_route-route-03.log"
+      ],
+      "timeout_attempts": 0
+    },
+    "process_timeout_diagnostic": {
+      "result_log": "Evidence/Raw/E01-runner-timeout-hsuckkkw/result.json",
+      "status": "failed",
+      "plan": {
+        "repetitions_per_variant": 2,
+        "process_timeout_seconds": 0.01,
+        "cases": [
+          "straight",
+          "wall_escape"
+        ]
+      },
+      "sampled_setup": {},
+      "summary": {
+        "straight:A": {
+          "attempts": 2,
+          "test_statuses": {
+            "timed_out": 2
+          },
+          "outcomes": {},
+          "misses": 0,
+          "escaped": 0,
+          "medians": {},
+          "gap_by_elapsed_0_2s": []
+        },
+        "straight:B": {
+          "attempts": 2,
+          "test_statuses": {
+            "timed_out": 2
+          },
+          "outcomes": {},
+          "misses": 0,
+          "escaped": 0,
+          "medians": {},
+          "gap_by_elapsed_0_2s": []
+        },
+        "wall_escape:A": {
+          "attempts": 2,
+          "test_statuses": {
+            "timed_out": 2
+          },
+          "outcomes": {},
+          "misses": 0,
+          "escaped": 0,
+          "medians": {},
+          "gap_by_elapsed_0_2s": []
+        },
+        "wall_escape:B": {
+          "attempts": 2,
+          "test_statuses": {
+            "timed_out": 2
+          },
+          "outcomes": {},
+          "misses": 0,
+          "escaped": 0,
+          "medians": {},
+          "gap_by_elapsed_0_2s": []
+        }
+      },
+      "trial_logs": [],
+      "timeout_attempts": 8
+    }
+  },
+  "regression": {
+    "python_unit_tests": {
+      "passed": 11,
+      "experiment_parser_tests": 6
+    },
+    "original_straight": "Evidence/Raw/e01-regression-straight-host.log",
+    "round_rescue_11": "Evidence/Raw/e01-regression-round-host.log",
+    "round_client": "Evidence/Raw/e01-regression-round-client.log",
+    "items_9": "Evidence/Raw/e01-regression-items-host.log",
+    "items_client": "Evidence/Raw/e01-regression-items-client.log",
+    "movement_host": "Evidence/Raw/e01-regression-retry-network-host.log",
+    "movement_client": "Evidence/Raw/e01-regression-retry-network-client.log",
+    "first_movement_runner_attempt": {
+      "outcome": "runner_stopped_before_client_suite_marker",
+      "host": "Evidence/Raw/e01-regression-network-host.log",
+      "client": "Evidence/Raw/e01-regression-network-client.log"
+    }
+  },
+  "play_lobby": {
+    "variant": "B",
+    "port": 8063,
+    "flat_chase_speed": 26,
+    "warning_speed_limit": 29,
+    "log": "Evidence/Raw/local-host-20261203-185104.log",
+    "user_play_evaluated": false
+  }
+}
