@@ -34,6 +34,12 @@ public class PlayerSpawnManager : MonoBehaviour
     // Approve up to 4 players; tell NGO we handle spawning ourselves.
     private void OnApprove(NetworkManager.ConnectionApprovalRequest req, NetworkManager.ConnectionApprovalResponse res)
     {
+        if (CompleteGameMode.Active && req.ClientNetworkId != NetworkManager.ServerClientId)
+        {
+            res.Approved = false;
+            res.Reason = "혼자 플레이하는 게임입니다.";
+            return;
+        }
         int slot = -1;
         for (int i = 0; i < Mathf.Min(4, _spawnPoints.Length); i++)
             if (!_slots.ContainsValue(i)) { slot = i; break; }

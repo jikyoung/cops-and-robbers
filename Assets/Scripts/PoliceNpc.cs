@@ -114,6 +114,7 @@ public partial class PoliceNpc : NetworkBehaviour
         _endedAtEdge = false;
         ResetCoreExperienceTrail();
         ResetWorldFoundation();
+        ResetMissionPatrol();
         _heardImpact = null;
         _nextNoiseAt = 0;
         TargetClientId.Value = ulong.MaxValue;
@@ -155,7 +156,7 @@ public partial class PoliceNpc : NetworkBehaviour
 
     private void Update()
     {
-        if (!IsSpawned) return;
+        if (!IsSpawned || CoreRound.Current?.SoloPaused == true) return;
         AnimateGrab();
         if (!IsServer || !_agent.isOnNavMesh) return;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
@@ -174,8 +175,8 @@ public partial class PoliceNpc : NetworkBehaviour
                 _agent.isStopped = false;
                 Enter(PoliceState.Patrol);
             }
-            if (State.Value == PoliceState.Found && NetworkManager.ServerTime.Time < StateEnd.Value) return;
-            if (State.Value == PoliceState.Released && NetworkManager.ServerTime.Time < StateEnd.Value) return;
+            if (State.Value == PoliceState.Found && PoliceNow < StateEnd.Value) return;
+            if (State.Value == PoliceState.Released && PoliceNow < StateEnd.Value) return;
         }
         if (MovementWorldFoundation.CoreFun && (_traversing || State.Value == PoliceState.Miss) && Time.time >= _nextThink)
         {
@@ -205,7 +206,7 @@ public partial class PoliceNpc : NetworkBehaviour
             target = null;
             foreach (var client in NetworkManager.ConnectedClientsList)
             {
-                if (NetworkManager.ServerTime.Time < _ignoreTargetsUntil) break;
+                if (PoliceNow < _ignoreTargetsUntil) break;
                 var candidate = client.PlayerObject;
                 if (candidate != null && candidate.GetComponent<PlayerCaptureState>().CanBeCaught && CanSee(candidate, true))
                 {
@@ -242,7 +243,7 @@ public partial class PoliceNpc : NetworkBehaviour
                     return;
                 }
             }
-            if (_situationalPolice && !visible && InvestigateImpact()) return;
+            if (_situationalPolice && !CompleteGameMode.Active && !visible && InvestigateImpact()) return;
             if (Time.time - _lastSeen < (_situationalPolice ? CoreTrailMemory : 3))
             {
                 if (_situationalPolice && !visible) SearchCoreTrail();
@@ -266,6 +267,7 @@ public partial class PoliceNpc : NetworkBehaviour
             _suspectClient = ulong.MaxValue;
             _agent.isStopped = false;
         }
+        if (CompleteGameMode.Active && InvestigateTrophy()) return;
         if (_situationalPolice && InvestigateImpact()) return;
         bool wasPatrolling = State.Value == PoliceState.Patrol;
         Enter(PoliceState.Patrol);
@@ -300,7 +302,7 @@ public partial class PoliceNpc : NetworkBehaviour
         Vector3 facing = Vector3.ProjectOnPlane(offset, Vector3.up);
         bool immediate = facing.sqrMagnitude <= clearExposureDistance * clearExposureDistance
             && Mathf.Abs(offset.y - 3.4f) < 2.5f;
-        if (immediate || _suspectClient == candidate.OwnerClientId && NetworkManager.ServerTime.Time >= StateEnd.Value)
+        if (immediate || _suspectClient == candidate.OwnerClientId && PoliceNow >= StateEnd.Value)
         {
             _suspectClient = ulong.MaxValue;
             _agent.isStopped = false;
@@ -390,7 +392,7 @@ public partial class PoliceNpc : NetworkBehaviour
         if (_route == null || _route.Length == 0) return;
         if (ChaseArena.Instance.NearJail(transform.position))
         {
-            _ignoreTargetsUntil = NetworkManager.ServerTime.Time + 2;
+            _ignoreTargetsUntil = PoliceNow + 2;
             _routeIndex = 0;
         }
         _agent.SetDestination(_route[_routeIndex]);
@@ -405,16 +407,21 @@ public partial class PoliceNpc : NetworkBehaviour
     {
         if (State.Value == state) return;
         if (_situationalPolice) _agent.autoBraking = state is not (PoliceState.Found or PoliceState.Chase);
-        double now = NetworkManager.ServerTime.Time;
+        double now = PoliceNow;
         StateStart.Value = now;
         StateEnd.Value = now + duration;
         Debug.Log($"CHASE_STATE {State.Value}->{state} target={TargetClientId.Value}");
+        if (CompleteGameMode.Active && State.Value == PoliceState.Patrol && state != PoliceState.Patrol)
+        {
+            _surveyStep = -1;
+            _zone = -1;
+        }
         State.Value = state;
     }
 
     private void UpdateGrab()
     {
-        double now = NetworkManager.ServerTime.Time;
+        double now = PoliceNow;
         if (State.Value == PoliceState.Windup)
         {
             if (now < StateEnd.Value)
@@ -535,7 +542,7 @@ public partial class PoliceNpc : NetworkBehaviour
 
     private void AnimateGrab()
     {
-        float phase = Mathf.Clamp01((float)((NetworkManager.ServerTime.Time - StateStart.Value) /
+        float phase = Mathf.Clamp01((float)((PoliceNow - StateStart.Value) /
             System.Math.Max(0.01, StateEnd.Value - StateStart.Value)));
         float lean = State.Value switch
         {

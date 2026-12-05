@@ -20,7 +20,7 @@ EDITOR = pathlib.Path('/Applications/Unity/Hub/Editor/6000.3.5f2/Unity.app/Conte
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'experiment-core', 'build-mac', 'build-chase', 'build-neighborhood', 'build-doran', 'build-boramae', 'build-player-experience', 'build-movement-playground', 'build-core-experience', 'build-neighborhood-experience', 'build-foundation', 'build-core-fun', 'build-pvp', 'build-pvp-windows', 'build-windows', 'local-host', 'local-client'])
+    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'experiment-core', 'build-mac', 'build-chase', 'build-neighborhood', 'build-doran', 'build-boramae', 'build-player-experience', 'build-movement-playground', 'build-core-experience', 'build-neighborhood-experience', 'build-foundation', 'build-core-fun', 'build-complete-game', 'build-pvp', 'build-pvp-windows', 'build-windows', 'local-host', 'local-client'])
     parser.add_argument('--editor', type=pathlib.Path, default=EDITOR)
     parser.add_argument('--scenario', action='store_true', help='Opt-in scripted client interaction integration scenario')
     parser.add_argument('--headless', action='store_true', help='Run a network test process without rendering')
@@ -336,6 +336,8 @@ def main():
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildBoramaeMac'])
     elif args.action == 'build-player-experience':
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildPlayerExperienceMac'])
+    elif args.action == 'build-complete-game':
+        command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildCompleteGameMac'])
     elif args.action == 'build-core-fun':
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildCoreFunMac'])
         if args.regenerate_core_fun_scene:
@@ -371,6 +373,7 @@ def main():
     print(f'Running {args.action}. Close this project in the Editor first. Log: {log}', flush=True)
     recorded_app = {'build-core-experience': core_experiment.CORE_APP,
                     'build-neighborhood-experience': neighborhood_experiment.APP,
+                    'build-complete-game': pathlib.Path('Builds/Mac/CompleteGameMVP.app'),
                     'build-core-fun': pathlib.Path('Builds/Mac/CoreFunAlley.app'),
                     'build-foundation': neighborhood_experiment.FOUNDATION_APP}.get(args.action)
     build_inputs = core_experiment.source_snapshot(ROOT) if recorded_app else None

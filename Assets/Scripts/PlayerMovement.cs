@@ -107,7 +107,7 @@ public partial class PlayerMovement : MonoBehaviour
 
     internal CharacterInputFrame ReadCharacterInput()
     {
-        if (!_isPlaying) return default;
+        if (!_isPlaying || CompleteGameUI.BlocksInput) return default;
         if (_sampledFrame != Time.frameCount)
         {
             _sampledFrame = Time.frameCount;
@@ -164,7 +164,7 @@ public partial class PlayerMovement : MonoBehaviour
 
     private void Update()
     {
-        if (!_isPlaying) return;
+        if (!_isPlaying || CompleteGameUI.BlocksInput) return;
 
         var input = ReadCharacterInput();
         HandleLook(input);
@@ -205,7 +205,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (_interaction != null && !_interaction.InputBlocked && _interaction.HeldItem != null &&
             input.IsHeld(CharacterButton.RotateItem)) return;
 
-        var delta = input.LookDelta * _settings.lookSensitivity;
+        var delta = input.LookDelta * (_settings.lookSensitivity * CompleteGameUI.MouseMultiplier);
 
         transform.Rotate(0f, delta.x, 0f);
         _cameraPitch = Mathf.Clamp(_cameraPitch - delta.y, -80f, 80f);

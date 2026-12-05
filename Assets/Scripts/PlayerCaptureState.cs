@@ -106,6 +106,9 @@ public class PlayerCaptureState : NetworkBehaviour
     }
 
     [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
+    public void RequestTrophyHoldRpc(bool held) => CoreRound.Current?.SetTrophyRequest(this, held);
+
+    [Rpc(SendTo.Server, InvokePermission = RpcInvokePermission.Owner)]
     public void RequestRescueRpc(bool held)
     {
         CoreRound.Current?.SetRescueRequest(this, held);

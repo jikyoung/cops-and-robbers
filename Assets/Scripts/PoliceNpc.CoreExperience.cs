@@ -205,7 +205,7 @@ public partial class PoliceNpc
         get
         {
             if (!IsSpawned) return 0;
-            float time = (float)(NetworkManager.ServerTime.Time - StateStart.Value);
+            float time = (float)(PoliceNow - StateStart.Value);
             float extent = State.Value switch
             {
                 PoliceState.Patrol => 29f,

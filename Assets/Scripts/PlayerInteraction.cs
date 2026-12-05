@@ -16,6 +16,7 @@ public class PlayerInteraction : NetworkBehaviour
 
     private PlayerCaptureState _capture;
     private bool _rescueHeld;
+    private bool _trophyHeld;
 
     public PickupItem HeldItem => _heldItem;
     public bool InputBlocked { get; set; }
@@ -36,6 +37,11 @@ public class PlayerInteraction : NetworkBehaviour
         if (!IsSpawned || !IsOwner) return;
         var input = _movement.ReadCharacterInput();
         RefreshHeldItem();
+        if (_trophyHeld && (!input.IsHeld(CharacterButton.Interact) || InputBlocked || CoreRound.Current?.CanStealTrophy(_capture) != true))
+        {
+            _trophyHeld = false;
+            _capture.RequestTrophyHoldRpc(false);
+        }
         if (_rescueHeld && (!input.IsHeld(CharacterButton.Interact) || InputBlocked || CoreRound.Current?.CanRescue(_capture) != true))
         {
             _rescueHeld = false;
@@ -48,6 +54,12 @@ public class PlayerInteraction : NetworkBehaviour
 
     private void HandleInteract()
     {
+        if (CoreRound.Current?.CanStealTrophy(_capture) == true)
+        {
+            _trophyHeld = true;
+            _capture.RequestTrophyHoldRpc(true);
+            return;
+        }
         if (CoreRound.Current?.CanRescue(_capture) == true)
         {
             _rescueHeld = true;

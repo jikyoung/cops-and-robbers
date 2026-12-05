@@ -40,9 +40,10 @@ public partial class PlayerMovement
         var keyboard = Keyboard.current;
         bool f2 = keyboard?.f2Key.wasPressedThisFrame == true;
         bool alternate = neighborhood && keyboard?.vKey.wasPressedThisFrame == true;
-        if (CoreExperienceCourse.Current != null && (f2 || alternate))
+        if (!CompleteGameUI.BlocksInput && CoreExperienceCourse.Current != null && (f2 || alternate))
         {
             TogglePlaygroundView();
+            CompleteGameUI.Current?.RememberCamera(PlaygroundThirdPerson);
             if (neighborhood && MovementPlayground.HasArgument("-neighborhood-key-trace"))
                 Debug.Log($"NEIGHBORHOOD_CAMERA key={(f2 ? "F2" : "V")} view={(PlaygroundThirdPerson ? "third" : "first")} focus={Application.isFocused}");
         }

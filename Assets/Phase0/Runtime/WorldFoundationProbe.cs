@@ -51,6 +51,7 @@ namespace CopsAndRobbers.Phase0
                 _recording = false;
                 if (_recorder != null) yield return _recorder;
             }
+            else if (test is "mission-alarm" or "mission-patrol") yield return TestMissionPolice(test);
             else if (test == "coverage" || test == "police-collision") yield return RunWorldOfficer(test == "coverage");
             else
             {

@@ -105,7 +105,7 @@ namespace CopsAndRobbers.Phase0
             _footsteps.PlayOneShot(_step, running ? 0.31f : 0.22f);
         }
 
-        private static AudioClip Make(string name, float beat, params float[] notes)
+        internal static AudioClip Make(string name, float beat, params float[] notes)
         {
             const int rate = 22050;
             int length = Mathf.RoundToInt(rate * beat);

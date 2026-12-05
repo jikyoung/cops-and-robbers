@@ -24,8 +24,9 @@ namespace CopsAndRobbers.Phase0
         {
             string scene = SceneManager.GetActiveScene().name;
             bool pvp = scene == "PvpPrototypeV01";
-            bool chaseMap = pvp || scene is "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName or NeighborhoodExperience.SceneName or MovementWorldFoundation.SceneName or MovementWorldFoundation.CoreFunScene;
+            bool chaseMap = CompleteGameMode.Active || pvp || scene is "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName or NeighborhoodExperience.SceneName or MovementWorldFoundation.SceneName or MovementWorldFoundation.CoreFunScene;
             string role = Argument("-phase0-role");
+            if (CompleteGameMode.Active) role = "host";
             if (role == null && chaseMap) role = "host";
             if (role != "host" && role != "client") return;
             if (!chaseMap && scene != "Multiplayer") return;
@@ -54,13 +55,28 @@ namespace CopsAndRobbers.Phase0
             // Let upstream PlayerSpawnManager.Start register its approval callbacks first.
             yield return null;
             _network = NetworkManager.Singleton;
-            if (_network == null) { Debug.LogError("PHASE0_NET FAIL no NetworkManager"); yield break; }
+            if (_network == null) { StartupFailure("NetworkManager를 찾을 수 없습니다."); yield break; }
             ushort port = 7777;
             string portArgument = Argument("-phase0-port");
             if (portArgument != null && (!ushort.TryParse(portArgument, out port) || port == 0))
             {
                 Debug.LogError("PHASE0_NET FAIL invalid port");
                 yield break;
+            }
+            // Other prototype windows may already own the usual port. A private solo host
+            // has no remote peers and can let the OS assign a port without disturbing them.
+            if (CompleteGameMode.Active && portArgument == null)
+            {
+                try
+                {
+                    using var check = new Socket(AddressFamily.InterNetwork, SocketType.Dgram, ProtocolType.Udp);
+                    check.Bind(new IPEndPoint(IPAddress.Loopback, port));
+                }
+                catch (SocketException error) when (error.SocketErrorCode == SocketError.AddressAlreadyInUse)
+                {
+                    port = 0;
+                    Debug.Log("SOLO_HOST default port in use; binding an ephemeral loopback port");
+                }
             }
             bool listenLan = _pvp && _role == "host" && Array.IndexOf(Environment.GetCommandLineArgs(), "-pvp-lan") >= 0;
             string address = _pvp && _role == "client" ? Argument("-pvp-address") ?? "127.0.0.1" : "127.0.0.1";
@@ -76,14 +92,18 @@ namespace CopsAndRobbers.Phase0
             bool started = _role == "host" ? _network.StartHost() : _network.StartClient();
             Debug.Log($"PHASE0_NET start role={_role} port={port} accepted={started}");
             if (_pvp) Debug.Log($"PVP_TRANSPORT role={_role} address={target} bind={bindAddress} port={port}");
-            if (!started) yield break;
+            if (!started)
+            {
+                StartupFailure("로컬 게임을 열 수 없습니다. 다른 게임 창을 닫고 다시 실행해 주세요.");
+                yield break;
+            }
 
             float deadline = Time.realtimeSinceStartup + 20;
             while (!_network.IsConnectedClient || GameManager.Instance == null || !GameManager.Instance.IsSpawned)
             {
                 if (Time.realtimeSinceStartup > deadline)
                 {
-                    Debug.LogError("PHASE0_NET FAIL connection or scene spawn timed out");
+                    StartupFailure("플레이어를 준비하지 못했습니다. 게임을 다시 실행해 주세요.");
                     yield break;
                 }
                 yield return null;
@@ -97,6 +117,7 @@ namespace CopsAndRobbers.Phase0
             if (Argument("-phase0-scenario") == "movement")
                 StartCoroutine(RunMovementSample());
 #endif
+            if (CompleteGameMode.Active) yield break;
             int lastFrame = Time.frameCount;
             float lastTime = Time.realtimeSinceStartup;
             while (_network != null && _network.IsListening)
@@ -222,11 +243,18 @@ namespace CopsAndRobbers.Phase0
         }
 #endif
 
+        private static void StartupFailure(string message)
+        {
+            if (CompleteGameMode.Active) CompleteGameMode.StartupError = message;
+            Debug.LogError("PHASE0_NET FAIL " + message);
+        }
+
         private void Connected(ulong clientId) => Debug.Log($"PHASE0_NET connected id={clientId} role={_role}");
         private void Disconnected(ulong clientId) => Debug.Log($"PHASE0_NET disconnected id={clientId} role={_role}");
 
         private void OnGUI()
         {
+            if (CompleteGameMode.Active) return;
             string controls = CoreRound.Current == null ? $"Phase 0 loopback: {_role}" : "Cops and Robbers";
             GUI.Label(new Rect(15, 12, 800, 24), $"{controls}    WASD / Shift / Space / E");
             GUI.Label(new Rect(Screen.width / 2f - 5, Screen.height / 2f - 10, 20, 20), "+");

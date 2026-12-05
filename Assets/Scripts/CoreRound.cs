@@ -30,7 +30,7 @@ public struct RoundStatus : INetworkSerializable, IEquatable<RoundStatus>
 }
 
 // Only the host changes the roster, phase, timer and outcome.
-public sealed class CoreRound : NetworkBehaviour
+public sealed partial class CoreRound : NetworkBehaviour
 {
     public static CoreRound Current { get; private set; }
 
@@ -44,7 +44,7 @@ public sealed class CoreRound : NetworkBehaviour
     public readonly NetworkVariable<bool> PlaygroundMovement = new NetworkVariable<bool>();
     public readonly NetworkVariable<bool> ParkourDepth = new NetworkVariable<bool>();
     internal readonly NetworkVariable<byte> NeighborhoodProfile = new NetworkVariable<byte>();
-    public bool IsHuntOpen => CanActAt(NetworkManager.ServerTime.Time);
+    public bool IsHuntOpen => CanActAt(ClockNow);
     public bool IsPvp => ChaseArena.Instance != null && ChaseArena.Instance.Pvp != null;
     internal PlayerCaptureState Officer => _officer;
     internal IReadOnlyList<PlayerCaptureState> Thieves => _roster;
@@ -76,6 +76,7 @@ public sealed class CoreRound : NetworkBehaviour
     {
         if (LegacyProbe) return;
         Current = this;
+        _solo = CompleteGameMode.Active;
         if (!IsServer) return;
         ExperienceMovement.Value = ChaseArena.ExperienceRequested;
         PlaygroundMovement.Value = MovementPlayground.Instance != null && !MovementPlayground.HasArgument("-playground-v1");
@@ -91,6 +92,7 @@ public sealed class CoreRound : NetworkBehaviour
     {
         if (Current != this) return;
         if (IsServer) NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        if (_solo && _police != null) _police.State.OnValueChanged -= OnSoloPoliceState;
         _roster.Clear();
         _detainees.Clear();
         _officer = null;
@@ -110,7 +112,9 @@ public sealed class CoreRound : NetworkBehaviour
     {
         if (!IsServer) return;
         _arena = arena;
+        if (_solo && _police != null) _police.State.OnValueChanged -= OnSoloPoliceState;
         _police = police;
+        if (_solo && _police != null) _police.State.OnValueChanged += OnSoloPoliceState;
         _item = item;
     }
 
@@ -119,6 +123,7 @@ public sealed class CoreRound : NetworkBehaviour
         if (!IsServer || _arena == null || Status.Value.Phase is not (RoundPhase.Lobby or RoundPhase.Result))
             return false;
 
+        if (_solo && (_police == null || NetworkManager.ConnectedClientsList.Count != 1)) return false;
         if (IsPvp && !PvpArena.HasStartingRoles(NetworkManager.ConnectedClientsList))
         {
             Debug.Log("PVP_LOBBY waiting for one police and one to three thieves");
@@ -137,6 +142,7 @@ public sealed class CoreRound : NetworkBehaviour
             else player.ResetForRound(participating: false);
         }
         if (_roster.Count == 0) return false;
+        if (_solo) ResetSolo();
         _item.ResetForRound(_arena.RoundItemStart);
         if (_police != null) _police.ResetRound();
         if (_officer != null)
@@ -146,12 +152,12 @@ public sealed class CoreRound : NetworkBehaviour
             _arena.Pvp.StartMatch();
         }
         foreach (var player in _roster) player.ResetForRound();
-        SetStatus(RoundPhase.Preparation, NetworkManager.ServerTime.Time + _preparationSeconds);
+        SetStatus(RoundPhase.Preparation, ClockNow + _preparationSeconds);
         GameManager.Instance.StartGameRpc();
         return true;
     }
 
-    private bool CanActAt(double now) => Status.Value.Phase == RoundPhase.Hunt && now < Status.Value.EndsAt;
+    private bool CanActAt(double now) => !SoloPaused && Status.Value.Phase == RoundPhase.Hunt && now < Status.Value.EndsAt;
 
     internal bool TrySelectRole(PlayerCaptureState player, RoundRole role)
     {
@@ -203,7 +209,7 @@ public sealed class CoreRound : NetworkBehaviour
 
     public bool TryDetain(PlayerCaptureState player)
     {
-        return TryDetainAt(player, NetworkManager.ServerTime.Time);
+        return TryDetainAt(player, ClockNow);
     }
 
     private bool TryDetainAt(PlayerCaptureState player, double now)
@@ -215,7 +221,7 @@ public sealed class CoreRound : NetworkBehaviour
         int slot = player.GetComponent<PlayerColour>().PlayerIndex.Value;
         if (IsPvp) _arena.Pvp.LogCapture(_officer, player, now);
         player.Detain(_arena.JailPosition(slot));
-        if (_detainees.Count == _roster.Count) Finish(RoundWinner.Police);
+        if (_detainees.Count == _roster.Count) Finish(RoundWinner.Police, now);
         else RefreshCounts();
         return true;
     }
@@ -241,8 +247,8 @@ public sealed class CoreRound : NetworkBehaviour
 
     private void LateUpdate()
     {
-        if (IsServer && IsSpawned && Current == this && _arena?.FreeMovement != true)
-            Advance(NetworkManager.ServerTime.Time);
+        if (IsServer && IsSpawned && Current == this && !SoloPaused && _arena?.FreeMovement != true)
+            Advance(ClockNow);
     }
 
     private void Advance(double now)
@@ -258,7 +264,12 @@ public sealed class CoreRound : NetworkBehaviour
         // Police captures have already run in Update. On this pass the deadline precedes rescue.
         if (now >= status.EndsAt)
         {
-            Finish(status.Active > 0 ? RoundWinner.Thieves : RoundWinner.Police);
+            Finish(status.Active > 0 ? RoundWinner.Thieves : RoundWinner.Police, status.EndsAt);
+            return;
+        }
+        if (_solo)
+        {
+            AdvanceTrophy(now);
             return;
         }
         foreach (var player in _roster)
@@ -303,9 +314,10 @@ public sealed class CoreRound : NetworkBehaviour
         }
     }
 
-    private void Finish(RoundWinner winner)
+    private void Finish(RoundWinner winner, double? at = null, bool trophyReturned = false)
     {
         if (Status.Value.Phase is not (RoundPhase.Hunt or RoundPhase.Preparation)) return;
+        if (_solo) FinishSolo(winner, trophyReturned, at ?? ClockNow);
         foreach (var player in _roster) player.SetRescueEnd(0);
         if (_item.HeldBy.Value != ulong.MaxValue) _item.DropForCapture(_item.HeldBy.Value);
         if (IsPvp) _arena.Pvp.EndMatch(winner);

@@ -23,7 +23,7 @@ public static partial class ChasePrototypeTools
 
     public static void BuildMainNeighborhoodMac() => BuildMacScene(MainNeighborhoodScene, "MainNeighborhoodRamps");
 
-    private static void BuildMacScene(string scene, string appName)
+    private static void BuildMacScene(string scene, string appName, bool standaloneSolo = false)
     {
         Phase0Tools.TestPickupRaycast();
         var report = BuildPipeline.BuildPlayer(new BuildPlayerOptions
@@ -31,7 +31,10 @@ public static partial class ChasePrototypeTools
             scenes = new[] { scene },
             locationPathName = $"Builds/Mac/{appName}.app",
             target = BuildTarget.StandaloneOSX,
-            options = BuildOptions.Development
+            // Keep opt-in local play checks in the exact player we hand to the tester.
+            // The native release player omits the development watermark and profiler connection.
+            options = standaloneSolo ? BuildOptions.None : BuildOptions.Development,
+            extraScriptingDefines = standaloneSolo ? new[] { "DEVELOPMENT_BUILD" } : new string[0]
         });
         Debug.Log($"CHASE_BUILD result={report.summary.result} errors={report.summary.totalErrors}");
         if (report.summary.result != BuildResult.Succeeded) throw new BuildFailedException("Chase build failed");

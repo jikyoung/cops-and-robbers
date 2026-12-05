@@ -61,6 +61,7 @@ namespace CopsAndRobbers.Phase0
 
         private void OnGUI()
         {
+            if (CompleteGameUI.Current != null) return;
             var player = NetworkManager.Singleton?.LocalClient?.PlayerObject;
             if (player == null || CoreRound.Current == null) return;
             var movement = player.GetComponent<PlayerMovement>();

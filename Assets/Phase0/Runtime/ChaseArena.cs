@@ -94,6 +94,7 @@ namespace CopsAndRobbers.Phase0
 
         private void Update()
         {
+            if (CompleteGameMode.Active) return;
             var round = CoreRound.Current;
             if (round != null && round.IsServer && Keyboard.current?.enterKey.wasPressedThisFrame == true)
                 round.Begin();
@@ -180,6 +181,7 @@ namespace CopsAndRobbers.Phase0
 
         private void OnGUI()
         {
+            if (CompleteGameUI.Current != null) return;
             var network = NetworkManager.Singleton;
             if (network == null || !network.IsConnectedClient) return;
             var player = network.LocalClient?.PlayerObject;

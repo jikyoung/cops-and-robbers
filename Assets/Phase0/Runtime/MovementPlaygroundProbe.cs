@@ -53,8 +53,17 @@ namespace CopsAndRobbers.Phase0
                 _captureDirectory = args[captureArg + 1];
                 Directory.CreateDirectory(_captureDirectory);
             }
-            if (MovementWorldFoundation.Current != null && MovementPlayground.HasArgument("-foundation-trial"))
+            if (CompleteGameMode.Active && MovementPlayground.HasArgument("-complete-tour"))
             {
+                yield return RunCompleteTour();
+            }
+            else if (MovementWorldFoundation.Current != null && MovementPlayground.HasArgument("-foundation-trial"))
+            {
+                if (CompleteGameMode.Active && MovementPlayground.HasArgument("-complete-movement-check"))
+                {
+                    CompleteGameUI.Current.Accept();
+                    CompleteGameUI.Current.Accept();
+                }
                 yield return RunWorldFoundation();
             }
             else if (NeighborhoodExperience.Current != null && MovementPlayground.HasArgument("-neighborhood-trial"))

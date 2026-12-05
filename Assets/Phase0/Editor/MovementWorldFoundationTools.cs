@@ -8,6 +8,41 @@ public static partial class ChasePrototypeTools
     private const string SlideWalkMeshPath = "Assets/ChaseArt/FoundationSlideWalk.asset";
     private const string FoundationScene = "Assets/Scenes/" + CopsAndRobbers.Phase0.MovementWorldFoundation.SceneName + ".unity";
 
+    public static void BuildCompleteGameMac()
+    {
+        const string path = "Assets/Scenes/" + CompleteGameMode.SceneName + ".unity";
+        if (AssetDatabase.LoadAssetAtPath<SceneAsset>(path) == null)
+        {
+            var scene = EditorSceneManager.OpenScene("Assets/Scenes/CoreFunV1.unity");
+            if (!EditorSceneManager.SaveScene(scene, path, saveAsCopy: true))
+                throw new System.InvalidOperationException("Could not create the solo scene");
+        }
+        var target = UnityEditor.Build.NamedBuildTarget.Standalone;
+        string previousName = PlayerSettings.productName;
+        string previousId = PlayerSettings.GetApplicationIdentifier(target);
+        int width = PlayerSettings.defaultScreenWidth;
+        int height = PlayerSettings.defaultScreenHeight;
+        bool resizable = PlayerSettings.resizableWindow;
+        try
+        {
+            PlayerSettings.productName = "Doran Chase";
+            PlayerSettings.SetApplicationIdentifier(target, "com.jikyoung.copsandrobbers.solo");
+            PlayerSettings.defaultScreenWidth = 1280;
+            PlayerSettings.defaultScreenHeight = 720;
+            PlayerSettings.resizableWindow = true;
+            BuildMacScene(path, "CompleteGameMVP", standaloneSolo: true);
+        }
+        finally
+        {
+            PlayerSettings.productName = previousName;
+            PlayerSettings.SetApplicationIdentifier(target, previousId);
+            PlayerSettings.defaultScreenWidth = width;
+            PlayerSettings.defaultScreenHeight = height;
+            PlayerSettings.resizableWindow = resizable;
+            AssetDatabase.SaveAssets();
+        }
+    }
+
     public static void BuildCoreFunMac()
     {
         const string scenePath = "Assets/Scenes/CoreFunV1.unity";

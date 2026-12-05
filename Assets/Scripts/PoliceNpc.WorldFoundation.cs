@@ -70,6 +70,7 @@ public partial class PoliceNpc
 
     private void PatrolWorldZones()
     {
+        if (CompleteGameMode.Active && PatrolSurveyRoof()) return;
         var zones = MovementWorldFoundation.Current.Zones;
         if (_zoneVisited == null) ResetWorldFoundation();
         _agent.speed = 7f;
@@ -118,11 +119,16 @@ public partial class PoliceNpc
             }
             if (path < 3f) continue;
             float score = Mathf.Min(150f, Time.time - _zoneVisited[i]) - path * 0.18f;
+            if (CompleteGameMode.Active) score += PatrolPriority(zones[i].name);
             if (score <= best) continue;
             selected = i;
             best = score;
         }
-        if (selected < 0 || !TryCorePath(zones[selected].position, out _zoneGoal)) return;
+        if (selected < 0 || !TryCorePath(zones[selected].position, out _zoneGoal))
+        {
+            if (CompleteGameMode.Active) WalkOffSurveyRoof();
+            return;
+        }
         _zone = selected;
         _zoneDistance = float.PositiveInfinity;
         _zoneCheckpoint = transform.position;

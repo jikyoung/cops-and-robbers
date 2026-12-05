@@ -82,9 +82,10 @@ namespace CopsAndRobbers.Phase0
             Check(Mathf.Abs(landings[0].x - landings[1].x) > 3f && peaks[1] > peaks[0] + 0.3f, "camera and steering select a different landing and height");
         }
 
-        private IEnumerator TestVillaApproach()
+        private IEnumerator TestVillaApproach(bool placeAtStart = true)
         {
-            Place(new Vector3(0, 3.4f, -17.8f), Vector3.left);
+            if (placeAtStart) Place(new Vector3(0, 3.4f, -17.8f), Vector3.left);
+            else Look(Vector3.left);
             yield return new WaitForSeconds(0.25f);
             Steer(Vector2.up);
             float end = Time.time + 15f;
@@ -175,14 +176,7 @@ namespace CopsAndRobbers.Phase0
             VillaReviewAudio recording = null;
             if (record)
             {
-                // Unity attaches filter callbacks to one source or listener per object.
-                // Isolate the listener so the recording contains the full camera mix.
-                var microphone = new GameObject("Villa review listener");
-                microphone.transform.SetParent(gameplayCamera.transform, false);
-                gameplayCamera.GetComponent<AudioListener>().enabled = false;
-                microphone.AddComponent<AudioListener>();
-                recording = microphone.AddComponent<VillaReviewAudio>();
-                recording.Begin();
+                recording = VillaReviewAudio.RecordListener(gameplayCamera, 40);
                 _recorder = StartCoroutine(Record());
             }
             CaptureOverview("villa-entrance.png", new Vector3(5, 7.6f, -35), 52,
@@ -247,9 +241,9 @@ namespace CopsAndRobbers.Phase0
             }
         }
 
-        private IEnumerator TestWaterTowerRun()
+        private IEnumerator TestWaterTowerRun(bool placeAtStart = true)
         {
-            yield return TestVillaApproach();
+            yield return TestVillaApproach(placeAtStart);
             CaptureOverview("rooftop-district.png", new Vector3(26, 46, -50), 29,
                 new Vector3(-26, 11, 4));
             CaptureOverview("swallow-alley.png", new Vector3(-31, 8.8f, -45), 55,

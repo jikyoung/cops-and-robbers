@@ -13,11 +13,23 @@ namespace CopsAndRobbers.Phase0
         private int _count, _channels, _rate;
         private double _firstDsp, _clockOffset;
 
-        public void Begin()
+        public static VillaReviewAudio RecordListener(Camera camera, int seconds)
+        {
+            // A filter shares the first audio source on its object. Give the listener its own object.
+            var microphone = new GameObject("Playtest recording listener");
+            microphone.transform.SetParent(camera.transform, false);
+            camera.GetComponent<AudioListener>().enabled = false;
+            microphone.AddComponent<AudioListener>();
+            var recording = microphone.AddComponent<VillaReviewAudio>();
+            recording.Begin(seconds);
+            return recording;
+        }
+
+        private void Begin(int seconds)
         {
             _rate = AudioSettings.outputSampleRate;
             _clockOffset = Time.realtimeSinceStartupAsDouble - AudioSettings.dspTime;
-            lock (_gate) _samples = new float[_rate * 2 * 40];
+            lock (_gate) _samples = new float[_rate * 2 * seconds];
         }
 
         private void OnAudioFilterRead(float[] data, int channels)

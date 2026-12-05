@@ -22,7 +22,7 @@ namespace CopsAndRobbers.Phase0
         private void Awake()
         {
             Current = this;
-            CoreFun = !Baseline && gameObject.scene.name == CoreFunScene;
+            CoreFun = !Baseline && (gameObject.scene.name == CoreFunScene || CompleteGameMode.Active);
             _upgrades.SetActive(!Baseline);
             if (Baseline || _sun == null) return;
             _sun.color = new Color(1f, 0.94f, 0.84f);

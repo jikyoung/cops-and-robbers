@@ -36,7 +36,8 @@ namespace CopsAndRobbers.Phase0
         }
         public float PoliceClimb => _policeClimb;
         public float HearingDistance => _hearingDistance;
-        public Vector3? PolicePost => Straight ? _straightPost.position : Loop ? _loopPost.position : null;
+        public Vector3? PolicePost => CompleteGameMode.Active ? CompleteGameMap.TrophyPosition + new Vector3(6, 0, 2)
+            : Straight ? _straightPost.position : Loop ? _loopPost.position : null;
         public Transform[] SearchExits => _searchExits;
         public Vector3 ItemStart => Straight ? new Vector3(-29, 1, -34) : new Vector3(2.5f, 1, -22);
         public string ModeLabel => Practice ? "FREE MOVEMENT" : MovementWorldFoundation.Current != null ? "PLAYGROUND LANE"
