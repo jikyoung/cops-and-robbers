@@ -34,6 +34,10 @@ public static partial class ChasePrototypeTools
                 Trim(route, "Service door", new(-35.97f, 2.70f, z), new(0.08f, 4.94f, 3.12f), Finish("Dark trim"));
                 Trim(route, "Door grip rail", new(-35.88f, 2.4f, z + 0.85f), new(0.12f, 0.19f, 0.5f), trim);
             }
+            // Keep the east passage open and widen the landing into the west courtyard.
+            var baffle = GameObject.Find("Alley baffle").transform;
+            baffle.position = new Vector3(-32.9f, 3f, 3f);
+            baffle.localScale = new Vector3(4.8f, 6f, 8f);
             AddRooftopDistrict(route);
             DressFirstVilla(route);
             foreach (Transform part in GameObject.Find("Children's park").transform)
@@ -74,7 +78,7 @@ public static partial class ChasePrototypeTools
             if (!EditorSceneManager.SaveScene(scene, scenePath, saveAsCopy: true))
                 throw new System.InvalidOperationException("Could not save Core Fun scene");
         }
-        BuildMacScene(scenePath, "CoreFunVilla");
+        BuildMacScene(scenePath, "CoreFunAlley");
     }
 
     private static void AddRooftopDistrict(Transform route)

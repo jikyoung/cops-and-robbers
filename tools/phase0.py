@@ -176,7 +176,7 @@ def main():
         if args.pvp:
             app_name, build = 'PvpPrototypeV01', 'build-pvp'
         elif args.core_fun:
-            app_name, build = 'CoreFunVilla', 'build-core-fun'
+            app_name, build = 'CoreFunAlley', 'build-core-fun'
         elif args.foundation:
             app_name, build = 'MovementWorldFoundationV1', 'build-foundation'
         elif args.neighborhood_experience:
@@ -371,7 +371,7 @@ def main():
     print(f'Running {args.action}. Close this project in the Editor first. Log: {log}', flush=True)
     recorded_app = {'build-core-experience': core_experiment.CORE_APP,
                     'build-neighborhood-experience': neighborhood_experiment.APP,
-                    'build-core-fun': pathlib.Path('Builds/Mac/CoreFunVilla.app'),
+                    'build-core-fun': pathlib.Path('Builds/Mac/CoreFunAlley.app'),
                     'build-foundation': neighborhood_experiment.FOUNDATION_APP}.get(args.action)
     build_inputs = core_experiment.source_snapshot(ROOT) if recorded_app else None
     result = subprocess.run(command, cwd=ROOT)

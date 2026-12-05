@@ -59,6 +59,7 @@ namespace CopsAndRobbers.Phase0
                 else if (test == "slide-climb") yield return TestSlideClimb();
                 else if (test == "landing") yield return TestLandingInput();
                 else if (test == "skyline") yield return TestWaterTowerRun();
+                else if (test == "alley-baffle") yield return TestAlleyBaffle();
                 else if (test == "villa-detail") yield return TestVillaPresentation();
                 else if (test == "villa") yield return TestVillaApproach();
                 else if (test == "alternate") yield return TestRepeatedWalls();

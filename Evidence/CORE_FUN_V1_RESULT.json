@@ -1161,5 +1161,83 @@
     "iteration": "초기 재질 검사에서 이전 착지 상태를 읽어 지지면 높이를 확인하도록 수정했다. 첫 시점에서 손이 화면 아래로 빠져 턱을 잡는 순간의 구도를 조정했다. 녹화 시험은 실제 게임 시점이 준비된 뒤 독립된 리스너로 전체 믹스를 받아 콘솔 경고 없이 촬영하도록 수정했다.",
     "manual_feel": "직접 플레이에서 시야, 손맛, 소리 인지 여부 평가 대기",
     "network": "이번에 실행한 범위는 Mac 로컬 단일 호스트다."
+  },
+  "alley_baffle_landing": {
+    "date_kst": "2026-12-05",
+    "branch": "codex/core-fun-v1",
+    "prior_gameplay_commit": "6128ab2",
+    "location": "Red brick alleys / Alley baffle",
+    "report": "정면에서 올라가기 어렵고 옆에서 넘으면 윗면에 설 수 없음",
+    "change": "동쪽 경계를 유지하며 서쪽으로 1.8유닛 확장. 폭 3.0→4.8, 높이 7.1→6.0, 길이 8.0.",
+    "acceptance": "정면 실제 점프 후 윗면에 정지하고 반대쪽 골목 바닥까지 계속 이동. 양쪽 긴 면에서는 시선을 골목 방향으로 유지하며 A/D와 점프 후 키를 놓고 0.65초가 지나도 같은 콜라이더 위에 접지.",
+    "logs": {
+      "alley-baseline": {
+        "alley-baffle": {
+          "status": "failed",
+          "build_guid": "8a645393427e42e98f360da5e135f50c",
+          "log": "Evidence/Raw/alley-baseline/alley-baffle.log",
+          "observations": [
+            "ALLEY_BAFFLE face=north stood=False passed=False mantle=False end=(-33.42, 3.27, 8.68) size=(3.00, 7.10, 8.00)",
+            "ALLEY_BAFFLE face=west stood=False passed=False mantle=True end=(-18.96, 3.27, 3.00) size=(3.00, 7.10, 8.00)",
+            "ALLEY_BAFFLE face=east stood=False passed=False mantle=True end=(-43.17, 3.27, 3.00) size=(3.00, 7.10, 8.00)"
+          ]
+        }
+      },
+      "alley-patched": {
+        "alley-baffle": {
+          "status": "passed",
+          "build_guid": "a6615e19e2da4f4e85fa469709a16ae0",
+          "log": "Evidence/Raw/alley-patched/alley-baffle.log",
+          "observations": [
+            "ALLEY_BAFFLE face=north stood=True passed=True mantle=True end=(-33.42, 3.27, -14.48) size=(4.80, 6.00, 8.00)",
+            "ALLEY_BAFFLE face=west stood=True passed=True mantle=True end=(-33.46, 9.27, 3.00) size=(4.80, 6.00, 8.00)",
+            "ALLEY_BAFFLE face=east stood=True passed=True mantle=True end=(-32.34, 9.27, 3.00) size=(4.80, 6.00, 8.00)"
+          ]
+        },
+        "skyline": {
+          "status": "passed",
+          "build_guid": "a6615e19e2da4f4e85fa469709a16ae0",
+          "log": "Evidence/Raw/alley-patched/skyline.log",
+          "observations": [
+            "ROOFTOP_ROUTE supports=7 feet=24.61 at=(-23.30, 27.80, 32.72)"
+          ]
+        },
+        "tower": {
+          "status": "passed",
+          "build_guid": "a6615e19e2da4f4e85fa469709a16ae0",
+          "log": "Evidence/Raw/alley-patched/tower.log",
+          "observations": [
+            "CORE_FUN_OFFICER case=tower climbs=3 drops=0 hops=0 air=True landed=True captured=True yMax=25.15 maxStepSpeed=15.50 end=(-23.00, 24.30, 26.28) state=Caught seen=(-23.00, 24.20, 27.20)"
+          ]
+        },
+        "transfer": {
+          "status": "passed",
+          "build_guid": "a6615e19e2da4f4e85fa469709a16ae0",
+          "log": "Evidence/Raw/alley-patched/transfer.log",
+          "observations": [
+            "CORE_FUN_WALL aim=0 landing=(-30.91, 3.27, -30.14) height=2.50 speed=25.49 transfer=False repeated=False",
+            "CORE_FUN_WALL aim=1 landing=(-34.33, 3.27, -22.96) height=5.18 speed=22.53 transfer=True repeated=False"
+          ]
+        }
+      },
+      "alley-patched-screen": {
+        "alley-baffle": {
+          "status": "passed",
+          "build_guid": "a6615e19e2da4f4e85fa469709a16ae0",
+          "log": "Evidence/Raw/alley-patched-screen/alley-baffle.log",
+          "observations": [
+            "ALLEY_BAFFLE face=north stood=True passed=True mantle=True end=(-33.42, 3.27, -14.47) size=(4.80, 6.00, 8.00)",
+            "ALLEY_BAFFLE face=west stood=True passed=True mantle=True end=(-33.46, 9.27, 3.00) size=(4.80, 6.00, 8.00)",
+            "ALLEY_BAFFLE face=east stood=True passed=True mantle=True end=(-32.34, 9.27, 3.00) size=(4.80, 6.00, 8.00)"
+          ]
+        }
+      }
+    },
+    "mac_app": "Builds/Mac/CoreFunAlley.app",
+    "payload_sha256": "d22d64e62a471403d750ed5ad3aa8f59a0422e1c3ee40849736f815f645603b0",
+    "source_sha256": "577f7ae10b0c39ae1541193c61ca073a781cd9eca594fc075ccfb75c44e013cc",
+    "assets_sha256": "a610efa8f8e4ab7b9adbfc45631234f94bba352e4ab32d1f95624808954c61bb",
+    "screenshot": "docs/media/core-fun-v1/alley-baffle-standing.png",
+    "limits": "Mac 단일 호스트 자동 입력. 수정 후 사용자 직접 플레이 및 이번 변경의 다중 프로세스 플레이는 미검증."
   }
 }

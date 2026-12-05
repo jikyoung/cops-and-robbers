@@ -118,6 +118,55 @@ namespace CopsAndRobbers.Phase0
             Check((supports & 8) != 0 && (supports & 7) != 0, "player reaches the villa roof continuously from the playground via supported steps");
         }
 
+        private IEnumerator TestAlleyBaffle()
+        {
+            var wall = GameObject.Find("Alley baffle").GetComponent<BoxCollider>();
+            Bounds bounds = wall.bounds;
+            int successes = 0;
+            // Reuse the reported northern approach. On the long faces keep the camera along
+            // the alley and use lateral input, as a player strafing onto the wall would.
+            foreach (var approach in new[] {
+                ("north", new Vector3(-33.417f, 3.4f, bounds.max.z + 2.10f), Vector3.back, Vector2.up),
+                ("west", new Vector3(bounds.min.x - 2.15f, 3.4f, 3), Vector3.forward, Vector2.right),
+                ("east", new Vector3(bounds.max.x + 2.15f, 3.4f, 3), Vector3.forward, Vector2.left) })
+            {
+                Place(approach.Item2, approach.Item3);
+                yield return new WaitForSeconds(.35f);
+                Steer(approach.Item4);
+                Press(Jump);
+                bool mantle = false;
+                float deadline = Time.time + 2f;
+                while (Time.time < deadline)
+                {
+                    mantle |= _move.IsVaulting;
+                    if (!_move.IsVaulting && _controller.isGrounded && OnTop()) break;
+                    yield return null;
+                }
+                Steer(Vector2.zero);
+                yield return new WaitForSeconds(.65f);
+                bool stood = _controller.isGrounded && OnTop();
+                if (stood && approach.Item1 == "west")
+                    CaptureOverview("alley-baffle-standing.png", bounds.center + new Vector3(-5.6f, 10f, 13f),
+                        54, bounds.center + Vector3.up * 3f, true);
+                bool passed = stood;
+                if (stood && approach.Item1 == "north")
+                {
+                    Steer(Vector2.up);
+                    yield return new WaitForSeconds(1.8f);
+                    Steer(Vector2.zero);
+                    yield return new WaitForSeconds(.5f);
+                    passed = Position.z < bounds.min.z && _controller.isGrounded && _move.PlaygroundFeet < 1f;
+                }
+                if (passed) successes++;
+                Debug.Log($"ALLEY_BAFFLE face={approach.Item1} stood={stood} passed={passed} mantle={mantle} end={Position:F2} size={bounds.size:F2}");
+            }
+            Check(successes == 3, "cross from the playground end and stand after both lateral approaches");
+
+            bool OnTop() => Mathf.Abs(_move.PlaygroundFeet - bounds.max.y) < .25f &&
+                Physics.Raycast(new Vector3(Position.x, bounds.max.y + .25f, Position.z), Vector3.down,
+                    out var support, .55f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && support.collider == wall;
+        }
+
         private IEnumerator TestVillaPresentation()
         {
             yield return WaitUntil(() => _move.ActivePlaygroundCamera != null, "owner playground camera ready for villa review");

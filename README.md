@@ -7,6 +7,10 @@
 - [현재 상태](PROJECT_STATE.md): 검증 결과, 미해결 문제, 다음 작업
 - [개발 지침](AGENTS.md): Codex가 작업 전에 적용할 핵심 규칙
 
+## 최신 Mac 개발판
+
+다른 채팅에서 이어볼 때는 GitHub 저장소 `jikyoung/cops-and-robbers`의 `codex/core-fun-v1` 브랜치에서 [현재 개발 상태](PROJECT_STATE.md)의 첫 항목을 읽는다. 로컬 Mac에서는 `python3 tools/phase0.py build-core-fun`으로 최신 앱을 만들고 `python3 tools/phase0.py local-host --core-fun practice`로 연습한다. 경찰을 켜려면 마지막 인자를 `round`로 바꾼다.
+
 ## 첫 빌라 A/B 플레이
 
 두 앱에서 같은 길을 달린다. A는 [물탱크 맵 기준판](Builds/Mac/CoreFunRooftops.app), B는 [첫 빌라 개선판](Builds/Mac/CoreFunVilla.app)이다. 놀이터에서 왼쪽 붉은 빌라 현관으로 달려간다. 개선판에서는 푸른 주소판이 보인다. 상자에서 차양으로 점프해 보고, 다음에는 현관문 바로 앞에서 앞으로 뛰어 양손으로 높은 턱을 짚는다. 옥상에서는 노란 선에서 뛰어 건너편에 착지한다. V로 1인칭과 3인칭을 번갈아 본다.
@@ -20,7 +24,7 @@ open -n Builds/Mac/CoreFunVilla.app --args -core-practice
 
 ## Core Fun v1 Mac 플레이
 
-[CoreFunVilla.app](Builds/Mac/CoreFunVilla.app)을 열면 로컬 호스트가 시작된다. Enter로 20초 준비와 120초 수색 라운드를 시작한다. 경찰 없이 먼저 연습하려면 열린 게임 창을 ⌘Q로 닫은 뒤, 이 작업 트리에서 다음 명령을 실행한다.
+[CoreFunAlley.app](Builds/Mac/CoreFunAlley.app)을 열면 로컬 호스트가 시작된다. Enter로 20초 준비와 120초 수색 라운드를 시작한다. 경찰 없이 먼저 연습하려면 열린 게임 창을 ⌘Q로 닫은 뒤, 이 작업 트리에서 다음 명령을 실행한다.
 
 ```sh
 python3 tools/phase0.py local-host --core-fun practice
@@ -48,7 +52,7 @@ python3 tools/phase0.py local-host --core-fun round
 자동 경로를 재현하려면 이 작업 트리에서 아래 명령을 쓴다. 화면을 켠 채 별도 포트에서 실행되고 검사 후 창이 닫힌다. 첫 명령의 `transfer`를 `villa`, `alternate`, `landing`으로 바꾸면 빌라 옥상, 반복 벽 접촉, 착지 슬라이드를 각각 시험한다. 두 번째 명령의 `roof`를 `drop`, `gap`, `loop`, `cover`로 바꾸면 하강, 지붕 사이 점프, 같은 건물 반복, 엄폐 후 수색을 시험한다.
 
 ```sh
-app="Builds/Mac/CoreFunVilla.app/Contents/MacOS/U6-Multiplayer"
+app="Builds/Mac/CoreFunAlley.app/Contents/MacOS/U6-Multiplayer"
 "$app" -phase0-role host -phase0-port 8299 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -playground-test -foundation-trial transfer -core-practice -round-preparation 90 -logFile -
 "$app" -phase0-role host -phase0-port 8299 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -playground-test -foundation-trial roof -round-preparation 3 -round-hunt 120 -logFile -
 ```
