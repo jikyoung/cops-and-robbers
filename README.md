@@ -7,9 +7,21 @@
 - [현재 상태](PROJECT_STATE.md): 검증 결과, 미해결 문제, 다음 작업
 - [개발 지침](AGENTS.md): Codex가 작업 전에 적용할 핵심 규칙
 
-## 최신 Mac 개발판
+## Complete Game MVP v1 실행
 
-다른 채팅에서 이어볼 때는 GitHub 저장소 `jikyoung/cops-and-robbers`의 `codex/core-fun-v1` 브랜치에서 [현재 개발 상태](PROJECT_STATE.md)의 첫 항목을 읽는다. 로컬 Mac에서는 `python3 tools/phase0.py build-core-fun`으로 최신 앱을 만들고 `python3 tools/phase0.py local-host --core-fun practice`로 연습한다. 경찰을 켜려면 마지막 인자를 `round`로 바꾼다.
+[경찰과 도둑 Mac 앱](Builds/Mac/CompleteGameMVP.app)을 더블클릭한다. 메인 메뉴에서 **혼자 플레이 → 라운드 시작**을 선택한다. 20초 동안 동네에서 자리를 잡고, 수색 120초를 버티면 1,000점이다. 북쪽 물탱크 뒤의 파란 경찰 거점에서 E를 2초간 누르고 남쪽 횡단보도의 초록 아지트까지 돌아오면 즉시 3,000점을 얻는다. 경찰에게 잡히면 0점이다.
+
+- WASD로 이동하고 마우스로 주위를 본다. Shift로 달리고 Space로 점프하거나 턱을 잡는다. C로 슬라이드한다.
+- 지상에서는 서쪽 주차장의 차와 공장 사이 도로를 따라갈 수 있다. 옥상으로 가려면 놀이터에서 붉은 빌라 현관의 상자와 차양을 이용한다. 옥상 끝의 노란 띠에서 다음 빌라로 건너 물탱크 뒤편으로 내려간다.
+- 가까운 통은 바라보고 E로 집은 뒤 E로 던진다. 경찰에게 보이지 않는 동안 통의 충돌음으로 주의를 돌릴 수 있다. HUD의 방향은 미션 목적지를 가리킨다.
+- V로 시점을 바꾼다. Esc로 일시정지하고 감도, 음량, 창 모드와 그래픽을 조정한다. 결과에서 다시 플레이하거나 메인 메뉴로 돌아간다.
+- 같은 버전을 다시 빌드하려면 이 작업 트리에서 `python3 tools/phase0.py build-complete-game`을 실행한다. Unity 6000.3.5f2와 Mac Build Support를 사용한다.
+
+한 판은 은신으로 생존을 노리고, 다음 판은 보물을 들고 돌아와 보자. 경찰이 왜 방향을 바꿨는지 알아차린 순간과 길을 잃거나 잡힌 장소를 알려주면 다음 조정에 반영할 수 있다. [한 판 전체 영상](docs/media/complete-game-mvp-v1/full-round.mp4) · [메인 메뉴](docs/media/complete-game-mvp-v1/main-menu.png) · [경찰 거점](docs/media/complete-game-mvp-v1/police-post.png) · [결과 화면](docs/media/complete-game-mvp-v1/result.png) · [검증 결과](Evidence/COMPLETE_GAME_MVP_V1_RESULT.json)
+
+## Core Fun v1 개발 기준
+
+직전 버전은 `jikyoung/cops-and-robbers`의 `codex/core-fun-v1` 브랜치, 기준 커밋 `9600282`다. Core Fun 전용 앱은 `python3 tools/phase0.py build-core-fun`으로 빌드한다.
 
 ## 첫 빌라 A/B 플레이
 

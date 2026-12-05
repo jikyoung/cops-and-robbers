@@ -1,0 +1,246 @@
+{
+  "기능": "Complete Game MVP v1",
+  "검증일_KST": "2026-12-05",
+  "상태": "Mac 싱글플레이 제공, 사용자 직접 플레이 대기",
+  "기준": {
+    "브랜치": "codex/core-fun-v1",
+    "로컬과 원격에서 확인한 커밋": "9600282cdc99d4082b795a52ae545a2c75847119",
+    "기존 앱": "../core-fun-v1/Builds/Mac/CoreFunAlley.app",
+    "기존 작업": "원래 루트와 Core Fun 작업 트리에 각각의 미커밋 변경을 보존하고 새 브랜치를 기준 커밋에서 분기"
+  },
+  "빌드": {
+    "브랜치": "codex/complete-game-mvp-v1",
+    "기능_커밋": "0a273806ed4da5d5e1b0c3f0fb4be6e84f92edea",
+    "Unity": "6000.3.5f2",
+    "macOS": "26.6.2",
+    "기기": "Apple M1 MacBook Air 16 GB",
+    "buildGUID": "448f2ff1a9394a2499299b5c7887db4a",
+    "앱": "Builds/Mac/CompleteGameMVP.app",
+    "서명": "codesign --verify --deep --strict 성공",
+    "기록": "Builds/Mac/CompleteGameMVP.build.json",
+    "payload_sha256": "3e8c7cc48e79b120b161591cda6562d85ac1d72f10339b669e91a43e379bf9f4",
+    "소스_sha256": "29c2782da76858d1d624cbc6164c7781c8f4d90685dd11402d72db1304009320",
+    "설정과_에셋_sha256": "2451d2517718c6e645d1f181915f6e46907374d163099e5180838421744ff36e",
+    "빌드로그": "Evidence/Raw/build-complete-game-20261205-191427.log"
+  },
+  "자동 검증": {
+    "일반 실행": {
+      "조건": "Launch Services, 실행 인자 없음, 기존 창이 7777을 점유한 상태",
+      "로그": "Evidence/Raw/no-args-final/launch.log",
+      "관측": [
+        "COMPLETE_UI Main",
+        "SOLO_HOST default port in use; binding an ephemeral loopback port",
+        "PHASE0_NET start role=host port=0 accepted=True",
+        "CHASE_ARENA ready police=1 item=1 host-authoritative"
+      ]
+    },
+    "라운드와 트로피": {
+      "조건": "Mac 무화면 단일 호스트, 준비 20초, 수색 기본 120초. 서버 시각과 배치를 통제한 경계 검사 및 별도 실제 시간 만료·접촉 검사.",
+      "로그": "Evidence/Raw/complete-rules-final.log",
+      "관측": [
+        "SOLO_RESULT Captured score=0 playSeconds=22.96 escapes=0 stole=True",
+        "SOLO_RESULT Survived score=1000 playSeconds=140.00 escapes=0 stole=True",
+        "SOLO_RESULT TrophyReturned score=3000 playSeconds=22.23 escapes=0 stole=True",
+        "SOLO_RESULT Survived score=1000 playSeconds=21.00 escapes=0 stole=False",
+        "SOLO_RESULT Captured score=0 playSeconds=21.52 escapes=0 stole=False",
+        "COMPLETE_RULES PASS five rounds, observed police capture, paired interaction, server arbitration, pause, restarts and menu"
+      ],
+      "통과 단언 수": 63
+    },
+    "순찰과 생존": {
+      "조건": "20초 준비와 120초 수색, 시험 시작 때 숨은 위치에 배치. 실제 서버 시간으로 종료.",
+      "로그": "Evidence/Raw/mission-patrol-final.log",
+      "관측": [
+        "SOLO_ROOF inspected at=(-23.00, 24.30, 26.28)",
+        "SOLO_PATROL_TEST early=True middle=True late=True onVillaRoof=True peak=26.05 visits=North square,Playground,South crossing,East lane,Terrace,Villa lane,West parking",
+        "SOLO_RESULT Survived score=1000 playSeconds=140.00 escapes=0 stole=False"
+      ]
+    },
+    "추격과 경보": {
+      "조건": "시야 안에서 발견 후 고정 경보를 발령하고 가려진 위치 두 곳에 도둑을 배치. 경찰은 실제 FSM과 지상 이동 사용.",
+      "로그": "Evidence/Raw/mission-alarm-final.log",
+      "관측": [
+        "SOLO_ALARM heard source=(-24.00, 0.00, 41.00) state=Found",
+        "SOLO_ALARM investigate source=(-24.00, 0.00, 41.00) at=(0.19, 0.10, -31.00)",
+        "SOLO_ALARM_TEST source=(-24.00, 0.00, 41.00) lastSight=(0.00, 0.00, -38.00) reached=(-20.99, 0.10, 39.73) escapes=1"
+      ]
+    },
+    "메뉴와 설정": {
+      "조건": "화면을 켠 Mac 앱, 단축 7초/3초, Input System 마우스 클릭과 Esc, 최고 점수 및 설정 전용 테스트 키 사용.",
+      "로그": "Evidence/Raw/ui-final/player.log",
+      "관측": [
+        "SOLO_RESULT Survived score=1000 playSeconds=10.00 escapes=0 stole=False",
+        "COMPLETE_UI_TEST PASS"
+      ]
+    },
+    "지상 경로": {
+      "조건": "메뉴 및 안내 확인 후 주인공의 공통 입력으로 전 구간을 걸어 이동. 위치 재배치 없음. 기본 준비 20초와 수색 120초.",
+      "로그": "Evidence/Raw/ground-final/player.log",
+      "관측": [
+        "SOLO_ALARM heard source=(-24.00, 0.00, 41.00) state=Patrol",
+        "COMPLETE_TOUR trophy route=ground at=(-24.38, 3.27, 38.18)",
+        "SOLO_RESULT TrophyReturned score=3000 playSeconds=31.33 escapes=0 stole=True",
+        "COMPLETE_TOUR route=ground outcome=TrophyReturned score=3000 frames=1837 meanFps=59.4 p95ms=17.6 rendered=False size=640x480 guid=448f2ff1a9394a2499299b5c7887db4a"
+      ]
+    },
+    "옥상 경로와 영상": {
+      "조건": "메뉴 및 안내 확인 후 주인공의 공통 입력으로 전 구간을 걸어 이동. 위치 재배치 없음. 기본 준비 20초와 수색 120초.",
+      "로그": "Evidence/Raw/film-final/player.log",
+      "관측": [
+        "CORE_FUN_VILLA supports=14 roofFeet=13.08 position=(-23.23, 16.27, -18.22)",
+        "ROOFTOP_ROUTE supports=5 feet=24.28 at=(-23.23, 27.47, 26.64)",
+        "SOLO_ALARM heard source=(-24.00, 0.00, 41.00) state=Patrol",
+        "COMPLETE_TOUR trophy route=roof at=(-23.95, 3.27, 38.49)",
+        "SOLO_RESULT TrophyReturned score=3000 playSeconds=31.35 escapes=1 stole=True",
+        "COMPLETE_TOUR route=roof outcome=TrophyReturned score=3000 frames=1797 meanFps=58.1 p95ms=17.6 rendered=True size=960x540 guid=448f2ff1a9394a2499299b5c7887db4a",
+        "VILLA_AUDIO start=8.589 samples=3344384 channels=2 rate=48000"
+      ]
+    },
+    "회귀 tower": {
+      "조건": "Mac 무화면, 기존 Core Fun 입력·배치 시험",
+      "로그": "Evidence/Raw/reg-final-tower/player.log",
+      "관측": [
+        "CORE_FUN_OFFICER case=tower climbs=3 drops=0 hops=0 air=True landed=True captured=True yMax=25.15 maxStepSpeed=15.50 end=(-23.00, 24.30, 26.28) state=Caught seen=(-23.00, 24.20, 27.20)",
+        "PLAYGROUND_SUITE PASS profile=c"
+      ]
+    },
+    "회귀 transfer": {
+      "조건": "Mac 무화면, 기존 Core Fun 입력·배치 시험",
+      "로그": "Evidence/Raw/reg-final-transfer/player.log",
+      "관측": [
+        "CORE_FUN_WALL aim=0 landing=(-30.91, 3.27, -30.14) height=2.50 speed=25.49 transfer=False repeated=False",
+        "CORE_FUN_WALL aim=1 landing=(-34.33, 3.27, -22.98) height=5.19 speed=22.53 transfer=True repeated=False",
+        "PLAYGROUND_SUITE PASS profile=c"
+      ]
+    },
+    "회귀 alley-baffle": {
+      "조건": "Mac 무화면, 기존 Core Fun 입력·배치 시험",
+      "로그": "Evidence/Raw/reg-final-alley-baffle/player.log",
+      "관측": [
+        "ALLEY_BAFFLE face=north stood=True passed=True mantle=True end=(-33.42, 3.27, -14.63) size=(4.80, 6.00, 8.00)",
+        "ALLEY_BAFFLE face=west stood=True passed=True mantle=True end=(-33.46, 9.27, 3.00) size=(4.80, 6.00, 8.00)",
+        "ALLEY_BAFFLE face=east stood=True passed=True mantle=True end=(-32.34, 9.27, 3.00) size=(4.80, 6.00, 8.00)",
+        "PLAYGROUND_SUITE PASS profile=c"
+      ]
+    },
+    "성능": {
+      "조건": "Mac 전경 Metal 1280×720, 3인칭, URP 0.75, 녹화 없이 준비 단계에서 기존 30초 질주 경로. 모든 샘플에 창 포커스가 있고 7개 이상 경유점 통과.",
+      "평균_fps": 59.37,
+      "p95_ms": 17.48,
+      "초": 30.0,
+      "로그": "Evidence/Raw/perf-final/player.log"
+    },
+    "기본 해상도 미션 주행": {
+      "조건": "녹화를 끄고 1280×720 창에서 경찰이 있는 기본 라운드를 지상 경로로 플레이. 메뉴와 결과 사이 노출된 플레이 구간의 프레임 측정.",
+      "로그": "Evidence/Raw/play-performance-final/player.log",
+      "관측": [
+        "SOLO_RESULT TrophyReturned score=3000 playSeconds=31.35 escapes=0 stole=True",
+        "COMPLETE_TOUR route=ground outcome=TrophyReturned score=3000 frames=1838 meanFps=59.4 p95ms=17.6 rendered=True size=1280x720 guid=448f2ff1a9394a2499299b5c7887db4a"
+      ]
+    },
+    "개발 도구 검사": {
+      "명령": "python3 -m unittest discover -s tools -p 'test_*.py'",
+      "통과": 11
+    }
+  },
+  "기존 PvP 로컬 다중 프로세스": {
+    "scope": "Mac 한 대의 독립 실행 프로세스를 사용하는 헤드리스 자동 입력 회귀. 기존 PvP 씬과 서버 판정, 원격 소유자 입력을 검증했다.",
+    "date_kst": "2026-12-05",
+    "build": "Builds/Mac/PvpPrototypeV01.app",
+    "build_guid": "81acaaa91e9f4e448bac6683b9b4580d",
+    "build_log": "Evidence/Raw/build-pvp-20261205-191041.log",
+    "fixture": "Assets/Phase0/Runtime/PvpPrototypeProbe.cs",
+    "timing": "준비 3초, 본 라운드 90초. 재시작 후 생존 승리 검사는 본 라운드를 1.5초로 단축했다.",
+    "suites": [
+      {
+        "peers": 2,
+        "port": 7986,
+        "result": "PVP_SUITE PASS 1v1",
+        "passed_case_groups": 6,
+        "exit_codes": [
+          0,
+          0
+        ],
+        "checks": [
+          "결과 화면의 0, 1, 2 키로 경찰과 도둑 역할을 교대하고 다시 시작했다.",
+          "교대 후에도 서버 검거, 경찰 이탈 시 도둑 승리와 원격 승패 복제가 동작했다."
+        ],
+        "host_log": "Evidence/Raw/pvp-regression-2/host.log",
+        "client_logs": [
+          "Evidence/Raw/pvp-regression-2/client-1.log"
+        ]
+      },
+      {
+        "peers": 4,
+        "port": 7987,
+        "result": "PVP_SUITE PASS 1v3",
+        "passed_case_groups": 6,
+        "exit_codes": [
+          0,
+          0,
+          0,
+          0
+        ],
+        "checks": [
+          "도보 연결로와 파쿠르 착지에서 도둑 소유자와 호스트의 위치를 대조했다.",
+          "경찰의 구출 요청을 거부하고, 도둑의 E 유지로 구금된 동료를 구출했다. 석방 직후 보호와 원격 이동 재개를 확인했다.",
+          "도둑 3명 전원 검거로 경찰이 승리하고, 같은 역할로 재시작한 뒤 구금이 초기화되어 시간이 끝나자 도둑이 승리했다."
+        ],
+        "host_log": "Evidence/Raw/pvp-regression-4/host.log",
+        "client_logs": [
+          "Evidence/Raw/pvp-regression-4/client-1.log",
+          "Evidence/Raw/pvp-regression-4/client-2.log",
+          "Evidence/Raw/pvp-regression-4/client-3.log"
+        ]
+      }
+    ],
+    "limits": "한 대의 Mac에서 127.0.0.1로 연결한 기존 PvP 빌드다. 여러 기기에서의 LAN 연결과 외부 Relay, 수동 플레이는 검증 범위 밖이다.",
+    "common_checks": [
+      "경찰 한 명만 허용하고 준비 중 이동 및 검거, 수색 중 역할 변경을 차단했다.",
+      "벽 너머 검거와 도둑의 검거 요청을 서버가 거부했다. 보이는 도둑을 F로 검거하면 물건을 내려놓고 구금을 복제했다.",
+      "재시작 시 역할을 유지하고 구금을 초기화했다. 단축한 생존 시계의 승패를 원격에서 확인했다."
+    ]
+  },
+  "미디어": {
+    "설명": "최종 Mac 플레이어의 화면과 실제 리스너 믹스, 자동 입력으로 메뉴에서 완전 승리 후 메뉴까지 연속 녹화. 준비·수색의 기본 시간 사용.",
+    "영상": "docs/media/complete-game-mvp-v1/full-round.mp4",
+    "파일_sha256": "66f6d9a0e488c13042125690367b5a545304953afdf4a6f4589080dbaa7adbd3",
+    "포맷": {
+      "programs": [],
+      "stream_groups": [],
+      "streams": [
+        {
+          "codec_name": "h264",
+          "width": 960,
+          "height": 540
+        },
+        {
+          "codec_name": "aac",
+          "sample_rate": "48000",
+          "channels": 2
+        }
+      ],
+      "format": {
+        "duration": "38.083333"
+      }
+    },
+    "게임 화면": [
+      "docs/media/complete-game-mvp-v1/main-menu.png",
+      "docs/media/complete-game-mvp-v1/police-post.png",
+      "docs/media/complete-game-mvp-v1/result.png",
+      "docs/media/complete-game-mvp-v1/rooftop.png"
+    ]
+  },
+  "초기 검증에서 고친 점": [
+    "서쪽 경계 건물 내부를 가리키던 주행 시험의 경유점을 주차장 도로로 이동.",
+    "기본 포트가 사용 중이면 싱글플레이가 임시 루프백 포트를 선택. 기존 게임과 동시 실행 확인.",
+    "양면 표지의 중첩 글자를 수정. 녹화 리스너를 분리해 발소리와 경보를 포함한 전체 믹스를 수록."
+  ],
+  "한계": [
+    "재미, 음향 식별, 첫 플레이 길찾기는 사용자 직접 플레이 대기.",
+    "가까운 3인칭 카메라에서는 캐릭터 몸이 트로피를 가릴 수 있음.",
+    "자동 배치와 시간 주입을 쓴 규칙 시험은 실제 120초 생존 및 위치 재배치 없는 미션 주행과 따로 기록.",
+    "Mac 단일 기기. Windows, 외부 Relay, 장시간 성능은 미검증.",
+    "종료 시 일부 Unity 버퍼 정리 경고가 관측됨. 반복 장시간 플레이에서 메모리 변화는 미측정."
+  ]
+}
