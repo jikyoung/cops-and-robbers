@@ -10,6 +10,8 @@ public partial class PlayerMovement
     private float _surfacePushAt, _surfaceTangentSign;
     private Vector3 _surfacePushPosition, _surfacePushNormal;
     private bool _surfacePushed;
+    private Vector3 _firstWallContact;
+    internal Vector3 SurfacePoint { get; private set; }
     internal int SurfaceTurns { get; private set; }
 
     private CollisionFlags MoveFoundationController(Vector3 displacement)
@@ -23,8 +25,12 @@ public partial class PlayerMovement
         {
             bool canStep = _cc.isGrounded && !IsLow && segment.y <= 0 && !_wallSurface;
             Vector3 before = transform.position;
-            var part = _cc.Move(segment);
-            if (canStep && (part & CollisionFlags.Sides) != 0)
+            Vector3 step = segment;
+            bool solidSide = MovementWorldFoundation.CoreFun && _verticalVelocity <= 0 && !PlaygroundWallRunning &&
+                ClipSteepMeshFace(ref step);
+            var part = _cc.Move(step);
+            if (solidSide) part |= CollisionFlags.Sides;
+            if (!solidSide && canStep && (part & CollisionFlags.Sides) != 0)
             {
                 Vector3 missed = Vector3.ProjectOnPlane(segment - (transform.position - before), Vector3.up);
                 if (missed.sqrMagnitude > 0.0008f) part = TryFoundationStep(missed, part);
@@ -32,6 +38,34 @@ public partial class PlayerMovement
             contacts |= part;
         }
         return contacts;
+    }
+
+    private bool ClipSteepMeshFace(ref Vector3 step)
+    {
+        Vector3 flat = Vector3.ProjectOnPlane(step, Vector3.up);
+        float distance = flat.magnitude;
+        if (distance < 0.0001f) return false;
+        Vector3 heading = flat / distance;
+        float radius = _cc.radius * Mathf.Abs(transform.lossyScale.x);
+        float halfHeight = _cc.height * Mathf.Abs(transform.lossyScale.y) * 0.5f;
+        Vector3 centre = transform.TransformPoint(_cc.center);
+        Vector3 axis = Vector3.up * (halfHeight - radius);
+        float skin = radius * 0.19f + 0.08f;
+        int count = Physics.CapsuleCastNonAlloc(centre - axis + Vector3.up * 0.10f, centre + axis,
+            radius * 0.81f, heading, _playgroundHits, distance + skin, Physics.DefaultRaycastLayers,
+            QueryTriggerInteraction.Ignore);
+        float limit = distance;
+        for (int i = 0; i < count; i++)
+        {
+            var hit = _playgroundHits[i];
+            if (hit.collider.attachedRigidbody != null || hit.collider.transform.IsChildOf(transform)) continue;
+            bool tallSide = hit.collider is MeshCollider || hit.collider is BoxCollider && hit.collider.bounds.max.y > PlaygroundFeet + 1.7f;
+            if (tallSide && Mathf.Abs(hit.normal.y) < 0.5f && Vector3.Dot(heading, hit.normal) < -0.53f)
+                limit = Mathf.Min(limit, Mathf.Max(0, hit.distance - skin));
+        }
+        if (limit >= distance) return false;
+        step -= heading * (distance - limit);
+        return true;
     }
 
     private CollisionFlags TryFoundationStep(Vector3 missed, CollisionFlags previous)
@@ -73,6 +107,7 @@ public partial class PlayerMovement
         _surfaceLastContact = _surfaceTravel = _surfacePushAt = 0;
         _surfacePushNormal = Vector3.zero;
         _surfacePushed = false;
+        SurfacePoint = Vector3.zero;
         SurfaceTurns = 0;
     }
 
@@ -149,6 +184,115 @@ public partial class PlayerMovement
         float ProjectedSpeed() => Mathf.Max(11f, Vector3.Dot(_horizontalVelocity, _wallDirection));
     }
 
+    private bool MoveOnCoreFunWall(Vector3 intent, CharacterInputFrame input)
+    {
+        bool held = input.IsHeld(CharacterButton.Jump);
+        if (_wallSurface == null)
+        {
+            if (!held || intent == Vector3.zero || PlanarSpeed < 10.5f || _airborneRuns >= 3 ||
+                PlaygroundFeet < _surfaceGroundFeet + 0.48f || Time.time - _surfacePushAt < 0.15f && _surfacePushed) return false;
+            Vector3 heading = _horizontalVelocity.normalized;
+            Vector3 side = Vector3.Cross(Vector3.up, heading);
+            if (!FindPlaygroundWall(side, out var hit) && !FindPlaygroundWall(-side, out hit) &&
+                !FindPlaygroundWall(transform.right, out hit) && !FindPlaygroundWall(-transform.right, out hit) &&
+                !FindPlaygroundWall(heading, out hit)) return false;
+            Vector3 normal = HorizontalNormal(hit);
+            if (_surfacePushed && Vector3.Dot(normal, _surfacePushNormal) > 0.90f &&
+                Mathf.Abs(Vector3.Dot(hit.point - _surfacePushPosition, normal)) < 2.5f &&
+                Vector3.ProjectOnPlane(hit.point - _surfacePushPosition, Vector3.up).sqrMagnitude < 100f) return false;
+            if (_airborneRuns == 2 && Vector3.ProjectOnPlane(hit.point - _firstWallContact, Vector3.up).sqrMagnitude < 81f)
+                return false;
+            Vector3 tangent = Vector3.Cross(Vector3.up, normal);
+            float along = Vector3.Dot(heading, tangent);
+            if (Mathf.Abs(along) < 0.18f) along = Vector3.Dot(intent, tangent);
+            if (Mathf.Abs(along) < 0.10f) return false;
+            _surfaceTangentSign = Mathf.Sign(along);
+            _wallDirection = tangent * _surfaceTangentSign;
+            _wallNormal = normal;
+            _wallSurface = hit.collider;
+            SurfacePoint = hit.point;
+            if (_airborneRuns++ == 0) _firstWallContact = hit.point;
+            _surfaceTravel = Mathf.Clamp(PlanarSpeed * Mathf.Lerp(0.71f, 1f, Mathf.Abs(along)), 10, SpecialSpeedCap);
+            _wallRemaining = 1.30f;
+            _verticalVelocity = Mathf.Clamp(_verticalVelocity, -2, 5);
+            _surfaceLastContact = Time.time;
+            _jumpBufferTimer = _coyoteTimer = 0;
+            _jumpedForParkour = false;
+            AvailableParkour = null;
+        }
+        if (!held || _wallRemaining <= 0)
+        {
+            bool launch = !held && Time.time - _surfaceLastContact <= SurfaceContactGrace;
+            LeaveCoreFunWall(intent, launch);
+            if (!launch) return false;
+        }
+        else
+        {
+            if (TryFoundationSupport(out var hit))
+            {
+                Vector3 normal = HorizontalNormal(hit);
+                if (Vector3.Dot(_wallNormal, normal) < 0.70f)
+                {
+                    SurfaceTurns++;
+                    _surfaceTravel *= 0.94f;
+                }
+                _wallSurface = hit.collider;
+                SurfacePoint = hit.point;
+                _wallNormal = normal;
+                _wallDirection = Vector3.Cross(Vector3.up, normal) * _surfaceTangentSign;
+                _surfaceLastContact = Time.time;
+            }
+            else if (Time.time - _surfaceLastContact > SurfaceContactGrace)
+            {
+                LeaveCoreFunWall(intent, false);
+                return false;
+            }
+
+            float drive = Vector3.Dot(intent, _wallDirection);
+            float pitch = _cameraPoint.forward.y;
+            // Changing direction first spends entry momentum. Looking upward exchanges speed for height.
+            float requested = intent == Vector3.zero ? _surfaceTravel * 0.88f : drive * Playground.SprintSpeed;
+            _surfaceTravel = Mathf.MoveTowards(_surfaceTravel, requested, (drive < 0 ? 40f : 14f) * Time.deltaTime);
+            if (_surfaceTravel < 0)
+            {
+                _wallDirection = -_wallDirection;
+                _surfaceTangentSign *= -1;
+                _surfaceTravel = -_surfaceTravel;
+            }
+            _wallRemaining -= Time.deltaTime * Mathf.Lerp(1.45f, 0.83f, Mathf.Abs(drive));
+            float lift = pitch * 9f + Mathf.Lerp(-4f, 0.7f, Mathf.Clamp01(_wallRemaining / 0.75f));
+            _verticalVelocity = LimitFoundationRise(Mathf.MoveTowards(_verticalVelocity, lift, 17f * Time.deltaTime));
+            _horizontalVelocity = _wallDirection * _surfaceTravel;
+        }
+        Vector3 contactForce = _wallSurface != null ? -_wallNormal * 2.8f : Vector3.zero;
+        var contacts = MoveFoundationController((_horizontalVelocity + contactForce + Vector3.up * _verticalVelocity) * Time.deltaTime);
+        HandleExperienceContacts(contacts, false);
+        if ((contacts & CollisionFlags.Below) != 0) _wallSurface = null;
+        return true;
+    }
+
+    private void LeaveCoreFunWall(Vector3 intent, bool launch)
+    {
+        _surfacePushed = true;
+        _surfacePushNormal = _wallNormal;
+        _surfacePushPosition = SurfacePoint;
+        _surfacePushAt = Time.time;
+        _wallSurface = null;
+        if (!launch) return;
+        Vector3 aim = intent == Vector3.zero ? Vector3.ProjectOnPlane(_cameraPoint.forward, Vector3.up).normalized : intent;
+        float across = Mathf.Clamp01(Vector3.Dot(aim, _wallNormal));
+        float forward = Vector3.Dot(aim, _wallDirection);
+        float pitch = Mathf.Clamp(_cameraPoint.forward.y, -0.8f, 0.85f);
+        float carry = _surfaceTravel * Mathf.Lerp(0.88f, 0.35f, across) + forward * 5f;
+        float outward = Mathf.Lerp(7.5f, 21f, across);
+        _horizontalVelocity = Vector3.ClampMagnitude(_wallDirection * carry + _wallNormal * outward, SpecialSpeedCap);
+        _verticalVelocity = LimitFoundationRise(9.2f + 6f * pitch);
+        StartPlaygroundJump(_verticalVelocity);
+        _jumpedForParkour = true;
+        _wallJumpSteerUntil = Time.time + 0.095f;
+        _depthPushPoseUntil = Time.time + 0.19f;
+    }
+
     private bool TryFoundationSupport(out RaycastHit hit)
     {
         if (FindPlaygroundWall(-_wallNormal, out hit)) return true;
@@ -185,7 +329,7 @@ public partial class PlayerMovement
     private float LimitFoundationRise(float velocity)
     {
         if (!MovementWorldFoundation.Active || _airborneRuns == 0 || velocity <= 0) return velocity;
-        float available = Mathf.Max(0, _surfaceGroundFeet + SurfaceRiseLimit - PlaygroundFeet);
+        float available = Mathf.Max(0, _surfaceGroundFeet + (MovementWorldFoundation.CoreFun ? 7.0f : SurfaceRiseLimit) - PlaygroundFeet);
         return Mathf.Min(Mathf.Min(velocity, available / Mathf.Max(Time.deltaTime, 0.001f)),
             Mathf.Sqrt(2 * available * -Physics.gravity.y * _settings.gravityScale));
     }

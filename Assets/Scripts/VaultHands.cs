@@ -17,14 +17,49 @@ public sealed class VaultHands : MonoBehaviour
         float contact = Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.03f, 0.24f, progress)) *
             (1 - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.65f, 0.96f, progress)));
         Planted = progress >= 0.24f && progress <= 0.65f;
-        Pose(camera, path.LeftGrip, path.Direction, contact, -1, _leftArm, _leftPalm);
+        _leftArm.gameObject.SetActive(true);
+        _leftPalm.gameObject.SetActive(true);
+        bool villa = VillaLandingSurface.ViewWeight(transform.position) > 0.5f;
+        float trailingHand = villa ? Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.05f, 0.26f, progress)) *
+            (1f - Mathf.SmoothStep(0, 1, Mathf.InverseLerp(0.59f, 0.90f, progress))) : contact;
+        _leftPalm.localScale = _rightPalm.localScale = Vector3.one * (villa ? 1.55f : 1f);
+        Pose(camera, path.LeftGrip, path.Direction, trailingHand, -1, _leftArm, _leftPalm);
         _rightArm.gameObject.SetActive(!carrying);
         _rightPalm.gameObject.SetActive(!carrying);
         if (!carrying) Pose(camera, path.RightGrip, path.Direction, contact, 1, _rightArm, _rightPalm);
     }
 
+    private Collider _handWall;
+    private Vector3 _wallPlant;
+    private float _plantUntil;
+
+    public bool ShowWall(Camera camera, Collider wall, Vector3 normal, Vector3 heading, bool right, bool carrying)
+    {
+        if (right && carrying) { Clear(); return false; }
+        var eye = camera.transform.position;
+        var start = eye - Vector3.up * 0.53f + heading * 1.22f;
+        if (_handWall != wall || Time.time >= _plantUntil || Vector3.Dot(_wallPlant - eye, heading) < 0.35f)
+        {
+            if (!wall.Raycast(new Ray(start + normal * 0.20f, -normal), out var hit, 3.5f)) { Clear(); return false; }
+            _wallPlant = hit.point + normal * 0.08f;
+            _handWall = wall;
+            _plantUntil = Time.time + 0.13f;
+        }
+        if (_rig == null) CreateRig();
+        _rig.SetActive(true);
+        _rightArm.gameObject.SetActive(right);
+        _rightPalm.gameObject.SetActive(right);
+        _leftArm.gameObject.SetActive(!right);
+        _leftPalm.gameObject.SetActive(!right);
+        _leftPalm.localScale = _rightPalm.localScale = Vector3.one * 1.55f;
+        Pose(camera, _wallPlant, heading, 1f, right ? 1 : -1, right ? _rightArm : _leftArm, right ? _rightPalm : _leftPalm);
+        Planted = true;
+        return true;
+    }
+
     public void Clear()
     {
+        _handWall = null;
         Planted = false;
         if (_rig != null) _rig.SetActive(false);
     }

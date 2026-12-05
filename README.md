@@ -7,6 +7,52 @@
 - [현재 상태](PROJECT_STATE.md): 검증 결과, 미해결 문제, 다음 작업
 - [개발 지침](AGENTS.md): Codex가 작업 전에 적용할 핵심 규칙
 
+## 첫 빌라 A/B 플레이
+
+두 앱에서 같은 길을 달린다. A는 [물탱크 맵 기준판](Builds/Mac/CoreFunRooftops.app), B는 [첫 빌라 개선판](Builds/Mac/CoreFunVilla.app)이다. 놀이터에서 왼쪽 붉은 빌라 현관으로 달려간다. 개선판에서는 푸른 주소판이 보인다. 상자에서 차양으로 점프해 보고, 다음에는 현관문 바로 앞에서 앞으로 뛰어 양손으로 높은 턱을 짚는다. 옥상에서는 노란 선에서 뛰어 건너편에 착지한다. V로 1인칭과 3인칭을 번갈아 본다.
+
+경찰 없는 같은 조건으로 비교하려면 이 작업 트리에서 아래 명령을 차례로 실행한다. 다음 앱을 열기 전에 실행 중인 게임을 ⌘Q로 닫는다.
+
+```sh
+open -n Builds/Mac/CoreFunRooftops.app --args -core-practice
+open -n Builds/Mac/CoreFunVilla.app --args -core-practice
+```
+
+## Core Fun v1 Mac 플레이
+
+[CoreFunVilla.app](Builds/Mac/CoreFunVilla.app)을 열면 로컬 호스트가 시작된다. Enter로 20초 준비와 120초 수색 라운드를 시작한다. 경찰 없이 먼저 연습하려면 열린 게임 창을 ⌘Q로 닫은 뒤, 이 작업 트리에서 다음 명령을 실행한다.
+
+```sh
+python3 tools/phase0.py local-host --core-fun practice
+```
+
+[물탱크 옥상 경로 안내](docs/media/core-fun-v1/water-tower-route.png) · [제비 공장 골목 화면](docs/media/core-fun-v1/swallow-alley.png)
+
+| 해 볼 동작 | 조작과 관찰할 점 |
+| --- | --- |
+| 물탱크 옥상까지 | 놀이터 쪽 상자와 차양을 밟아 낮은 붉은 빌라 지붕에 오른다. 같은 지붕 위에서 물탱크 쪽으로 돌아 노란 끝선에서 달려 뛰고, 건너편 세 단의 노란 모서리를 차례로 오른다. 서쪽 공장은 큰 제비 벽화로 구별할 수 있다. |
+| 같은 벽에서 두 가지로 이탈 | 출발지에서 왼쪽의 붉은 빌라로 간다. 벽을 옆에 두고 Shift+W로 달리며 Space를 누른 채 점프한다. 한 번은 벽을 따라 보며 Space를 놓고, 다음에는 맞은편 청록색 지붕을 올려다보며 이동 방향을 틀고 놓는다. 공중에서 Space를 다시 누른 채 다음 벽에 닿는다. |
+| 착지와 경로 선택 | 놀이터에서 붉은 빌라 동쪽 현관으로 가서 나무 상자와 청록색 차양을 밟고 옥상까지 오른다. 높은 턱을 향해 앞으로 점프한다. 질주하다 땅에 닿기 직전이나 직후에 C를 누르면 슬라이드로 이어진다. V 또는 F2로 시점을 바꾼다. |
+| 경찰과 한 라운드 | 연습 창을 ⌘Q로 닫고 아래 명령으로 라운드를 연다. 경찰을 시야에 두고 지붕 가장자리에서 기다렸다가 올라올 때 뛰어내린다. 다음 추격은 빌라 모퉁이에서 시야를 끊고 발소리와 수색 방향을 확인한다. |
+
+```sh
+python3 tools/phase0.py local-host --core-fun round
+```
+
+두 Mac 프로세스로 확인할 때는 두 번째 터미널에서 `python3 tools/phase0.py local-client --core-fun round`를 실행한다. 기본 포트는 7777이다. 빌드를 다시 만들 때는 `python3 tools/phase0.py build-core-fun`을 사용한다. 직전 버전은 [기존 Core Fun 앱](Builds/Mac/CoreFunV1.app), Foundation은 옆 작업 트리의 [Foundation 앱](../movement-world-foundation-v1/Builds/Mac/MovementWorldFoundationV1.app)이다.
+
+연습과 추격을 각각 한 번 해 본 뒤 **경찰 없이도 한 번 더 달리고 싶은가**, **경찰이 보이거나 들릴 때 다음 행동이 급해지는가**, **벽 점프로 가까스로 피한 순간이 재미있는가**를 각각 1~5점으로 기록한다. 가장 좋거나 답답했던 장소 하나와 그때 누른 키를 함께 적으면 다음 수정 조건을 특정할 수 있다.
+
+[Mac 플레이 영상](docs/media/core-fun-v1/parkour-pursuit-mac.mp4)에는 1인칭 벽 점프와 같은 구간을 옆에서 본 장면, 경찰이 두 단을 올라와 검거하는 장면이 들어 있다. 영상은 자동 입력으로 녹화했고 소리는 포함하지 않았다. 순찰 발소리, 의심 신호와 검거 예고음은 게임에서 들을 수 있다. [같은 조건의 Foundation 비교 및 원본 로그 위치](Evidence/CORE_FUN_V1_RESULT.json).
+
+자동 경로를 재현하려면 이 작업 트리에서 아래 명령을 쓴다. 화면을 켠 채 별도 포트에서 실행되고 검사 후 창이 닫힌다. 첫 명령의 `transfer`를 `villa`, `alternate`, `landing`으로 바꾸면 빌라 옥상, 반복 벽 접촉, 착지 슬라이드를 각각 시험한다. 두 번째 명령의 `roof`를 `drop`, `gap`, `loop`, `cover`로 바꾸면 하강, 지붕 사이 점프, 같은 건물 반복, 엄폐 후 수색을 시험한다.
+
+```sh
+app="Builds/Mac/CoreFunVilla.app/Contents/MacOS/U6-Multiplayer"
+"$app" -phase0-role host -phase0-port 8299 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -playground-test -foundation-trial transfer -core-practice -round-preparation 90 -logFile -
+"$app" -phase0-role host -phase0-port 8299 -screen-fullscreen 0 -screen-width 960 -screen-height 540 -playground-test -foundation-trial roof -round-preparation 3 -round-hunt 120 -logFile -
+```
+
 ## Mac 실행
 
 Unity **6000.3.5f2 ARM64**, Mac Build Support/Mono를 사용한다. 이 폴더를 Hub의 기존 프로젝트로 연다. 기본 패키지는 manifest/lock으로 고정하며 Windows 모듈이나 별도 서버는 현재 필요 없다.

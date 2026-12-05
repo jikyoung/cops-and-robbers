@@ -10,6 +10,15 @@ public static class VaultObstacle
         public MoveKind Kind;
         public Vector3 Retreat, Rise, Cross, Land;
         public Vector3 LeftGrip, RightGrip, Direction;
+
+        public Vector3 Point(int segment) => segment switch
+        {
+            0 => Vector3.zero,
+            1 => Retreat,
+            2 => Rise,
+            3 => Cross,
+            _ => Land
+        };
     }
 
     private const float MinHeightRatio = 0.36f;
@@ -83,7 +92,7 @@ public static class VaultObstacle
             && TryBuildPath(controller, feet, height, radius, front, lip.point, ground, across, MoveKind.ClimbOver, out path);
     }
 
-    private static bool IsFixedGeometry(Collider collider)
+    internal static bool IsFixedGeometry(Collider collider)
     {
         return collider != null && collider.attachedRigidbody == null && collider is not CharacterController
             && collider.GetComponentInParent<NetworkObject>() == null;

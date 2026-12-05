@@ -8,6 +8,7 @@ public partial class PlayerMovement
     private readonly Collider[] _overhead = new Collider[12];
     private CapsuleCollider _bodyCollider;
     private Vector3 _standingEye;
+    private float _landingSlideUntil = float.NegativeInfinity;
     private float _slideTime, _nextSlide, _landingDip, _eyeOffset;
     private float _vaultDistance, _vaultTravelled, _vaultSegmentTravelled;
     private int _vaultSegment;
@@ -32,6 +33,7 @@ public partial class PlayerMovement
 
     private void ResetExperienceMovement()
     {
+        _landingSlideUntil = float.NegativeInfinity;
         if (IsLow) SetSlideLow(false);
         _slideTime = _nextSlide = _landingDip = _eyeOffset = 0;
         _cameraPoint.localPosition = _standingEye;
@@ -88,15 +90,6 @@ public partial class PlayerMovement
         _horizontalVelocity = inputDirection == Vector3.zero ? Vector3.zero : _vaultPath.Direction * carry;
     }
 
-    private Vector3 VaultPoint(int index) => index switch
-    {
-        0 => Vector3.zero,
-        1 => _vaultPath.Retreat,
-        2 => _vaultPath.Rise,
-        3 => _vaultPath.Cross,
-        _ => _vaultPath.Land
-    };
-
     private bool MoveExperienceVault(float progress)
     {
         float distance = _vaultDistance * progress;
@@ -104,8 +97,8 @@ public partial class PlayerMovement
         // Move through each crossed corner, retaining the exact capsule-tested polyline.
         while (remaining > 0.00001f && _vaultSegment < 4)
         {
-            var from = VaultPoint(_vaultSegment);
-            var to = VaultPoint(_vaultSegment + 1);
+            var from = _vaultPath.Point(_vaultSegment);
+            var to = _vaultPath.Point(_vaultSegment + 1);
             float length = Vector3.Distance(from, to);
             float step = Mathf.Min(remaining, length - _vaultSegmentTravelled);
             _vaultSegmentTravelled += step;
@@ -128,6 +121,7 @@ public partial class PlayerMovement
 
     private void StartSlide()
     {
+        _landingSlideUntil = float.NegativeInfinity;
         _slideTime = UsesPlaygroundMovement ? Playground.SlideDuration : SlideDuration;
         if (UsesPlaygroundMovement) BoostPlaygroundSlide();
         AvailableParkour = null;
@@ -218,16 +212,37 @@ public partial class PlayerMovement
         _cameraPoint.localPosition = _standingEye - Vector3.up * (_eyeOffset + _landingDip);
     }
 
+    private float _lastVillaLanding = -1f;
+    internal string LastVillaLanding { get; private set; }
+
+    private bool PlayVillaLanding(float intensity)
+    {
+        if (Application.isBatchMode || _playerCamera == null || !CopsAndRobbers.Phase0.MovementWorldFoundation.CoreFun ||
+            !TryPlaygroundGround(Vector3.zero, 0.55f, out var hit) ||
+            !hit.collider.TryGetComponent<VillaLandingSurface>(out var surface) || surface.LandingClip == null) return false;
+        if (Time.time - _lastVillaLanding < 0.09f) return true;
+        PrepareMovementAudio();
+        _movementAudio.PlayOneShot(surface.LandingClip, Mathf.Lerp(0.22f, 0.65f, intensity));
+        LastVillaLanding = surface.LandingClip.name;
+        _lastVillaLanding = Time.time;
+        _nextStep = Mathf.Max(_nextStep, Time.time + 0.16f);
+        return true;
+    }
+
+    private void PrepareMovementAudio()
+    {
+        if (_movementAudio != null) return;
+        _movementAudio = _playerCamera.gameObject.AddComponent<AudioSource>();
+        _movementAudio.playOnAwake = false;
+        _landingClip = MakeMovementClip("Landing", 0.095f, 0.18f);
+        _slideClip = MakeMovementClip("Slide", UsesPlaygroundMovement ? 0.51f : 0.28f, 0.28f);
+    }
+
     private void PlayMovementSound(bool slide)
     {
         if (Application.isBatchMode || _playerCamera == null) return;
-        if (_movementAudio == null)
-        {
-            _movementAudio = _playerCamera.gameObject.AddComponent<AudioSource>();
-            _movementAudio.playOnAwake = false;
-            _landingClip = MakeMovementClip("Landing", 0.095f, 0.18f);
-            _slideClip = MakeMovementClip("Slide", UsesPlaygroundMovement ? 0.51f : 0.28f, 0.28f);
-        }
+        if (!slide && PlayVillaLanding(Mathf.InverseLerp(6f, 25f, -_verticalVelocity))) return;
+        PrepareMovementAudio();
         float volume = slide ? 0.12f : 0.18f;
         if (UsesPlaygroundMovement) volume = slide ? 0.19f : volume * Mathf.InverseLerp(6, 22, -_verticalVelocity);
         _movementAudio.PlayOneShot(slide ? _slideClip : _landingClip, volume);

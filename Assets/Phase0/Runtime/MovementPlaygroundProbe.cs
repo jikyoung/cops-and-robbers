@@ -652,15 +652,17 @@ namespace CopsAndRobbers.Phase0
             ScreenCapture.CaptureScreenshot(Path.Combine(_captureDirectory, name));
         }
 
-        private void CaptureOverview(string filename = "playground-overview.png", Vector3? position = null, float size = 63)
+        private void CaptureOverview(string filename = "playground-overview.png", Vector3? position = null, float size = 63,
+            Vector3? lookAt = null, bool perspective = false)
         {
             if (_captureDirectory == null) return;
             var view = new GameObject("Playground overview capture").AddComponent<Camera>();
             Vector3 origin = position ?? new Vector3(-62, 95, -64);
-            Vector3 direction = position.HasValue ? -origin : new Vector3(62, -93, 66);
+            Vector3 direction = lookAt.HasValue ? lookAt.Value - origin : position.HasValue ? -origin : new Vector3(62, -93, 66);
             view.transform.SetPositionAndRotation(origin, Quaternion.LookRotation(direction));
-            view.orthographic = true;
-            view.orthographicSize = size;
+            view.orthographic = !perspective;
+            if (perspective) view.fieldOfView = size;
+            else view.orthographicSize = size;
             view.enabled = false;
             view.GetUniversalAdditionalCameraData().renderPostProcessing = false;
             var target = RenderTexture.GetTemporary(1280, 800, 24, RenderTextureFormat.ARGB32);

@@ -127,7 +127,7 @@ internal sealed class RunnerPose
                 _right.PoseLeg(-up * 0.94f + forward * 0.29f + right * 0.22f, -up * 0.90f - forward * 0.29f, forward, weight);
                 PoseArms(-right * 0.78f - up * 0.48f + forward * 0.19f, forward * 0.73f - up * 0.13f,
                     right * 0.79f - up * 0.48f + forward * 0.18f, forward * 0.73f - up * 0.13f, weight);
-                if (pose == PlaygroundAirPose.Land) AlignHeels(up, movement.PlaygroundSlideSurface, weight);
+                if (pose == PlaygroundAirPose.Land) AlignHeels(up, movement?.PlaygroundSlideSurface, weight);
                 break;
             case PlaygroundAirPose.Grip:
                 _hips.rotation = Quaternion.AngleAxis(19f * weight, right) * _hips.rotation;
@@ -135,18 +135,31 @@ internal sealed class RunnerPose
                 _right.PoseLeg(forward * 0.80f - up * 0.13f + right * 0.25f, -up * 0.70f - forward * 0.62f, forward, weight);
                 PoseArms(forward * 0.89f - up * 0.2f - right * 0.18f, forward * 0.74f + up * 0.38f,
                     forward * 0.89f - up * 0.2f + right * 0.18f, forward * 0.74f + up * 0.38f, weight);
-                float contact = movement.PlaygroundGripWeight * weight;
+                float contact = (movement?.PlaygroundGripWeight ?? 0f) * weight;
                 if (contact > 0)
                 {
-                    Reach(_leftArm, _leftForearm, _leftHand, movement.PlaygroundLeftGrip, contact);
-                    Reach(_rightArm, _rightForearm, _rightHand, movement.PlaygroundRightGrip, contact);
+                    if (VillaLandingSurface.ViewWeight(actor.position) > 0.5f)
+                    {
+                        // Hips follow the controller while the wrists bear weight on the measured lip.
+                        Vector3 bend = -up - forward * 0.50f;
+                        ReachContact(_leftArm, _leftForearm, _leftHand, movement.PlaygroundLeftGrip, bend - right * 0.35f, weight * Mathf.SmoothStep(0, 1, contact));
+                        ReachContact(_rightArm, _rightForearm, _rightHand, movement.PlaygroundRightGrip, bend + right * 0.35f, weight * Mathf.SmoothStep(0, 1, contact * 1.12f));
+                    }
+                    else
+                    {
+                        Reach(_leftArm, _leftForearm, _leftHand, movement.PlaygroundLeftGrip, contact);
+                        Reach(_rightArm, _rightForearm, _rightHand, movement.PlaygroundRightGrip, contact);
+                    }
                 }
                 break;
         }
         return true;
     }
 
-    public bool ApplyDepthWall(Transform actor, Vector3 wallNormal, float stride, float weight, bool pushing)
+    private Vector3 _palmPlant, _plantNormal;
+    private float _plantTime = -1f;
+
+    public bool ApplyDepthWall(Transform actor, Vector3 wallNormal, float stride, float weight, bool pushing, Vector3? contactPoint = null)
     {
         if (!SaveAnimationPose()) return false;
         Vector3 up = actor.up;
@@ -178,17 +191,30 @@ internal sealed class RunnerPose
         Point(farArm, farElbow, -toward * 0.42f + forward * (pushing ? 0.7f : -cycle * 0.5f) - up * 0.68f, weight);
         Point(farElbow, farHand, up * 0.65f + forward * 0.62f, weight);
 
-        if (!pushing && Physics.Raycast(_hips.position, toward, out var wall, 3.2f, Physics.DefaultRaycastLayers,
-                QueryTriggerInteraction.Ignore) && Vector3.Dot(wall.normal, -toward) > 0.9f)
+        if (!contactPoint.HasValue && Physics.Raycast(_hips.position, toward, out var wall, 3.2f, Physics.DefaultRaycastLayers,
+                QueryTriggerInteraction.Ignore) && Vector3.Dot(wall.normal, -toward) > 0.9f) contactPoint = wall.point;
+        if (!pushing && contactPoint.HasValue)
         {
             Vector3 handGoal = ProjectToWall(nearHand.position + forward * 0.18f + up * 0.2f);
+            if (VillaLandingSurface.ViewWeight(actor.position) > 0.5f)
+            {
+                // Hold a fixed point for the load-bearing part of a stride, then reach ahead.
+                if (Time.time - _plantTime > 0.13f || Vector3.Dot(wallNormal, _plantNormal) < 0.86f ||
+                    Vector3.Distance(nearArm.position, _palmPlant) > Vector3.Distance(nearArm.position, nearElbow.position) + Vector3.Distance(nearElbow.position, nearHand.position))
+                {
+                    _palmPlant = handGoal + forward * 0.32f;
+                    _plantNormal = wallNormal;
+                    _plantTime = Time.time;
+                }
+                handGoal = _palmPlant;
+            }
             Vector3 footGoal = ProjectToWall(inside.Foot.position - forward * 0.35f * cycle);
-            ReachContact(nearArm, nearElbow, nearHand, handGoal, -up, weight * 0.70f);
+            ReachContact(nearArm, nearElbow, nearHand, handGoal, -up, weight * 0.96f);
             float plant = Mathf.InverseLerp(0.62f, 0.06f, Mathf.Abs(cycle));
             inside.PlaceFoot(footGoal, forward + up * 0.12f, forward + up, weight * plant * 0.84f);
 
             Vector3 ProjectToWall(Vector3 point) =>
-                point - wall.normal * (Vector3.Dot(point - wall.point, wall.normal) - 0.16f);
+                point - wallNormal * (Vector3.Dot(point - contactPoint.Value, wallNormal) - 0.075f);
         }
         return true;
     }

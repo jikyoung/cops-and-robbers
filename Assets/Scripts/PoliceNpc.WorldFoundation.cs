@@ -8,7 +8,8 @@ public partial class PoliceNpc
     private float[] _zoneVisited, _zoneBlockedUntil;
     private int _zone = -1;
     private float _zoneProgressAt, _zoneDistance;
-    private Vector3 _worldLastPosition, _zoneGoal;
+    private Vector3 _worldLastPosition, _zoneGoal, _zoneCheckpoint;
+    private float _zoneDeadline;
     internal int WorldReroutes { get; private set; }
     private bool _worldSampled;
     private float _worldBlockAt = float.NegativeInfinity;
@@ -28,7 +29,7 @@ public partial class PoliceNpc
 
     private void LateUpdate()
     {
-        if (!MovementWorldFoundation.Active || !IsSpawned || !IsServer || !_agent.isOnNavMesh) return;
+        if (!MovementWorldFoundation.Active || !IsSpawned || !IsServer || !_agent.isOnNavMesh || _traversing) return;
         Vector3 position = transform.position;
         Vector3 delta = Vector3.ProjectOnPlane(position - _worldLastPosition, Vector3.up);
         float distance = delta.magnitude;
@@ -85,15 +86,17 @@ public partial class PoliceNpc
             }
             else
             {
-                if (distance + 0.45f < _zoneDistance)
+                bool moved = MovementWorldFoundation.CoreFun && (transform.position - _zoneCheckpoint).sqrMagnitude > 0.55f * 0.55f;
+                if (distance + 0.45f < _zoneDistance || moved)
                 {
                     _zoneProgressAt = Time.time;
                     _zoneDistance = distance;
+                    _zoneCheckpoint = transform.position;
                 }
                 float stalled = Time.time - _zoneProgressAt;
                 bool obstructed = Time.time - _worldBlockAt < 0.22f && stalled > 0.65f;
                 if (_agent.hasPath && _agent.pathStatus == NavMeshPathStatus.PathComplete &&
-                    stalled < 2.1f && !obstructed) return;
+                    stalled < 2.1f && !obstructed && (!MovementWorldFoundation.CoreFun || Time.time < _zoneDeadline)) return;
                 _zoneBlockedUntil[_zone] = Time.time + 9f;
                 WorldReroutes++;
                 Debug.Log($"FOUNDATION_ZONE reroute={zones[_zone].name} path={_agent.pathStatus} at={transform.position:F2} stalled={stalled:F2}");
@@ -122,6 +125,8 @@ public partial class PoliceNpc
         if (selected < 0 || !TryCorePath(zones[selected].position, out _zoneGoal)) return;
         _zone = selected;
         _zoneDistance = float.PositiveInfinity;
+        _zoneCheckpoint = transform.position;
+        _zoneDeadline = Time.time + CurrentDepthPathLength() / _agent.speed + 7f;
         _zoneProgressAt = Time.time;
         _agent.ResetPath();
         _agent.SetPath(_observedPath);

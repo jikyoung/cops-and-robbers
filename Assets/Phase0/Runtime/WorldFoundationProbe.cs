@@ -44,12 +44,31 @@ namespace CopsAndRobbers.Phase0
                 width = Screen.width, height = Screen.height, headless = Application.isBatchMode
             }));
 
-            if (test == "coverage" || test == "police-collision") yield return RunWorldOfficer(test == "coverage");
+            if (test is "roof" or "drop" or "obstacles" or "loop" or "gap" or "cover" or "tower")
+            {
+                if (_captureDirectory != null) _recorder = StartCoroutine(Record());
+                yield return TestCoreFunOfficer(test);
+                _recording = false;
+                if (_recorder != null) yield return _recorder;
+            }
+            else if (test == "coverage" || test == "police-collision") yield return RunWorldOfficer(test == "coverage");
             else
             {
                 yield return WaitUntil(() => _round.Status.Value.Phase == RoundPhase.Preparation, "foundation practice starts");
                 if (test == "ground") yield return TestWorldGround();
                 else if (test == "slide-climb") yield return TestSlideClimb();
+                else if (test == "landing") yield return TestLandingInput();
+                else if (test == "skyline") yield return TestWaterTowerRun();
+                else if (test == "villa-detail") yield return TestVillaPresentation();
+                else if (test == "villa") yield return TestVillaApproach();
+                else if (test == "alternate") yield return TestRepeatedWalls();
+                else if (test == "transfer")
+                {
+                    if (_captureDirectory != null) _recorder = StartCoroutine(Record());
+                    yield return TestCoreFunWall();
+                    _recording = false;
+                    if (_recorder != null) yield return _recorder;
+                }
                 else if (test == "walls") yield return TestWorldWalls();
                 else if (test == "performance")
                 {
@@ -118,6 +137,7 @@ namespace CopsAndRobbers.Phase0
             Check(_world.slope, $"walks up the east ramp without a jump, at {Position:F2}");
 
             LocateWorldSlide(out var start, out var hit);
+            if (MovementWorldFoundation.CoreFun) Debug.Log($"CORE_FUN_SLIDE start={start:F2} originalContact={hit.point:F2} normal={hit.normal:F2} modelPoint={hit.collider.transform.InverseTransformPoint(hit.point):F2}");
             Place(start + Vector3.up * 3.4f, Vector3.right);
             yield return new WaitForSeconds(0.23f);
             Steer(Vector2.up, Sprint);
@@ -144,6 +164,19 @@ namespace CopsAndRobbers.Phase0
             _world.boundary = Position.x < 80;
             Check(_world.boundary, "sprint jump stays inside the solid perimeter");
             Steer(Vector2.zero);
+            if (MovementWorldFoundation.CoreFun)
+            {
+                var park = GameObject.Find("Children's park").transform;
+                foreach (Transform crown in park)
+                {
+                    if (crown.name != "Tree crown" || crown.position.x > 0) continue;
+                    var solid = crown.GetComponent<BoxCollider>();
+                    Check(solid != null && solid.bounds.min.y > 8.30f &&
+                        solid.Raycast(new Ray(crown.position - Vector3.right * 6f, Vector3.right), out _, 9f),
+                        "raised west canopy clears the recorded standing pose and has a solid upper volume");
+                    Debug.Log($"CORE_FUN_CANOPY lower={solid.bounds.min.y:F2} previousPlayerTop=8.26");
+                }
+            }
         }
 
         private void LocateWorldSlide(out Vector3 start, out RaycastHit hit)
@@ -158,10 +191,25 @@ namespace CopsAndRobbers.Phase0
                 Check(mesh.sharedMesh != null && mesh.sharedMesh.isReadable, "slide collision source is readable at runtime");
                 bounds.Encapsulate(mesh.bounds);
             }
+            Transform additions = MovementWorldFoundation.CoreFun ? GameObject.Find("Villa parkour approach").transform : null;
             for (float z = bounds.min.z + 1; z < bounds.max.z - 1; z += 0.5f)
             {
                 start = new Vector3(bounds.min.x - 4.5f, 0, z);
-                if (Physics.CapsuleCast(start + Vector3.up * 1.75f, start + Vector3.up * 4.8f, 1.45f,
+                if (MovementWorldFoundation.CoreFun)
+                {
+                    // Select the original mesh contact used by the Foundation fixture. Added guards still collide during play.
+                    hit = default;
+                    float nearest = float.PositiveInfinity;
+                    foreach (var candidate in Physics.CapsuleCastAll(start + Vector3.up * 1.75f, start + Vector3.up * 4.8f, 1.45f,
+                        Vector3.right, 11, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore))
+                    {
+                        if (candidate.distance >= nearest || candidate.transform.IsChildOf(additions)) continue;
+                        nearest = candidate.distance;
+                        hit = candidate;
+                    }
+                    if (hit.collider != null && hit.collider.transform.IsChildOf(slide) && Mathf.Abs(hit.normal.y) < 0.35f) return;
+                }
+                else if (Physics.CapsuleCast(start + Vector3.up * 1.75f, start + Vector3.up * 4.8f, 1.45f,
                     Vector3.right, out hit, 11, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
                     && hit.collider.transform.IsChildOf(slide) && Mathf.Abs(hit.normal.y) < 0.35f) return;
             }
@@ -252,7 +300,9 @@ namespace CopsAndRobbers.Phase0
             }
 
             Place(new Vector3(-32, 3.4f, -16), Vector3.back);
-            PositionPolice(police, agent, new Vector3(-20, 0, -32), Vector3.right);
+            // The Core Fun porch occupies the former setup point. Start on the pavement beside it.
+            Vector3 listener = MovementWorldFoundation.CoreFun ? new Vector3(-28, 0, -33) : new Vector3(-20, 0, -32);
+            PositionPolice(police, agent, listener, Vector3.right);
             police.HoldWorldNavigationForProbe(true);
             var item = FindFirstObjectByType<PickupItem>();
             item.ResetForRound(new Vector3(-32, 4.95f, -19.5f));

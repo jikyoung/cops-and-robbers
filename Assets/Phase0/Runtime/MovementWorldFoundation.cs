@@ -6,6 +6,8 @@ namespace CopsAndRobbers.Phase0
     public sealed class MovementWorldFoundation : MonoBehaviour
     {
         public const string SceneName = "MovementWorldFoundationV1";
+        public const string CoreFunScene = "CoreFunV1";
+        public static bool CoreFun { get; private set; }
         internal const int OfficerAgentType = 670514820;
         private static readonly bool Baseline = MovementPlayground.HasArgument("-foundation-baseline");
         public static MovementWorldFoundation Current { get; private set; }
@@ -20,6 +22,7 @@ namespace CopsAndRobbers.Phase0
         private void Awake()
         {
             Current = this;
+            CoreFun = !Baseline && gameObject.scene.name == CoreFunScene;
             _upgrades.SetActive(!Baseline);
             if (Baseline || _sun == null) return;
             _sun.color = new Color(1f, 0.94f, 0.84f);
@@ -29,7 +32,9 @@ namespace CopsAndRobbers.Phase0
 
         private void OnDestroy()
         {
-            if (Current == this) Current = null;
+            if (Current != this) return;
+            Current = null;
+            CoreFun = false;
         }
     }
 }

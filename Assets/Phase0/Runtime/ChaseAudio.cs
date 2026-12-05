@@ -62,6 +62,7 @@ namespace CopsAndRobbers.Phase0
                 PoliceState.Chase when previous == PoliceState.Patrol => _found,
                 PoliceState.Suspect => _suspect,
                 PoliceState.Found => _whistle != null ? _whistle : _found,
+                PoliceState.CutOff when MovementWorldFoundation.CoreFun && previous != PoliceState.Search => _search,
                 PoliceState.Search or PoliceState.Investigate => _search,
                 PoliceState.Released => _released,
                 PoliceState.Windup => _warning,
@@ -69,7 +70,9 @@ namespace CopsAndRobbers.Phase0
                 PoliceState.Miss => _miss,
                 _ => null
             };
-            if (clip != null) _cue.PlayOneShot(clip, 0.38f);
+            if (clip == null) return;
+            if (MovementWorldFoundation.CoreFun && _footsteps != null) _footsteps.PlayOneShot(clip, 0.63f);
+            else _cue.PlayOneShot(clip, 0.38f);
         }
 
         private void SetMusic(PoliceState state)
@@ -93,6 +96,8 @@ namespace CopsAndRobbers.Phase0
             Vector3 position = _police.transform.position;
             float speed = Vector3.Distance(position, _previousOfficerPosition) / Mathf.Max(Time.deltaTime, 0.001f);
             _previousOfficerPosition = position;
+            if (MovementWorldFoundation.CoreFun && _police.TraversalPose.Value is
+                (PlaygroundAirPose.Rise or PlaygroundAirPose.Grip or PlaygroundAirPose.Fall)) return;
             if (Time.time < _stepAt || speed < 1.2f || speed > 40f) return;
             bool running = _police.IsPursuing;
             _stepAt = Time.time + (running ? 0.27f : 0.57f);

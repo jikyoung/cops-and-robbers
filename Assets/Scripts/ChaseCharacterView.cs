@@ -62,7 +62,7 @@ public sealed class ChaseCharacterView : MonoBehaviour
         if (sliding && speed > 1f) _slideHeading = delta.normalized;
         _slideBlend = Mathf.MoveTowards(_slideBlend, sliding ? 1f : 0f, Time.deltaTime * (sliding ? 12f : 8f));
         var airPose = _movement != null && _movement.UsesPlaygroundMovement && !_movement.IsLow
-            ? _movement.AirPose : PlaygroundAirPose.Grounded;
+            ? _movement.AirPose : _police != null && _police.IsSpawned ? _police.TraversalPose.Value : PlaygroundAirPose.Grounded;
         bool inAction = airPose != PlaygroundAirPose.Grounded;
         if (_movement != null && (_movement.UsesParkourDepth || _movement.NeighborhoodBasicParkour))
         {
@@ -106,10 +106,11 @@ public sealed class ChaseCharacterView : MonoBehaviour
         else if (_airBlend > 0)
         {
             _runnerPose ??= new RunnerPose(_animator.transform);
-            bool wallPose = (_movement.UsesParkourDepth || _movement.NeighborhoodBasicParkour) && _wallPoseNormal.sqrMagnitude > 0.5f &&
+            bool wallPose = _movement != null && (_movement.UsesParkourDepth || _movement.NeighborhoodBasicParkour) && _wallPoseNormal.sqrMagnitude > 0.5f &&
                 _lastAirPose is (PlaygroundAirPose.Wall or PlaygroundAirPose.WallJump);
             bool applied = wallPose
-                ? _runnerPose.ApplyDepthWall(transform, _wallPoseNormal, _wallStride, _airBlend, _lastAirPose == PlaygroundAirPose.WallJump)
+                ? _runnerPose.ApplyDepthWall(transform, _wallPoseNormal, _wallStride, _airBlend, _lastAirPose == PlaygroundAirPose.WallJump,
+                    _movement.PlaygroundWallRunning && CopsAndRobbers.Phase0.MovementWorldFoundation.CoreFun ? _movement.SurfacePoint : null)
                 : _runnerPose.ApplyAir(transform, _lastAirPose, _airBlend, _movement);
             if (applied && _airBlend >= 0.85f) VisibleAirPose = _lastAirPose;
         }
@@ -119,7 +120,7 @@ public sealed class ChaseCharacterView : MonoBehaviour
         {
             float scan = state is PoliceState.Search or PoliceState.CutOff ? 24f : state == PoliceState.Patrol ? 12f : 0;
             float fraction = (float)(_police.NetworkManager.ServerTime.Time - _police.StateStart.Value);
-            _officerLookYaw = Mathf.MoveTowards(_officerLookYaw, scan * Mathf.Sin(fraction * 4.3f), 120f * Time.deltaTime);
+            _officerLookYaw = Mathf.MoveTowards(_officerLookYaw, CopsAndRobbers.Phase0.MovementWorldFoundation.CoreFun ? _police.ScanYaw : scan * Mathf.Sin(fraction * 4.3f), 160f * Time.deltaTime);
             _headAnimation = _officerHead.localRotation;
             _officerHead.rotation = Quaternion.AngleAxis(_officerLookYaw, _actor.up) * _officerHead.rotation;
             _headAdjusted = true;

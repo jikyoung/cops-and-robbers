@@ -25,6 +25,8 @@ namespace CopsAndRobbers.Phase0
             public ulong holder;
             public PoliceState police;
             public byte neighborhoodProfile;
+            public bool sawRise, sawLand;
+            public float officerHeight;
         }
 
         private const string Channel = "core-round-probe";
@@ -36,6 +38,17 @@ namespace CopsAndRobbers.Phase0
         private Keyboard _keyboard;
         private ulong _peer;
         private Message _report;
+        private bool _sawRise, _sawLand;
+        private float _officerHeight;
+
+        private void LateUpdate()
+        {
+            if (!MovementWorldFoundation.CoreFun || _network == null || _network.IsServer || _police == null) return;
+            var pose = _police.TraversalPose.Value;
+            _sawRise |= pose == PlaygroundAirPose.Rise || pose == PlaygroundAirPose.Grip;
+            _sawLand |= _sawRise && pose == PlaygroundAirPose.Land;
+            if (_sawRise) _officerHeight = Mathf.Max(_officerHeight, _police.transform.position.y);
+        }
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.AfterSceneLoad)]
         private static void Bootstrap()
@@ -105,6 +118,7 @@ namespace CopsAndRobbers.Phase0
                         action = "report", status = _round.Status.Value, detained = _local.Detained.Value,
                         captures = _local.CaptureCount.Value, position = _local.transform.position,
                         blocked = _local.GetComponent<PlayerMovement>().InputBlocked && _local.GetComponent<PlayerInteraction>().InputBlocked,
+                        sawRise = _sawRise, sawLand = _sawLand, officerHeight = _officerHeight,
                         holder = _item.HeldBy.Value, police = _police.State.Value, neighborhoodProfile = _round.NeighborhoodProfile.Value
                     });
                     break;
@@ -190,21 +204,28 @@ namespace CopsAndRobbers.Phase0
 
             yield return WaitFor(() => _round.IsHuntOpen, "server changes to Hunt");
             PlaceLocal(arena.RescuePosition(-1), arena.RescuePosition(1));
-            Vector3 captureAt = new Vector3(0, 3.4f, -51);
+            bool vertical = MovementWorldFoundation.CoreFun && MovementPlayground.HasArgument("-core-fun-net");
+            Vector3 captureAt = vertical ? new Vector3(29, 12.8f, -4.5f) : new Vector3(0, 3.4f, -51);
             Send(new Message { action = "place", position = captureAt, look = captureAt + Vector3.forward });
             yield return WaitFor(() => Vector3.Distance(peer.transform.position, captureAt) < 0.45f, "peer moves into the exposed road");
             var filter = new NavMeshQueryFilter { agentTypeID = agent.agentTypeID, areaMask = agent.areaMask };
-            Require(NavMesh.SamplePosition(captureAt - Vector3.up * 3.4f + Vector3.back * 4.4f, out var mark, 1f, filter) &&
+            Require(NavMesh.SamplePosition(vertical ? new Vector3(29, 0, -23) : captureAt - Vector3.up * 3.4f + Vector3.back * 4.4f, out var mark, 1f, filter) &&
                 agent.Warp(mark.position), "officer can reach the road");
             agent.ResetPath();
             agent.isStopped = false;
             _police.transform.forward = Vector3.forward;
-            yield return WaitFor(() => peer.Detained.Value, "officer physically arrests road runner");
+            yield return WaitFor(() => peer.Detained.Value, "officer physically arrests runner", vertical ? 14 : 7);
             yield return new WaitForSeconds(0.30f);
             yield return Report();
             Require(_report.detained && _report.blocked && _report.status.Equals(_round.Status.Value) &&
                 _report.status.Detained == 1 && Vector3.Distance(arena.JailPosition(1), _report.position) < 0.55f,
                 "the client and server see the same detention and jail position");
+            if (vertical)
+            {
+                Require(_police.Climbs >= 2 && _report.sawRise && _report.sawLand && _report.officerHeight > 9f,
+                    "remote peer sees actual officer trajectory, traversal and landing poses");
+                Debug.Log($"CORE_FUN_NET climbs={_police.Climbs} peerPeak={_report.officerHeight:F2} peerRise={_report.sawRise} peerLand={_report.sawLand}");
+            }
             Debug.Log("ROUND_CASE PASS Neighborhood real grab, jail and blocked controls replicate");
 
             foreach (int side in new[] { -1, 1 })

@@ -61,6 +61,7 @@ public partial class PoliceNpc : NetworkBehaviour
     private void Awake()
     {
         _agent = GetComponent<NavMeshAgent>();
+        _normalStoppingDistance = _agent.stoppingDistance;
         _observedPath = new NavMeshPath();
         _postPosition = transform.position;
         _postRotation = transform.rotation;
@@ -99,13 +100,16 @@ public partial class PoliceNpc : NetworkBehaviour
     {
         if (!IsServer || !_agent.isOnNavMesh) return;
         _agent.ResetPath();
+        if (_traversing) FinishTraversal();
+        TraversalPose.Value = PlaygroundAirPose.Grounded;
         _agent.Warp(_postPosition);
         GetComponent<NetworkTransform>().Teleport(_postPosition, _postRotation, transform.localScale);
         _agent.isStopped = true;
         _routeIndex = 0;
         _nextThink = _lastSeen = _lungedSeconds = 0;
         _ignoreTargetsUntil = 0;
-        _suspectClient = ulong.MaxValue;
+        _suspectClient = _ledgeRunner = ulong.MaxValue;
+        _hasUpperSighting = _hasDropExit = false;
         _routedObservation = null;
         _endedAtEdge = false;
         ResetCoreExperienceTrail();
@@ -143,7 +147,8 @@ public partial class PoliceNpc : NetworkBehaviour
             ? player.GetComponent<PlayerMovement>().StandingEye : player.transform.Find("CameraPoint").position;
         Vector3 delta = target - eye;
         if (delta.sqrMagnitude > SightDistance * SightDistance) return false;
-        if (checkCone && Vector3.Angle(transform.forward, Vector3.ProjectOnPlane(delta, Vector3.up)) > SightHalfAngle) return false;
+        Vector3 gaze = MovementWorldFoundation.CoreFun ? Quaternion.AngleAxis(ScanYaw, Vector3.up) * transform.forward : transform.forward;
+        if (checkCone && Vector3.Angle(gaze, Vector3.ProjectOnPlane(delta, Vector3.up)) > SightHalfAngle) return false;
         if (!Physics.Raycast(eye, delta.normalized, out var hit, delta.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
         return hit.collider.transform.IsChildOf(player.transform);
     }
@@ -172,6 +177,19 @@ public partial class PoliceNpc : NetworkBehaviour
             if (State.Value == PoliceState.Found && NetworkManager.ServerTime.Time < StateEnd.Value) return;
             if (State.Value == PoliceState.Released && NetworkManager.ServerTime.Time < StateEnd.Value) return;
         }
+        if (MovementWorldFoundation.CoreFun && (_traversing || State.Value == PoliceState.Miss) && Time.time >= _nextThink)
+        {
+            _nextThink = Time.time + 0.10f;
+            var witnessed = CurrentTarget();
+            if (witnessed != null && CanSee(witnessed, false)) Observe(witnessed);
+        }
+        if (_traversing)
+        {
+            AdvanceTraversal();
+            return;
+        }
+        if (TraversalPose.Value == PlaygroundAirPose.Land && Time.time >= _landingPoseUntil)
+            TraversalPose.Value = PlaygroundAirPose.Grounded;
         if (State.Value is PoliceState.Windup or PoliceState.Grab or PoliceState.Miss or PoliceState.Caught)
         {
             UpdateGrab();
@@ -179,6 +197,7 @@ public partial class PoliceNpc : NetworkBehaviour
         }
         if (Time.time < _nextThink) return;
         _nextThink = Time.time + 0.1f;
+        if (MovementWorldFoundation.CoreFun) _agent.stoppingDistance = _normalStoppingDistance;
         var target = CurrentTarget();
         if (target == null || !target.GetComponent<PlayerCaptureState>().CanBeCaught)
         {
@@ -293,7 +312,9 @@ public partial class PoliceNpc : NetworkBehaviour
             _agent.ResetPath();
             _agent.isStopped = true;
             if (State.Value == PoliceState.Suspect) Enter(PoliceState.Patrol);
-            Enter(PoliceState.Suspect, 0.40f);
+            float exposure = MovementWorldFoundation.CoreFun
+                ? Mathf.Lerp(0.33f, 0.67f, Vector3.Angle(transform.forward, facing) / SightHalfAngle) : 0.40f;
+            Enter(PoliceState.Suspect, exposure);
         }
         if (facing.sqrMagnitude > 0.1f)
             transform.forward = Vector3.RotateTowards(transform.forward, facing.normalized, Mathf.PI * 0.16f, 0);
@@ -317,6 +338,7 @@ public partial class PoliceNpc : NetworkBehaviour
             Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ? ground.point : feet;
         if (_situationalPolice)
         {
+            if (MovementWorldFoundation.CoreFun) RememberLedge(target.OwnerClientId, feet, lastSeen);
             ObserveHeading(target, observed, lastSeen);
             if (UsesVerticalInterception) ObserveDepthFeet(feet);
         }
@@ -524,6 +546,8 @@ public partial class PoliceNpc : NetworkBehaviour
             PoliceState.Caught => 20 * (1 - phase),
             _ => 0
         };
+        if (MovementWorldFoundation.CoreFun && TraversalPose.Value != PlaygroundAirPose.Grounded)
+            lean += TraversalPose.Value switch { PlaygroundAirPose.Grip => 16f, PlaygroundAirPose.Land => 13f, PlaygroundAirPose.Rise => -9f, _ => 4f };
         _body.localRotation = Quaternion.Euler(lean, 0, State.Value == PoliceState.Miss ? -lean * 0.5f : 0);
         _body.localPosition = new Vector3(0, 2.9f - Mathf.Max(0, lean) * 0.025f, Mathf.Max(0, lean) * 0.018f);
     }

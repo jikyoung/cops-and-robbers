@@ -1,0 +1,1165 @@
+{
+  "title": "Core Fun v1 — Parkour & Pursuit",
+  "date_kst": "2026-12-04",
+  "status": "플레이 검증 대기",
+  "foundation": {
+    "branch": "codex/movement-world-foundation-v1",
+    "local_and_github_head": "0a99d442e731f74590b5d50301a7db7b9c8dae92",
+    "app": "/Users/nam-youngjik/Documents/ChatGPT/project/.worktrees/movement-world-foundation-v1/Builds/Mac/MovementWorldFoundationV1.app",
+    "payload_sha256": "274901e97fd8cce5983fb392b34c2c3659d3931c7acb3aa0778c629577554578",
+    "manifest_matches": true,
+    "historical_results": "같은 저장소의 Evidence/MOVEMENT_WORLD_FOUNDATION_V1_RESULT.json, 원본 작업 트리와 원본 앱 보존",
+    "user_scores_context": "2026-12-04 사용자가 기존 Foundation 앱에 제공한 직접 플레이 점수다."
+  },
+  "user_feedback_on_foundation": {
+    "scale": "5점 만점",
+    "기본 이동": 2,
+    "점프와 벽 타기": 2,
+    "직선 도주 긴장감": 1,
+    "회피 쾌감": 2,
+    "벽과 골목 선택": 2,
+    "맵 탐색": 1,
+    "재플레이": 2,
+    "경찰 행동 이해": 1,
+    "전체 재미": 2,
+    "확인": [
+      "화단, 턱, 계단과 미끄럼틀 보행",
+      "미끄럼틀 측면 질주와 슬라이드 충돌",
+      "높은 담장 오르기",
+      "벽 이탈 후 착지와 방향 전환",
+      "1인칭과 3인칭",
+      "직선 추격과 구역 순찰, 엄폐 후 추격 해제",
+      "경찰의 구조물 충돌, 검거 예고와 회피"
+    ],
+    "당시 미확인": [
+      "연속 벽 이동",
+      "반복 벽 타기 방지",
+      "고지대 실질 검거"
+    ]
+  },
+  "build": {
+    "app": "Builds/Mac/CoreFunV1.app",
+    "unity": "6000.3.5f2",
+    "manifest": "Builds/Mac/CoreFunV1.build.json",
+    "log": "Evidence/Raw/build-core-fun-20261204-194857.log",
+    "source": {
+      "branch": "codex/core-fun-v1",
+      "base_sha": "0a99d442e731f74590b5d50301a7db7b9c8dae92",
+      "source_sha256": "c3908af5e0805155f9c4d2363b0d738f9cc5f92e040b91dc2622216ab5486bca",
+      "settings_assets_sha256": "f3946093c462d188b813f40829f3ad9a11de6dc3eca9c0039b4fcafc037623fe",
+      "working_tree_changed": true
+    },
+    "payload_sha256": "b68d90cb5f72d8b9d8fb52119a37377fcb03d58668f45dfd9a8e19460ed8e208",
+    "payload_matches_manifest": true,
+    "source_matches_manifest": true,
+    "signature": "codesign --verify --deep --strict 앱 번들 검사 통과",
+    "regeneration": "마지막 빌드 명령에서 CoreFunV1 씬을 재생성했다. 빌드 후 씬 포함 입력 해시를 현재 작업 트리와 대조했다."
+  },
+  "environment": {
+    "platform": "Apple M1 / macOS 26.6.2 / arm64",
+    "render": "960×540, Metal, URP, 렌더 스케일 0.75, 전경 60fps 제한",
+    "headless": "-batchmode -nographics, 루프백 포트를 분리했다. 해상도 및 전경 성능 표본에서 제외했다.",
+    "practice_comparison": "기존 앱과 새 앱의 공통 입력 경로에서 걷기, 질주, 30초 성능 및 측면 충돌을 각각 재실행",
+    "round_comparison": "공통 제어 시나리오에서 평지 29, 도둑 질주 22, 잡기 예고 0.48초. 기본 사용자 라운드는 준비 20초, 수색 120초. 자동 검사는 준비 시간을 단축한다.",
+    "comparison_details": "성능은 같은 Apple M1과 60fps 제한, 같은 3인칭 카메라, 같은 8개 목표를 따라 30초간 질주했다. 조건은 최소 7개 목표와 전 프레임 포커스다. 기존 공통 시험은 시작점과 판정식을 유지했다. 새로운 대면 벽, 옥상 직등, 가장자리 매복은 개선판 추가 시나리오다."
+  },
+  "baseline_runs": {
+    "cf-foundation-A": {
+      "ground": {
+        "log": "Evidence/Raw/cf-foundation-A/ground.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "curb": true,
+          "stairs": true,
+          "slope": true,
+          "slideBlocked": true,
+          "runningBlocked": true,
+          "boundary": true,
+          "slideMeshes": 1,
+          "stepOnGround": 0.5
+        }
+      },
+      "pursuit": {
+        "log": "Evidence/Raw/cf-foundation-A/pursuit.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "warningActual": 0.4907918870449066,
+          "suspicionActual": 0.4000815749168396,
+          "roofTime": 1.7164440155029297,
+          "evaded": true,
+          "covered": true,
+          "reacquired": true,
+          "roofCaught": true
+        },
+        "FOUNDATION_ZONE reroute": [
+          "Playground"
+        ]
+      },
+      "repeat": {
+        "log": "Evidence/Raw/cf-foundation-A/repeat.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "waypoints": 3,
+          "repeatCaught": true
+        }
+      },
+      "walls": {
+        "log": "Evidence/Raw/cf-foundation-A/walls.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "wallContacts": 2,
+          "turns": 1,
+          "peakRise": 2.405517816543579,
+          "wallPeak": 21.00169563293457
+        }
+      }
+    },
+    "cf-foundation-B": {
+      "coverage": {
+        "log": "Evidence/Raw/cf-foundation-B/coverage.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "noiseInvestigate": true,
+          "zones": 6,
+          "reachable": 7,
+          "reroutes": 4,
+          "routeTime": 49.00489044189453,
+          "visitedZones": "Playground, South crossing, East lane, North square, Villa lane, West parking"
+        },
+        "FOUNDATION_ZONE visited": [
+          "Playground",
+          "South crossing",
+          "East lane",
+          "North square",
+          "Villa lane",
+          "West parking"
+        ],
+        "FOUNDATION_ZONE reroute": [
+          "Terrace",
+          "Terrace",
+          "Playground",
+          "South crossing",
+          "East lane"
+        ]
+      },
+      "inertia": {
+        "log": "Evidence/Raw/cf-foundation-B/inertia.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "reaction": 0.01729142665863037,
+          "toSprint": 0.24403387308120728,
+          "reversal": 0.12045276165008545,
+          "brakingDistance": 1.1616573333740234,
+          "sprintSpeed": 21.963050842285156,
+          "reverseMomentum": 18.462656021118164
+        }
+      },
+      "police-collision": {
+        "log": "Evidence/Raw/cf-foundation-B/police-collision.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "agentNavStops": true,
+          "lungeBlocked": true,
+          "slideMeshes": 1,
+          "lungeTravel": 4.031860828399658,
+          "lungeLimit": 4.849999904632568
+        }
+      },
+      "slide-climb": {
+        "log": "Evidence/Raw/cf-foundation-B/slide-climb.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "slideDeckReached": true,
+          "slideDeckGrounded": true,
+          "slideWalkEndLocalZ": 0.04983736574649811
+        }
+      }
+    },
+    "cf-before-render": {
+      "ground-1": {
+        "log": "Evidence/Raw/cf-before-render/ground-1.log",
+        "status": "failed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": false,
+        "observations": [
+          "PLAYGROUND_CASE FAIL running does not cross chute: move=11.54 contact=10.12 position=(11.29, 4.13, -9.09)"
+        ],
+        "exit_code": 2,
+        "failures": [
+          "PLAYGROUND_CASE FAIL running does not cross chute: move=11.54 contact=10.12 position=(11.29, 4.13, -9.09)",
+          "InvalidOperationException: running does not cross chute: move=11.54 contact=10.12 position=(11.29, 4.13, -9.09)"
+        ]
+      },
+      "ground-2": {
+        "log": "Evidence/Raw/cf-before-render/ground-2.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": false,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "curb": true,
+          "stairs": true,
+          "slope": true,
+          "slideBlocked": true,
+          "runningBlocked": true,
+          "boundary": true,
+          "slideMeshes": 1,
+          "stepOnGround": 0.5
+        }
+      },
+      "performance": {
+        "log": "Evidence/Raw/cf-before-render/performance.log",
+        "status": "passed",
+        "build_guid": "4ca0a387f1a64b079b7d63e266f13006",
+        "camera": "third",
+        "headless": false,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "fps": 59.466949462890625,
+          "p95Ms": 17.573625564575195,
+          "routeTime": 30.0
+        }
+      }
+    }
+  },
+  "core_fun_runs": {
+    "cf-ship-move": {
+      "alternate": {
+        "log": "Evidence/Raw/cf-ship-move/alternate.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_ALTERNATE wallContacts=2 rise=5.38 peak=22.46 landed=True feet=0.08"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "ground": {
+        "log": "Evidence/Raw/cf-ship-move/ground.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_SLIDE start=(-0.25, 0.00, -7.86) originalContact=(10.74, 3.28, -6.70) normal=(-0.60, 0.00, -0.80) modelPoint=(-1.20, 0.92, 0.85)",
+          "CORE_FUN_CANOPY lower=10.70 previousPlayerTop=8.26"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "curb": true,
+          "stairs": true,
+          "slope": true,
+          "slideBlocked": true,
+          "runningBlocked": true,
+          "boundary": true,
+          "slideMeshes": 1,
+          "stepOnGround": 0.5
+        }
+      },
+      "inertia": {
+        "log": "Evidence/Raw/cf-ship-move/inertia.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "reaction": 0.016666293144226074,
+          "toSprint": 0.2501371204853058,
+          "reversal": 0.11669182777404785,
+          "brakingDistance": 1.8331661224365234,
+          "sprintSpeed": 22.0,
+          "reverseMomentum": 18.499956130981445
+        }
+      },
+      "landing": {
+        "log": "Evidence/Raw/cf-ship-move/landing.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_LANDING late=False grounded=True exitSpeed=22.00",
+          "CORE_FUN_LANDING late=True grounded=True exitSpeed=19.29"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "police-collision": {
+        "log": "Evidence/Raw/cf-ship-move/police-collision.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "agentNavStops": true,
+          "lungeBlocked": true,
+          "slideMeshes": 1,
+          "lungeTravel": 3.200221538543701,
+          "lungeLimit": 4.849999904632568
+        }
+      },
+      "slide-climb": {
+        "log": "Evidence/Raw/cf-ship-move/slide-climb.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "slideDeckReached": true,
+          "slideDeckGrounded": true,
+          "slideWalkEndLocalZ": 0.0034618780482560396
+        }
+      },
+      "transfer": {
+        "log": "Evidence/Raw/cf-ship-move/transfer.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_WALL aim=0 landing=(-30.91, 3.27, -30.14) height=2.50 speed=25.49 transfer=False repeated=False",
+          "CORE_FUN_WALL aim=1 landing=(-34.33, 3.27, -22.96) height=5.18 speed=22.53 transfer=True repeated=False"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "walls": {
+        "log": "Evidence/Raw/cf-ship-move/walls.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "wallContacts": 3,
+          "turns": 1,
+          "peakRise": 2.8344595432281494,
+          "wallPeak": 22.137420654296875
+        }
+      }
+    },
+    "cf-route": {
+      "villa": {
+        "log": "Evidence/Raw/cf-route/villa.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_VILLA supports=14 roofFeet=13.08 position=(-23.20, 16.27, -17.80)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      }
+    },
+    "cf-ship-police": {
+      "cover": {
+        "log": "Evidence/Raw/cf-ship-police/cover.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_SEARCH last=(0.00, 0.00, -40.00) sweep=(0.00, 0.10, -34.60)",
+          "CORE_FUN_SEARCH_TEST observed=(0.00, 0.00, -40.00) passage=(0.00, 0.10, -34.60) lostSeconds=5.70 hiddenTargetReleased=True"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "coverage": {
+        "log": "Evidence/Raw/cf-ship-police/coverage.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "noiseInvestigate": true,
+          "zones": 7,
+          "reachable": 7,
+          "reroutes": 1,
+          "routeTime": 49.00002670288086,
+          "visitedZones": "Playground, South crossing, East lane, Terrace, North square, Villa lane, West parking"
+        },
+        "FOUNDATION_ZONE visited": [
+          "Playground",
+          "South crossing",
+          "East lane",
+          "Terrace",
+          "North square",
+          "Villa lane",
+          "West parking"
+        ],
+        "FOUNDATION_ZONE reroute": [
+          "Playground",
+          "South crossing"
+        ]
+      },
+      "drop": {
+        "log": "Evidence/Raw/cf-ship-police/drop.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_TRAVERSE start=(24.80, 9.50, 10.00) land=(21.40, 0.10, 10.00) lip=9.50",
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000",
+          "CORE_FUN_OFFICER case=drop climbs=0 drops=1 hops=0 air=True landed=True captured=True yMax=10.02 maxStepSpeed=15.50 end=(14.61, 0.10, 10.00) state=Caught seen=(12.00, 0.00, 10.00)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "gap": {
+        "log": "Evidence/Raw/cf-ship-police/gap.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_TRAVERSE start=(-23.00, 13.10, -2.00) land=(-23.00, 13.10, 7.40) lip=13.10",
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000",
+          "CORE_FUN_OFFICER case=gap climbs=0 drops=0 hops=1 air=True landed=True captured=True yMax=15.34 maxStepSpeed=15.50 end=(-23.00, 13.10, 7.40) state=Caught seen=(-23.00, 13.00, 9.50)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "loop-1": {
+        "log": "Evidence/Raw/cf-ship-police/loop-1.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_TRAVERSE start=(27.03, 0.10, -12.82) land=(26.83, 4.80, -9.60) lip=4.70",
+          "CORE_FUN_TRAVERSE start=(27.21, 4.80, -9.60) land=(27.03, 0.10, -12.59) lip=4.80",
+          "CORE_FUN_INTERCEPT witnessedDrops=1 exit=(26.60, 0.00, -19.12)",
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000",
+          "CORE_FUN_LOOP runnerDrops=2 runnerReclimbs=1 officerClimbs=1 officerDrops=1 detained=True at=(41.50, 3.40, 40.15) officerAt=(26.60, 0.10, -19.12)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "loop-2": {
+        "log": "Evidence/Raw/cf-ship-police/loop-2.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_TRAVERSE start=(27.02, 0.10, -12.82) land=(26.82, 4.80, -9.60) lip=4.70",
+          "CORE_FUN_TRAVERSE start=(27.24, 4.80, -9.60) land=(27.06, 0.10, -12.59) lip=4.80",
+          "CORE_FUN_INTERCEPT witnessedDrops=1 exit=(26.60, 0.00, -20.63)",
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000",
+          "CORE_FUN_LOOP runnerDrops=2 runnerReclimbs=1 officerClimbs=1 officerDrops=1 detained=True at=(41.50, 3.40, 40.15) officerAt=(26.60, 0.10, -20.63)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "obstacles": {
+        "log": "Evidence/Raw/cf-ship-police/obstacles.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_TRAVERSE start=(29.00, 0.10, -28.02) land=(29.00, 0.10, -24.20) lip=1.45",
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000",
+          "CORE_FUN_OFFICER case=obstacles climbs=0 drops=0 hops=1 air=True landed=True captured=True yMax=2.33 maxStepSpeed=15.50 end=(29.00, 0.10, -23.60) state=Caught seen=(29.00, 0.00, -20.00)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "pursuit": {
+        "log": "Evidence/Raw/cf-ship-police/pursuit.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "warningActual": 0.4813048541545868,
+          "suspicionActual": 0.4001343548297882,
+          "roofTime": 1.785024642944336,
+          "evaded": true,
+          "covered": true,
+          "reacquired": true,
+          "roofCaught": true
+        },
+        "FOUNDATION_ZONE reroute": [
+          "Playground"
+        ]
+      },
+      "repeat": {
+        "log": "Evidence/Raw/cf-ship-police/repeat.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_SEARCH last=(-10.42, 0.00, 41.82) sweep=(5.40, 0.10, 42.09)",
+          "CORE_FUN_SEARCH last=(-4.43, 0.00, 41.94) sweep=(0.97, 0.10, 42.01)"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "waypoints": 18
+        },
+        "FOUNDATION_ZONE visited": [
+          "North square"
+        ]
+      },
+      "roof": {
+        "log": "Evidence/Raw/cf-ship-police/roof.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "CORE_FUN_TRAVERSE start=(29.00, 0.10, -12.82) land=(29.00, 4.80, -9.60) lip=4.70",
+          "CORE_FUN_TRAVERSE start=(29.99, 4.80, -8.40) land=(29.63, 9.50, -5.52) lip=9.40",
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000",
+          "CORE_FUN_OFFICER case=roof climbs=2 drops=0 hops=0 air=True landed=True captured=True yMax=10.35 maxStepSpeed=15.52 end=(29.63, 9.50, -5.52) state=Caught seen=(29.00, 9.40, -4.50)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      }
+    },
+    "cf-ship-film": {
+      "ground-1": {
+        "log": "Evidence/Raw/cf-ship-film/ground-1.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": false,
+        "observations": [
+          "CORE_FUN_SLIDE start=(-0.25, 0.00, -7.86) originalContact=(10.74, 3.28, -6.70) normal=(-0.60, 0.00, -0.80) modelPoint=(-1.20, 0.92, 0.85)",
+          "CORE_FUN_CANOPY lower=10.70 previousPlayerTop=8.26"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "curb": true,
+          "stairs": true,
+          "slope": true,
+          "slideBlocked": true,
+          "runningBlocked": true,
+          "boundary": true,
+          "slideMeshes": 1,
+          "stepOnGround": 0.5
+        }
+      },
+      "ground-2": {
+        "log": "Evidence/Raw/cf-ship-film/ground-2.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": false,
+        "observations": [
+          "CORE_FUN_SLIDE start=(-0.25, 0.00, -7.86) originalContact=(10.74, 3.28, -6.70) normal=(-0.60, 0.00, -0.80) modelPoint=(-1.20, 0.92, 0.85)",
+          "CORE_FUN_CANOPY lower=10.70 previousPlayerTop=8.26"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "curb": true,
+          "stairs": true,
+          "slope": true,
+          "slideBlocked": true,
+          "runningBlocked": true,
+          "boundary": true,
+          "slideMeshes": 1,
+          "stepOnGround": 0.5
+        }
+      },
+      "ground-3": {
+        "log": "Evidence/Raw/cf-ship-film/ground-3.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": false,
+        "observations": [
+          "CORE_FUN_SLIDE start=(-0.25, 0.00, -7.86) originalContact=(10.74, 3.28, -6.70) normal=(-0.60, 0.00, -0.80) modelPoint=(-1.20, 0.92, 0.85)",
+          "CORE_FUN_CANOPY lower=10.70 previousPlayerTop=8.26"
+        ],
+        "exit_code": 0,
+        "measurements": {
+          "curb": true,
+          "stairs": true,
+          "slope": true,
+          "slideBlocked": true,
+          "runningBlocked": true,
+          "boundary": true,
+          "slideMeshes": 1,
+          "stepOnGround": 0.5
+        }
+      },
+      "roof": {
+        "log": "Evidence/Raw/cf-ship-film/roof.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": false,
+        "observations": [
+          "CORE_FUN_TRAVERSE start=(29.00, 0.10, -13.32) land=(29.00, 4.80, -9.60) lip=4.70",
+          "CORE_FUN_TRAVERSE start=(29.98, 4.80, -8.40) land=(29.63, 9.50, -5.52) lip=9.40",
+          "ROUND_PHASE Result winner=Police active=0 detained=1 until=0.000",
+          "CORE_FUN_OFFICER case=roof climbs=2 drops=0 hops=0 air=True landed=True captured=True yMax=10.35 maxStepSpeed=15.50 end=(29.63, 9.50, -5.52) state=Caught seen=(29.00, 9.40, -4.50)"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      },
+      "transfer": {
+        "log": "Evidence/Raw/cf-ship-film/transfer.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": false,
+        "observations": [
+          "CORE_FUN_WALL aim=0 landing=(-30.93, 3.27, -30.16) height=2.51 speed=25.49 transfer=False repeated=False",
+          "CORE_FUN_WALL aim=1 landing=(-34.34, 3.27, -22.98) height=5.34 speed=22.53 transfer=True repeated=False"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      }
+    },
+    "cf-ship-first": {
+      "transfer": {
+        "log": "Evidence/Raw/cf-ship-first/transfer.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "first",
+        "headless": false,
+        "observations": [
+          "CORE_FUN_WALL aim=0 landing=(-30.92, 3.27, -30.23) height=2.49 speed=25.49 transfer=False repeated=False",
+          "CORE_FUN_WALL aim=1 landing=(-34.36, 3.27, -23.34) height=5.41 speed=22.53 transfer=True repeated=False"
+        ],
+        "exit_code": 0,
+        "measurements": {}
+      }
+    },
+    "cf-ship-net": {
+      "client": {
+        "log": "Evidence/Raw/cf-ship-net/client.log",
+        "status": "peer_log",
+        "observations": [
+          "PHASE0_NET connected id=1 role=client"
+        ]
+      },
+      "host": {
+        "log": "Evidence/Raw/cf-ship-net/host.log",
+        "status": "suite_pass",
+        "observations": [
+          "ROUND_CASE PASS Neighborhood preparation and config replicate",
+          "ROUND_CASE PASS Neighborhood remote mantle and landing",
+          "CORE_FUN_TRAVERSE start=(29.00, 0.10, -13.31) land=(29.00, 4.80, -9.60) lip=4.70",
+          "CORE_FUN_TRAVERSE start=(30.02, 4.80, -8.62) land=(29.62, 9.50, -5.52) lip=9.40",
+          "CORE_FUN_NET climbs=2 peerPeak=10.20 peerRise=True peerLand=True",
+          "ROUND_CASE PASS Neighborhood real grab, jail and blocked controls replicate",
+          "ROUND_CASE PASS Neighborhood two jail paths, timed rescue and protection",
+          "ROUND_PHASE Result winner=Police active=0 detained=2 until=0.000",
+          "ROUND_CASE PASS Neighborhood final winner replicates",
+          "ROUND_SUITE PASS Neighborhood two-process round"
+        ],
+        "FOUNDATION_ZONE visited": [
+          "Terrace"
+        ]
+      }
+    },
+    "cf-ship-survival": {
+      "survival": {
+        "log": "Evidence/Raw/cf-ship-survival/survival.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": true,
+        "observations": [
+          "ROUND_PHASE Result winner=Thieves active=1 detained=0 until=0.000"
+        ],
+        "FOUNDATION_ZONE visited": [
+          "Playground"
+        ]
+      }
+    },
+    "cf-route-perf": {
+      "performance": {
+        "log": "Evidence/Raw/cf-route-perf/performance.log",
+        "status": "passed",
+        "build_guid": "e727949dcdc2471a9ba653387277b2a1",
+        "camera": "third",
+        "headless": false,
+        "observations": [],
+        "exit_code": 0,
+        "measurements": {
+          "fps": 59.36790466308594,
+          "p95Ms": 17.557172775268555,
+          "routeTime": 30.0
+        }
+      }
+    }
+  },
+  "user_play_on_core_fun": "미평가",
+  "basis_and_controls": "GAME_DESIGN.md",
+  "playtest": "README.md",
+  "media": {
+    "video": "docs/media/core-fun-v1/parkour-pursuit-mac.mp4",
+    "wall": "docs/media/core-fun-v1/villa-transfer.png",
+    "officer": "docs/media/core-fun-v1/officer-climb.png",
+    "playground": "docs/media/core-fun-v1/playground-lane.png",
+    "capture": "실제 Metal 출력 960×540, 10.92초, H.264 24fps, 무음. 처음은 플레이어의 1인칭, 뒤 두 장면은 시야가 확보된 관찰 카메라. 녹화용 카메라는 촬영 시험에서만 생성한다."
+  },
+  "root_causes": [
+    "벽 방향과 이탈 속도가 정해져 있어 같은 접근에서 시선만 바꿔도 다른 곳으로 나가기 어려웠다. 진입 속도, 벽을 따른 성분, 벽 바깥 입력, 시선의 높이를 따로 적용했다.",
+    "기존 경찰의 고지대 도착은 걷는 길과 우회로에 의존했다. 앞에서 실제로 본 단차와 아랫면, 착지 지지, 움직이는 캡슐 여유를 검사해 직접 넘는다.",
+    "정상 NavMesh 경로의 남은 거리 변동을 정체로 간주해 테라스 방문을 중단했다. 실제 이동 거리와 도달 시간으로 판정한다.",
+    "미끄럼틀 사다리 바깥 지지대가 본체 옆면보다 돌출했고 얇은 경사면에 옆으로 질주하면 캡슐이 올라탔다. 최초 접촉 위치를 기준으로 사다리 측판과 가파른 면 충돌을 보강했다.",
+    "가슴과 머리 높이만 살피면 높은 벽 이탈 직후 반대편 낮은 지붕의 수직면을 지나쳤다. 무릎과 발 높이의 허용 면도 감지한다."
+  ],
+  "implementation": {
+    "input_and_execution": "Assets/Scripts/PlayerMovement.WorldFoundation.cs, Assets/Scripts/PlayerMovementPlayground.cs, Assets/Scripts/PlayerMovementExperience.cs, Assets/Scripts/PlayerMovement.cs",
+    "server_pursuit_and_search": "Assets/Scripts/PoliceNpc.Traversal.cs, Assets/Scripts/PoliceNpc.CoreExperience.cs, Assets/Scripts/PoliceNpc.WorldFoundation.cs, Assets/Scripts/PoliceNpc.ParkourDepth.cs, Assets/Scripts/PoliceNpc.cs, Assets/Scripts/VaultObstacle.cs",
+    "visual_and_audio": "Assets/Scripts/RunnerPose.cs, Assets/Scripts/ChaseCharacterView.cs, Assets/Phase0/Runtime/ChaseAudio.cs",
+    "scene_and_startup": "Assets/Scenes/CoreFunV1.unity, Assets/Phase0/Editor/MovementWorldFoundationTools.cs, Assets/Phase0/Runtime/LocalNetworkProbe.cs, Assets/Phase0/Runtime/MovementPlayground.cs, Assets/Phase0/Runtime/MovementWorldFoundation.cs, Assets/Phase0/Runtime/Phase0Performance.cs, tools/phase0.py",
+    "checks": "Assets/Phase0/Runtime/CoreFunProbe.cs, Assets/Phase0/Runtime/WorldFoundationProbe.cs, Assets/Phase0/Runtime/CoreRoundProbe.cs"
+  },
+  "intermediate_findings": [
+    {
+      "result": "기존 앱도 옥상에서 기다리는 상대를 우회로로 잡았다. 기존 앱의 같은 골목 루프도 검거로 끝났다. 도달 방식과 새 반복 시험을 따로 비교한다.",
+      "log": "Evidence/Raw/cf-foundation-A/pursuit.log"
+    },
+    {
+      "result": "슬라이드 옆 질주 실패를 원본과 중간 앱 모두에서 재현했다. 동일 접근 방향, 원본 메시 접촉점과 허용 거리로 다시 시험했다.",
+      "logs": [
+        "Evidence/Raw/cf-before-render/ground-1.log",
+        "Evidence/Raw/cf-candidate-render/ground-1.log",
+        "Evidence/Raw/cf-candidate-render/ground-2.log"
+      ]
+    },
+    {
+      "result": "중간 앱에서 반대편 벽 연결이 렌더링 상태에서 실패했다. 접촉 높이 판정을 고쳤다.",
+      "log": "Evidence/Raw/cf-candidate-render/transfer.log"
+    },
+    {
+      "result": "중간 앱에서 같은 지붕을 네 차례 오르내려도 자유 상태였다. 해당 시험의 당시 성공 표시는 네 번 반복 재현에 성공했다는 뜻이다. 최종 검사는 실제 구금까지 확인한다.",
+      "log": "Evidence/Raw/cf-candidate-pursuit/loop.log"
+    },
+    {
+      "result": "새 구조물이 기존 청각 시험의 경찰 배치점을 덮었다. 인접한 도로에서 같은 통의 실제 충돌음을 듣는지 시험했다. 이 청각 시험은 출발점이 다르다.",
+      "log": "Evidence/Raw/cf-candidate-patrol/coverage.log"
+    },
+    {
+      "result": "첫 현관 배치가 기존 지상 질주 경로를 막아 30초 경유점 하나로 탈락했다. 같은 성능 경로를 유지하고 현관을 빌라 동쪽의 놀이터 쪽으로 옮겼다.",
+      "log": "Evidence/Raw/cf-final-perf/performance.log"
+    },
+    {
+      "result": "초기 격리 시험의 서버 NPC 생성 대기와 착지 직후 일반 보행을 특수 속도에 포함하던 계측을 바로잡았다.",
+      "logs": [
+        "Evidence/Raw/cf-pilot-police/roof.log",
+        "Evidence/Raw/cf-second-police/obstacles.log"
+      ]
+    }
+  ],
+  "remaining": [
+    "새 빌드의 이동 재미, 경찰 접근의 긴장감, 벽 점프 회피의 재미는 사용자 점수 대기다.",
+    "시야와 몸짓, 손발 접촉 및 공간 음향의 가독성은 새 앱에서 직접 보고 들어야 한다. 제공 영상은 무음이다.",
+    "지정된 시작점과 입력에 대한 검증이다. 모든 벽 조합, 모든 상대의 반복 전략, 장시간 성능은 미검증이다. 두 프로세스는 같은 Mac에서 실행했다.",
+    "두 버전 모두 일부 렌더링 프로세스를 닫을 때 Unity PlayerConnection이 JobTempAlloc 정리 경고를 남겼다. 장시간 메모리 영향은 측정하지 않았다."
+  ],
+  "mac_manual": {
+    "launch": "Finder에서 Builds/Mac/CoreFunV1.app 열기, Enter로 라운드 시작",
+    "practice": "python3 tools/phase0.py local-host --core-fun practice",
+    "round": "python3 tools/phase0.py local-host --core-fun round",
+    "startup_log": "Evidence/Raw/cf-manual-ready.log",
+    "score": "단독 이동 / 추격의 긴장 / 파쿠르 회피를 각각 1~5점. 한 장면과 입력도 기록한다.",
+    "normal_launch_verified": {
+      "role": "host",
+      "port": 7777,
+      "connected": true,
+      "cameras": 1,
+      "splash_finished": true,
+      "police": 1,
+      "user_input": "Enter 대기",
+      "screen": "960×540"
+    }
+  },
+  "comparison": {
+    "performance": {
+      "same_route_seconds": 30,
+      "runs_each": 1,
+      "foundation": {
+        "fps": 59.466949462890625,
+        "p95Ms": 17.573625564575195
+      },
+      "core_fun": {
+        "fps": 59.36790466308594,
+        "p95Ms": 17.557172775268555
+      }
+    },
+    "patrol_49s": {
+      "Foundation": {
+        "noiseInvestigate": true,
+        "zones": 6,
+        "reachable": 7,
+        "reroutes": 4,
+        "routeTime": 49.00489044189453,
+        "visitedZones": "Playground, South crossing, East lane, North square, Villa lane, West parking"
+      },
+      "Core Fun": {
+        "noiseInvestigate": true,
+        "zones": 7,
+        "reachable": 7,
+        "reroutes": 1,
+        "routeTime": 49.00002670288086,
+        "visitedZones": "Playground, South crossing, East lane, Terrace, North square, Villa lane, West parking"
+      }
+    },
+    "rendered_slide_side": {
+      "Foundation": "1/2 통과",
+      "Core Fun": "3/3 통과",
+      "notes": "독립 렌더링 프로세스. 걷기, 옆면 질주 및 슬라이드 포함. 허용 편차 1.35유닛 유지."
+    },
+    "wall_corner_same_input": {
+      "Foundation": {
+        "wallContacts": 2,
+        "turns": 1,
+        "peakRise": 2.405517816543579,
+        "wallPeak": 21.00169563293457
+      },
+      "Core Fun": {
+        "wallContacts": 3,
+        "turns": 1,
+        "peakRise": 2.8344595432281494,
+        "wallPeak": 22.137420654296875
+      }
+    },
+    "ground_acceleration_braking": {
+      "Foundation": {
+        "reaction": 0.01729142665863037,
+        "toSprint": 0.24403387308120728,
+        "reversal": 0.12045276165008545,
+        "brakingDistance": 1.1616573333740234,
+        "sprintSpeed": 21.963050842285156,
+        "reverseMomentum": 18.462656021118164
+      },
+      "Core Fun": {
+        "reaction": 0.016666293144226074,
+        "toSprint": 0.2501371204853058,
+        "reversal": 0.11669182777404785,
+        "brakingDistance": 1.8331661224365234,
+        "sprintSpeed": 22.0,
+        "reverseMomentum": 18.499956130981445
+      }
+    },
+    "same_pursuit": {
+      "Foundation": {
+        "warningActual": 0.4907918870449066,
+        "suspicionActual": 0.4000815749168396,
+        "roofTime": 1.7164440155029297,
+        "evaded": true,
+        "covered": true,
+        "reacquired": true,
+        "roofCaught": true
+      },
+      "Core Fun": {
+        "warningActual": 0.4813048541545868,
+        "suspicionActual": 0.4001343548297882,
+        "roofTime": 1.785024642944336,
+        "evaded": true,
+        "covered": true,
+        "reacquired": true,
+        "roofCaught": true
+      }
+    },
+    "same_alley_loop": {
+      "Foundation": {
+        "waypoints": 3,
+        "repeatCaught": true
+      },
+      "Core Fun": {
+        "waypoints": 18
+      }
+    }
+  },
+  "additional_regressions": {
+    "python_tool_tests": "python3 -m unittest discover -s tools -p test_*.py, 11개 통과",
+    "server_two_processes": "같은 Mac의 실제 실행파일 2개, 루프백 UDP. 호스트와 별도 소유자 클라이언트의 접속, 오르기, 착지, 감옥과 구출, 승패 복제를 확인했다.",
+    "unity_editor_build": "CHASE_BUILD result=Succeeded errors=0"
+  },
+  "rooftop_map_revision": {
+    "date": "2026-12-04 KST",
+    "feedback": "건물이 더 크고 파쿠르하기 구체적인 이미지가 있는 맵과 경찰 모드 플레이 요청",
+    "app": "Builds/Mac/CoreFunRooftops.app",
+    "build_log": "Evidence/Raw/build-core-fun-20261204-200334.log",
+    "sha256": "ef2a00af687df3893504d4cbe5632afae65051b00693ab35b4efe1f869a34922",
+    "build_inputs": {
+      "branch": "codex/core-fun-v1",
+      "base_sha": "0a99d442e731f74590b5d50301a7db7b9c8dae92",
+      "source_sha256": "0d0d4d9fa645999d2c095e57a87f983f62a9e20957836e4951622d8d0fcdea9c",
+      "settings_assets_sha256": "d4556349ad896b02faa4cb99bff15486293785f8482b243389d6f2534eeb9e2f",
+      "working_tree_changed": true
+    },
+    "mac_signature_verified": true,
+    "route": "놀이터 상자와 차양, 기존 13유닛 빌라, 6유닛 지붕 간격, 높이 16.6, 20.4, 24.2의 물탱크 건물. 맞은편은 20.6유닛 제비 공장.",
+    "runs": {
+      "rt-01-base/cover": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-01-base/cover.log",
+        "observed": [
+          "CORE_FUN_SEARCH_TEST observed=(0.00, 0.00, -40.00) passage=(0.00, 0.10, -34.60) lostSeconds=5.66 hiddenTargetReleased=True"
+        ]
+      },
+      "rt-01-base/coverage": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-01-base/coverage.log",
+        "observed": [
+          "FOUNDATION_ZONE visited=Playground at=(0.41, 0.10, -14.88)",
+          "FOUNDATION_ZONE visited=South crossing at=(4.72, 0.10, -41.32)",
+          "FOUNDATION_ZONE visited=East lane at=(52.22, 0.10, -8.09)",
+          "FOUNDATION_ZONE visited=Terrace at=(30.92, 9.50, 14.87)",
+          "FOUNDATION_ZONE visited=North square at=(-10.23, 0.10, 42.80)",
+          "FOUNDATION_ZONE visited=Villa lane at=(-35.84, 0.10, 9.66)",
+          "FOUNDATION_ZONE visited=West parking at=(-56.75, 0.10, -15.40)"
+        ]
+      },
+      "rt-01-base/transfer": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-01-base/transfer.log",
+        "observed": [
+          "CORE_FUN_WALL aim=0 landing=(-31.06, 3.27, -33.46) height=2.95 speed=25.49 transfer=False repeated=False",
+          "CORE_FUN_WALL aim=1 landing=(-34.35, 3.27, -23.23) height=5.25 speed=22.53 transfer=True repeated=False"
+        ]
+      },
+      "rt-01-officer/gap": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-01-officer/gap.log",
+        "observed": [
+          "CORE_FUN_OFFICER case=gap climbs=0 drops=0 hops=1 air=True landed=True captured=True yMax=15.34 maxStepSpeed=15.50 end=(-23.00, 13.10, 7.40) state=Caught seen=(-23.00, 13.00, 9.50)"
+        ]
+      },
+      "rt-01-officer/roof": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-01-officer/roof.log",
+        "observed": [
+          "CORE_FUN_OFFICER case=roof climbs=2 drops=0 hops=0 air=True landed=True captured=True yMax=10.35 maxStepSpeed=15.50 end=(29.61, 9.50, -5.52) state=Caught seen=(29.00, 9.40, -4.50)"
+        ]
+      },
+      "rt-01-officer/tower": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-01-officer/tower.log",
+        "observed": [
+          "CORE_FUN_OFFICER case=tower climbs=3 drops=0 hops=0 air=True landed=True captured=True yMax=25.15 maxStepSpeed=15.50 end=(-23.00, 24.30, 26.28) state=Caught seen=(-23.00, 24.20, 27.20)"
+        ]
+      },
+      "rt-01-path/skyline": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-01-path/skyline.log",
+        "observed": [
+          "CORE_FUN_VILLA supports=15 roofFeet=13.08 position=(-22.24, 16.27, -17.80)",
+          "ROOFTOP_ROUTE supports=7 feet=24.28 at=(-22.76, 27.47, 33.68)"
+        ]
+      },
+      "rt-02-views/skyline": {
+        "status": "passed",
+        "log": "Evidence/Raw/rt-02-views/skyline.log",
+        "observed": [
+          "CORE_FUN_VILLA supports=14 roofFeet=13.08 position=(-23.23, 16.27, -17.80)",
+          "ROOFTOP_ROUTE supports=5 feet=24.28 at=(-23.23, 27.47, 26.64)"
+        ]
+      }
+    },
+    "normal_round": "Evidence/Raw/rooftop-map-round.log",
+    "earlier_round": "Evidence/Raw/rooftop-before-round.log",
+    "guide": "docs/media/core-fun-v1/water-tower-route.png",
+    "alley_view": "docs/media/core-fun-v1/swallow-alley.png",
+    "limits": "사용자 시야에서 경로가 읽히는지와 새 지형의 추격 재미는 미평가. 기존 앱의 30초 성능 비교는 이 빌드에 적용하지 않는다."
+  },
+  "first_villa_presentation": {
+    "date_kst": "2026-12-05",
+    "scope": "놀이터에서 첫 빌라 옥상까지. 외벽, 상자, 철제 차양, 착지음, 벽과 턱에 손을 짚는 모션, 국소 카메라 구도.",
+    "builds": {
+      "CoreFunRooftops": {
+        "app": "Builds/Mac/CoreFunRooftops.app",
+        "payload_sha256": "ef2a00af687df3893504d4cbe5632afae65051b00693ab35b4efe1f869a34922"
+      },
+      "CoreFunVilla": {
+        "app": "Builds/Mac/CoreFunVilla.app",
+        "payload_sha256": "d60df5465e7f51f58d79e18b37881d71d7be2eacd4e4a5c2ff7531069385c20b",
+        "source_checked": true
+      }
+    },
+    "regression": {
+      "villa-dec05-before": {
+        "inertia": {
+          "build_guid": "715b1913a0534631865abecb7f5e3767",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-dec05-before/inertia.log",
+          "observations": [],
+          "measured_sprint": 22.0
+        },
+        "landing": {
+          "build_guid": "715b1913a0534631865abecb7f5e3767",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-dec05-before/landing.log",
+          "observations": []
+        },
+        "skyline": {
+          "build_guid": "715b1913a0534631865abecb7f5e3767",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-dec05-before/skyline.log",
+          "observations": [
+            "CORE_FUN_VILLA supports=14 roofFeet=13.08 position=(-23.20, 16.27, -17.80)",
+            "ROOFTOP_ROUTE supports=5 feet=24.28 at=(-23.73, 27.47, 26.64)"
+          ]
+        },
+        "transfer": {
+          "build_guid": "715b1913a0534631865abecb7f5e3767",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-dec05-before/transfer.log",
+          "observations": [
+            "CORE_FUN_WALL aim=0 landing=(-30.91, 3.27, -30.20) height=2.50 speed=25.49 transfer=False repeated=False",
+            "CORE_FUN_WALL aim=1 landing=(-34.33, 3.27, -22.56) height=5.18 speed=22.52 transfer=True repeated=False"
+          ]
+        }
+      },
+      "villa-approved-routes": {
+        "inertia": {
+          "build_guid": "f9a30f52d6ae4adc911ebe00f4ed4c9c",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-approved-routes/inertia.log",
+          "observations": [],
+          "measured_sprint": 22.0
+        },
+        "landing": {
+          "build_guid": "f9a30f52d6ae4adc911ebe00f4ed4c9c",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-approved-routes/landing.log",
+          "observations": []
+        },
+        "skyline": {
+          "build_guid": "f9a30f52d6ae4adc911ebe00f4ed4c9c",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-approved-routes/skyline.log",
+          "observations": [
+            "CORE_FUN_VILLA supports=14 roofFeet=13.08 position=(-23.18, 16.27, -17.80)",
+            "ROOFTOP_ROUTE supports=5 feet=24.28 at=(-23.72, 27.47, 26.64)"
+          ]
+        },
+        "tower": {
+          "build_guid": "f9a30f52d6ae4adc911ebe00f4ed4c9c",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-approved-routes/tower.log",
+          "observations": []
+        },
+        "transfer": {
+          "build_guid": "f9a30f52d6ae4adc911ebe00f4ed4c9c",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-approved-routes/transfer.log",
+          "observations": [
+            "CORE_FUN_WALL aim=0 landing=(-30.91, 3.27, -30.14) height=2.50 speed=25.49 transfer=False repeated=False",
+            "CORE_FUN_WALL aim=1 landing=(-34.33, 3.27, -22.96) height=5.18 speed=22.53 transfer=True repeated=False"
+          ]
+        }
+      },
+      "villa-approved-record-first": {
+        "villa-detail": {
+          "build_guid": "f9a30f52d6ae4adc911ebe00f4ed4c9c",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-approved-record-first/villa-detail.log",
+          "observations": [
+            "CORE_FUN_VILLA supports=14 roofFeet=13.08 position=(-23.10, 16.27, -17.80)",
+            "VILLA_LANDING timestamp=10.105 cue=LandTimber mixPeak=0.1309 at=(-7.00, 5.57, -17.80)",
+            "VILLA_LANDING timestamp=10.806 cue=LandMetal mixPeak=0.1837 at=(-15.70, 12.97, -17.80)",
+            "VILLA_LANDING timestamp=11.506 cue=LandConcrete mixPeak=0.1762 at=(-23.00, 16.27, -12.00)",
+            "VILLA_GRIP timestamp=12.256 screen=(0.54, 0.30, 4.38) pose=Grip visible=Grip planted=True left=(-11.64, 6.08, -21.05) right=(-10.76, 6.08, -21.05)",
+            "CORE_FUN_WALL aim=0 landing=(-30.92, 3.27, -30.12) height=2.50 speed=25.49 transfer=False repeated=False",
+            "CORE_FUN_WALL aim=1 landing=(-34.39, 3.27, -22.72) height=5.49 speed=22.53 transfer=True repeated=False",
+            "VILLA_AUDIO start=4.163 samples=1133568 channels=2 rate=48000"
+          ]
+        }
+      },
+      "villa-approved-record-third": {
+        "villa-detail": {
+          "build_guid": "f9a30f52d6ae4adc911ebe00f4ed4c9c",
+          "status": "passed",
+          "log": "Evidence/Raw/villa-approved-record-third/villa-detail.log",
+          "observations": [
+            "CORE_FUN_VILLA supports=14 roofFeet=13.08 position=(-23.16, 16.27, -17.80)",
+            "VILLA_LANDING timestamp=9.385 cue=LandTimber mixPeak=0.1262 at=(-7.00, 5.57, -17.80)",
+            "VILLA_LANDING timestamp=10.087 cue=LandMetal mixPeak=0.1844 at=(-15.70, 12.97, -17.80)",
+            "VILLA_LANDING timestamp=10.791 cue=LandConcrete mixPeak=0.1760 at=(-23.00, 16.27, -12.00)",
+            "VILLA_GRIP timestamp=11.500 screen=(0.49, 0.28, 10.74) pose=Grip visible=Grip planted= left=(-11.64, 6.08, -21.05) right=(-10.76, 6.08, -21.05)",
+            "CORE_FUN_WALL aim=0 landing=(-30.91, 3.27, -30.50) height=2.53 speed=25.49 transfer=False repeated=False",
+            "CORE_FUN_WALL aim=1 landing=(-34.35, 3.27, -22.83) height=5.37 speed=22.53 transfer=True repeated=False",
+            "VILLA_AUDIO start=3.438 samples=1146880 channels=2 rate=48000"
+          ]
+        }
+      }
+    },
+    "movement_il": "Evidence/Raw/villa-dec05-methods.log",
+    "manual_launch": "Evidence/Raw/villa-dec05-manual.log",
+    "media": [
+      "docs/media/core-fun-v1/villa-entrance.png",
+      "docs/media/core-fun-v1/villa-approach.mp4"
+    ],
+    "iteration": "초기 재질 검사에서 이전 착지 상태를 읽어 지지면 높이를 확인하도록 수정했다. 첫 시점에서 손이 화면 아래로 빠져 턱을 잡는 순간의 구도를 조정했다. 녹화 시험은 실제 게임 시점이 준비된 뒤 독립된 리스너로 전체 믹스를 받아 콘솔 경고 없이 촬영하도록 수정했다.",
+    "manual_feel": "직접 플레이에서 시야, 손맛, 소리 인지 여부 평가 대기",
+    "network": "이번에 실행한 범위는 Mac 로컬 단일 호스트다."
+  }
+}

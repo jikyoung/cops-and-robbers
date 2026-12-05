@@ -15,7 +15,7 @@ public partial class PoliceNpc
     private Vector3 _observedHeading;
     private float _observedSpeed;
     private Vector3? _searchExit;
-    private bool _choseSearchExit;
+    private bool _choseSearchExit, _searchedCover;
     private Vector3? _heardImpact;
     private float _heardUntil, _nextNoiseAt;
 
@@ -66,7 +66,7 @@ public partial class PoliceNpc
         _observedHeading = Vector3.zero;
         _observedSpeed = 0;
         _searchExit = null;
-        _choseSearchExit = false;
+        _choseSearchExit = _searchedCover = false;
     }
 
     private void ObserveHeading(NetworkObject target, Vector3 ground, float lastSeen)
@@ -87,7 +87,7 @@ public partial class PoliceNpc
             }
         }
         _observedClient = target.OwnerClientId;
-        _choseSearchExit = false;
+        _choseSearchExit = _searchedCover = false;
         _searchExit = null;
         _heardImpact = null;
     }
@@ -133,6 +133,8 @@ public partial class PoliceNpc
 
     private void FollowVisibleTarget()
     {
+        if (MovementWorldFoundation.CoreFun && GuardObservedDrop()) return;
+        if (TryTraverseToward(_lastSeenPosition)) return;
         if (UsesVerticalInterception && FollowDepthWhileVisible()) return;
         Vector3 goal = _lastSeenPosition;
         if (_situationalPolice && _observedSpeed > 5f &&
@@ -144,6 +146,12 @@ public partial class PoliceNpc
 
     private void SearchCoreTrail()
     {
+        if (MovementWorldFoundation.CoreFun && Mathf.Abs(_lastSeenPosition.y - transform.position.y) > 1.6f &&
+            TryTraverseToward(_lastSeenPosition))
+        {
+            Enter(PoliceState.Search);
+            return;
+        }
         if (UsesVerticalInterception && FollowDepthWhileHidden()) return;
         if (!_choseSearchExit)
         {
@@ -155,8 +163,57 @@ public partial class PoliceNpc
         }
         if (MovementWorldFoundation.Active && Time.time - _worldBlockAt < 0.25f)
             _searchExit = FindWorldSearchZone() ?? _searchExit;
+        if (MovementWorldFoundation.CoreFun && !_searchedCover &&
+            FlatOffset(transform.position, _searchExit ?? _lastSeenPosition).sqrMagnitude < 8f)
+        {
+            _searchedCover = true;
+            var edge = NextCoverEdge(_searchExit ?? _lastSeenPosition);
+            if (edge.HasValue)
+            {
+                _searchExit = edge;
+                _routedObservation = null;
+                if (Debug.isDebugBuild) Debug.Log($"CORE_FUN_SEARCH last={_lastSeenPosition:F2} sweep={edge.Value:F2}");
+            }
+        }
         Enter(_searchExit.HasValue ? PoliceState.CutOff : PoliceState.Search);
         FollowObservation(_searchExit ?? _lastSeenPosition);
+    }
+
+    private Vector3? NextCoverEdge(Vector3 anchor)
+    {
+        Vector3 heading = _observedHeading.sqrMagnitude > 0.5f ? _observedHeading : transform.forward;
+        for (int i = 0; i < 5; i++)
+        {
+            float angle = i == 0 ? 0 : (i % 2 == 1 ? 1 : -1) * ((i + 1) / 2) * 46f;
+            Vector3 direction = Quaternion.AngleAxis(angle, Vector3.up) * heading;
+            Vector3 candidate = anchor + direction * 5.4f;
+            if (WorldRay(anchor + Vector3.up * 2.6f, direction, 6f, out var block))
+            {
+                Vector3 tangent = Vector3.Cross(Vector3.up, block.normal);
+                if (Vector3.Dot(tangent, heading) < 0) tangent = -tangent;
+                candidate = block.point + block.normal * (_agent.radius + 0.6f) + tangent * 2.5f;
+                candidate.y = anchor.y;
+            }
+            if (TryCorePath(candidate, out var spot) && FlatOffset(spot, transform.position).sqrMagnitude > 5f &&
+                CurrentDepthPathLength() < 14f) return spot;
+        }
+        return null;
+    }
+
+    internal float ScanYaw
+    {
+        get
+        {
+            if (!IsSpawned) return 0;
+            float time = (float)(NetworkManager.ServerTime.Time - StateStart.Value);
+            float extent = State.Value switch
+            {
+                PoliceState.Patrol => 29f,
+                PoliceState.Investigate or PoliceState.Search or PoliceState.CutOff => 43f,
+                _ => 0
+            };
+            return extent * Mathf.Sin(time * 2.05f) * Mathf.Cos(time * 0.41f);
+        }
     }
 
     internal void HearImpact(Vector3 point)

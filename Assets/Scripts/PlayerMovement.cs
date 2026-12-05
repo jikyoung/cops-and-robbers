@@ -224,6 +224,9 @@ public partial class PlayerMovement : MonoBehaviour
         float speed = sprint ? sprintSpeed : (UsesPlaygroundMovement ? Playground.WalkSpeed : _settings.walkSpeed) * speedMultiplier;
         Vector3 inputDir = (transform.right * input.Move.x + transform.forward * input.Move.y).normalized;
 
+        if (MovementWorldFoundation.CoreFun && !grounded && sprint && input.WasPressed(CharacterButton.Slide))
+            _landingSlideUntil = Time.time + 0.16f;
+
         if (_vaultTime > 0)
         {
             if (_vaultTime <= _settings.jumpBufferTime) UpdateJumpTimers(false, input);
@@ -236,7 +239,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (UsesExperienceMovement)
         {
             if (!IsLow && grounded && sprint && input.Move.y > 0.25f && Time.time >= _nextSlide
-                && input.WasPressed(CharacterButton.Slide)
+                && (input.WasPressed(CharacterButton.Slide) || MovementWorldFoundation.CoreFun && Time.time <= _landingSlideUntil)
                 && Vector3.Dot(_horizontalVelocity, transform.forward) >= sprintSpeed * 0.76f)
                 StartSlide();
             if (IsLow)
@@ -359,6 +362,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (landed && CoreRound.Current?.IsPvp == true && _capture != null && _capture.IsOwner)
             _capture.ReportParkourRpc(_vaultPath.Kind);
         _vaultTime = 0;
+        if (landed && UsesPlaygroundMovement) PlayVillaLanding(0.32f);
         if (landed && UsesPlaygroundMovement) _playgroundLandUntil = Time.time + 0.13f;
         _verticalVelocity = -1f;
         if (!landed)

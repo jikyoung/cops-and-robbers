@@ -52,7 +52,12 @@ namespace CopsAndRobbers.Phase0
             if (Instance == this) Instance = null;
         }
 
-        internal bool CanRunOn(Collider surface) => Array.IndexOf(_runWalls, surface) >= 0;
+        internal bool CanRunOn(Collider surface)
+        {
+            if (Array.IndexOf(_runWalls, surface) >= 0) return true;
+            return MovementWorldFoundation.CoreFun && surface is BoxCollider && surface.bounds.size.y >= 3.1f &&
+                surface.transform.IsChildOf(transform) && VaultObstacle.IsFixedGeometry(surface);
+        }
 
         private void OnGUI()
         {
@@ -66,7 +71,7 @@ namespace CopsAndRobbers.Phase0
             if (CoreExperienceCourse.Current is { } course)
             {
                 if (MovementWorldFoundation.Active && movement.PlaygroundWallRunning)
-                    action = "WALL RIDE   /   RELEASE SPACE TO PUSH OFF";
+                    action = MovementWorldFoundation.CoreFun ? "AIM + RELEASE SPACE   /   HOLD ON NEXT WALL" : "WALL RIDE   /   RELEASE SPACE TO PUSH OFF";
                 else if (movement.UsesParkourDepth && movement.PlaygroundWallRunning)
                 {
                     float timing = movement.DepthWallSeconds;

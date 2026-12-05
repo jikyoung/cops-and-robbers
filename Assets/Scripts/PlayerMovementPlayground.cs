@@ -154,6 +154,9 @@ public partial class PlayerMovement
             return false;
         }
 
+        if (MovementWorldFoundation.CoreFun && !_slamming && !IsLow && (sprint || _wallSurface != null))
+            return MoveOnCoreFunWall(inputDirection, input);
+
         if (!sprint || inputDirection == Vector3.zero || _slamming || IsLow)
         {
             _wallSurface = null;
@@ -252,8 +255,14 @@ public partial class PlayerMovement
     {
         float reach = _cc.radius * Mathf.Abs(transform.lossyScale.x) + 0.72f;
         Vector3 origin = transform.TransformPoint(_cc.center) + Vector3.up * 0.2f;
-        return Physics.Raycast(origin, direction, out hit, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
-            && Playground.CanRunOn(hit.collider) && Mathf.Abs(hit.normal.y) < 0.12f;
+        if (RideableFace(origin, out hit)) return true;
+        // A transfer can meet the upper edge with the skimming foot while the chest is already above it.
+        return MovementWorldFoundation.CoreFun &&
+            RideableFace(origin - Vector3.up * (_cc.height * transform.lossyScale.y * 0.32f), out hit);
+
+        bool RideableFace(Vector3 from, out RaycastHit contact) =>
+            Physics.Raycast(from, direction, out contact, reach, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)
+            && Playground.CanRunOn(contact.collider) && Mathf.Abs(contact.normal.y) < 0.12f;
     }
 
     private bool RunAlongPlaygroundWall()
