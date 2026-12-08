@@ -14,6 +14,11 @@ namespace CopsAndRobbers.Phase0
         {
             var args = Environment.GetCommandLineArgs();
             string route = args[Array.IndexOf(args, "-complete-tour") + 1];
+            if (route.StartsWith("strategy-", StringComparison.Ordinal))
+            {
+                yield return ObserveChaseStrategy(route.Substring("strategy-".Length));
+                yield break;
+            }
             var ui = CompleteGameUI.Current;
             VillaReviewAudio sound = null;
             if (_captureDirectory != null)

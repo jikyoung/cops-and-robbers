@@ -18,7 +18,7 @@ public sealed class CompleteGameMap : MonoBehaviour
     private Transform _cup;
     private AudioSource _siren;
     private AudioClip _alarm;
-    private readonly MaterialPropertyBlock _tint = new();
+    private MaterialPropertyBlock _tint;
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.BeforeSceneLoad)]
     private static void Install()
@@ -35,6 +35,7 @@ public sealed class CompleteGameMap : MonoBehaviour
 
     private void Awake()
     {
+        _tint = new MaterialPropertyBlock();
         _current = this;
         _paint = transform.Find("Floor").GetComponent<Renderer>().sharedMaterial;
         _signs[0] = BuildStand(TrophyPosition, Blue, "POLICE", 1);

@@ -128,8 +128,8 @@ public sealed partial class CompleteGameUI
         Fill(x + 377, y + 83, 1, 239, Line);
         float rx = x + 399;
         Text(rx, y + 80, 245, 27, "조작", 20, Muted, true);
-        string[] keys = { "W A S D", "Shift", "Space", "C", "E", "V", "Esc" };
-        string[] actions = { "이동", "달리기", "점프 / 턱 잡기", "달리며 슬라이드", "통 집기 / 던지기", "시점 전환", "일시정지" };
+        string[] keys = { "W A S D", "Shift", "Space", "공중 Space", "Shift + C", "E", "V", "Esc" };
+        string[] actions = { "이동", "달리기", "누르면 점프", "유지 / 다시 눌러 파쿠르", "슬라이드", "통 집기 / 던지기", "시점 전환", "일시정지" };
         for (int i = 0; i < keys.Length; i++)
         {
             Text(rx, y + 113 + 31 * i, 85, 27, keys[i], 15, Mint, true);
@@ -245,7 +245,7 @@ public sealed partial class CompleteGameUI
         else if (Time.time < _alarmUntil) hint = "트로피 경보!  초록 아지트로 돌아가세요";
         else if (_interaction?.HeldItem != null) hint = "E  소리 나는 통 던지기";
         else if (_tinInReach) hint = "E  소리 나는 통 집기";
-        else if (_runner.AvailableParkour.HasValue) hint = "Space  점프해 턱 잡기";
+        else if (_runner.AvailableParkour.HasValue) hint = "공중 Space 유지 / 다시 눌러 턱 잡기";
         if (hint != null)
         {
             float hx = (Width - 324) / 2, hy = Height - 124;

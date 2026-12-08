@@ -59,6 +59,7 @@ namespace CopsAndRobbers.Phase0
                 Steer(Vector2.up, Sprint);
                 yield return WaitUntil(() => _move.AirPose == PlaygroundAirPose.WallJump, "aimed release");
                 Steer(Vector2.up, Sprint | Jump);
+                Press(Jump);
                 float deadline = Time.time + 3f;
                 bool transfer = false, immediate = false;
                 float peakSpeed = 0;
@@ -108,6 +109,7 @@ namespace CopsAndRobbers.Phase0
                     if (Mathf.Abs(feet - 9.7f) < 0.35f) supports |= 4;
                     if (Time.time >= nextJump)
                     {
+                        _held |= Jump;
                         Press(Jump);
                         nextJump = Time.time + 0.28f;
                     }
@@ -133,7 +135,7 @@ namespace CopsAndRobbers.Phase0
             {
                 Place(approach.Item2, approach.Item3);
                 yield return new WaitForSeconds(.35f);
-                Steer(approach.Item4);
+                Steer(approach.Item4, Jump);
                 Press(Jump);
                 bool mantle = false;
                 float deadline = Time.time + 2f;
@@ -213,6 +215,7 @@ namespace CopsAndRobbers.Phase0
             yield return new WaitForSeconds(.24f);
             Steer(Vector2.up);
             yield return WaitUntil(() => Position.z > -24.5f, "approach front porch");
+            _held |= Jump;
             Press(Jump);
             yield return WaitUntil(() => _move.PlaygroundGripWeight > .65f, "bear weight on porch lip", 3f);
             if (!_move.PlaygroundThirdPerson)
@@ -267,6 +270,7 @@ namespace CopsAndRobbers.Phase0
                     if (Mathf.Abs(feet - 20.4f) < 0.42f) supports |= 2;
                     if (Time.time >= jumpAfter)
                     {
+                        _held |= Jump;
                         Press(Jump);
                         jumpAfter = Time.time + 0.27f;
                     }

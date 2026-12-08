@@ -217,6 +217,7 @@ public partial class PlayerMovement : MonoBehaviour
         if (_settings == null || (_inputOverride == null && _humanInput == null)) return;
 
         bool grounded = _cc.isGrounded;
+        if (CompleteGameMode.Active) UpdateParkourIntent(grounded, input);
         if (MovementWorldFoundation.Active) _cc.stepOffset = grounded && !IsLow ? 0.50f : 0.035f;
         float speedMultiplier = _capture?.IsPlayerPolice == true ? 1.1f : 1f;
         float sprintSpeed = (UsesPlaygroundMovement ? Playground.SprintSpeed : _settings.sprintSpeed) * speedMultiplier;
@@ -395,6 +396,7 @@ public partial class PlayerMovement : MonoBehaviour
 
         _verticalVelocity = _settings.jumpForce;
         if (UsesPlaygroundMovement) StartPlaygroundJump(_verticalVelocity);
+        if (CompleteGameMode.Active) _parkourIntentAt = Time.time + ParkourHoldSeconds;
         _jumpedForParkour = _vaultEnabled;
         _coyoteTimer = 0f;
         _jumpBufferTimer = 0f;

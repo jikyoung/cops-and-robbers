@@ -70,9 +70,23 @@ public partial class PlayerMovement
         _playgroundLandUntil = 0;
     }
 
+    // The takeoff edge always reaches HandleJump immediately. Holding that press is
+    // deliberate after a short grace period; a fresh press in the air opts in now.
+    private const float ParkourHoldSeconds = 0.14f;
+    private float _parkourIntentAt = float.PositiveInfinity;
+
+    private void UpdateParkourIntent(bool grounded, CharacterInputFrame input)
+    {
+        if (input.WasPressed(CharacterButton.Jump))
+            _parkourIntentAt = grounded ? Time.time + ParkourHoldSeconds : Time.time;
+        else if (!input.IsHeld(CharacterButton.Jump))
+            _parkourIntentAt = float.PositiveInfinity;
+    }
+
     private bool CanReachPlaygroundLedge(Vector3 direction, CharacterInputFrame input) =>
         !_slamming && Time.time >= _wallJumpSteerUntil && PlaygroundFeet > _takeoffFeet + 0.45f &&
-        (direction != Vector3.zero || input.IsHeld(CharacterButton.Jump) || input.WasPressed(CharacterButton.Jump));
+        (CompleteGameMode.Active ? Time.time >= _parkourIntentAt :
+            direction != Vector3.zero || input.IsHeld(CharacterButton.Jump) || input.WasPressed(CharacterButton.Jump));
 
     private void UpdatePlaygroundGripHint(bool grounded, Vector3 direction)
     {
@@ -97,6 +111,7 @@ public partial class PlayerMovement
 
     private void ResetPlaygroundMotion()
     {
+        _parkourIntentAt = float.PositiveInfinity;
         _wallSurface = _previousWallSurface = null;
         _airborneRuns = 0;
         _wallRemaining = _wallJumpSteerUntil = _carryUntil = _playgroundLandUntil = 0;

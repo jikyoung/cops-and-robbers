@@ -53,7 +53,11 @@ namespace CopsAndRobbers.Phase0
                 _captureDirectory = args[captureArg + 1];
                 Directory.CreateDirectory(_captureDirectory);
             }
-            if (CompleteGameMode.Active && MovementPlayground.HasArgument("-complete-tour"))
+            if (CompleteGameMode.Active && MovementPlayground.HasArgument("-jump-intent-test"))
+            {
+                yield return TestJumpIntent();
+            }
+            else if (CompleteGameMode.Active && MovementPlayground.HasArgument("-complete-tour"))
             {
                 yield return RunCompleteTour();
             }
