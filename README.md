@@ -7,6 +7,23 @@
 - [현재 상태](PROJECT_STATE.md): 검증 결과, 미해결 문제, 다음 작업
 - [개발 지침](AGENTS.md): Codex가 작업 전에 적용할 핵심 규칙
 
+## Gameplay Feel & Tension Mac 비교
+
+GitHub의 `codex/gameplay-feel-tension` 브랜치에서 시작한다. 이 브랜치에는 플레이한 빌드의 소스, Unity 씬, 실제 플레이 화면과 영상이 있다. 최근 일반 플레이는 39.85초 트로피 귀환 승리였다. [현재 상태](PROJECT_STATE.md) · [직접 플레이와 자동 입력 비교](Evidence/GAMEPLAY_FEEL_TENSION.md) · [설계와 맵 전체](docs/world-chase-v2.md)
+
+개발 Mac에서는 `Builds/Mac/GameplayFeelTension.app`을 열고 **혼자 플레이**를 선택한다. 새 체크아웃에서는 Unity 6000.3.5f2와 Mac Build Support를 설치한 뒤 저장소 루트에서 `python3 tools/phase0.py build-complete-game`을 실행한다. 생성되는 앱은 `Builds/Mac/CompleteGameMVP.app`이다. 이전판과 비교할 때는 한쪽을 종료하고 다른 쪽을 연다.
+
+- 빌라 앞에서 W와 Shift로 달리며 상자를 향해 Space를 한 번 누른다. 계속 누른 채로도 일반 점프가 나간다. 키를 놓았다가 공중에서 한 번 더 누르면 높은 턱을 잡을 수 있다. 벽을 따라 달릴 때는 두 번째 누름을 유지하고 붙은 뒤 놓아 벽 도약한다.
+- 유인용 통을 보며 E로 집고 이동한 뒤 E로 던진다. V로 시점을 바꿔 반복한다. 트로피를 훔친 뒤에는 화면 표식, 미니맵의 집, 초록 깃발을 따라간다. 표식의 거리는 지도상의 직선거리다.
+- 라운드 중 F3(맥 설정에 따라 fn+F3)로 일시정지하고 조절 패널을 연다. A는 기준 수치와 기존 경보 수색, B는 조절한 수치와 출구 실험이다. ±는 5% 단위로 적용한다. **현재 설정 저장**은 다음 실행에도 값을 쓰고, **기본값 복원**은 B를 초기화한다. F3로 같은 라운드를 계속한다.
+- 이전판과 새 판의 입력·영상, 경찰 시나리오와 플레이할 때 비교할 질문은 [플레이 비교 기록](Evidence/GAMEPLAY_FEEL_TENSION.md)에 모았다.
+
+## World & Chase v2 조작 비교
+
+아래는 12월 6일 기준판의 조작이다.
+
+12월 6일 기준판에서 `Builds/Mac/CompleteGameMVP.app`을 열고 **혼자 플레이 → 라운드 시작**을 선택한다. 놀이터 서쪽 빌라 벽을 따라 Shift로 달리며 Space를 짧게 눌러 본다. 같은 위치에서 이번에는 Space를 유지해 벽에 붙고, 손을 떼 벽 도약을 한다. 높은 턱 앞에서는 짧은 점프와 공중에서 Space를 다시 눌러 턱 잡기를 비교한다. Shift로 달리다가 C를 눌러 슬라이드하고, V로 시점을 바꿀 수 있다. [기준판 소스 a4a3324](https://github.com/jikyoung/cops-and-robbers/tree/a4a3324f4438c1f543483710195b1ae841e56ecd)
+
 ## Complete Game MVP v1 실행
 
 [경찰과 도둑 Mac 앱](Builds/Mac/CompleteGameMVP.app)을 더블클릭한다. 메인 메뉴에서 **혼자 플레이 → 라운드 시작**을 선택한다. 20초 동안 동네에서 자리를 잡고, 수색 120초를 버티면 1,000점이다. 북쪽 물탱크 뒤의 파란 경찰 거점에서 E를 2초간 누르고 남쪽 횡단보도의 초록 아지트까지 돌아오면 즉시 3,000점을 얻는다. 경찰에게 잡히면 0점이다.
