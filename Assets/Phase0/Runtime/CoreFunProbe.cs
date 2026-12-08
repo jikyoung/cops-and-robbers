@@ -34,6 +34,15 @@ namespace CopsAndRobbers.Phase0
             _filmCamera.transform.LookAt(focus);
         }
 
+        private IEnumerator RequestAirParkour()
+        {
+            yield return new WaitForSeconds(.045f);
+            _held &= ~Jump;
+            yield return new WaitForSeconds(.08f);
+            _held |= Jump;
+            Press(Jump);
+        }
+
         private IEnumerator TestCoreFunWall()
         {
             StartTraversalShot();
@@ -48,7 +57,8 @@ namespace CopsAndRobbers.Phase0
                 float feet = _move.PlaygroundFeet;
                 Press(Jump);
                 _held |= Jump;
-                yield return WaitUntil(() => _move.PlaygroundWallRunning, "villa wall accepts held jump");
+                if (CompleteGameMode.Active) yield return RequestAirParkour();
+                yield return WaitUntil(() => _move.PlaygroundWallRunning, "deliberate input attaches to villa wall");
                 var first = _move.PlaygroundWall;
                 yield return new WaitForSeconds(0.11f);
                 if (attempt == 1)
@@ -137,6 +147,7 @@ namespace CopsAndRobbers.Phase0
                 yield return new WaitForSeconds(.35f);
                 Steer(approach.Item4, Jump);
                 Press(Jump);
+                if (CompleteGameMode.Active) yield return RequestAirParkour();
                 bool mantle = false;
                 float deadline = Time.time + 2f;
                 while (Time.time < deadline)
@@ -217,6 +228,7 @@ namespace CopsAndRobbers.Phase0
             yield return WaitUntil(() => Position.z > -24.5f, "approach front porch");
             _held |= Jump;
             Press(Jump);
+            if (CompleteGameMode.Active) yield return RequestAirParkour();
             yield return WaitUntil(() => _move.PlaygroundGripWeight > .65f, "bear weight on porch lip", 3f);
             if (!_move.PlaygroundThirdPerson)
                 yield return WaitUntil(() => _player.GetComponent<VaultHands>()?.Planted == true, "first-person palms bear weight");
@@ -244,7 +256,7 @@ namespace CopsAndRobbers.Phase0
             }
         }
 
-        private IEnumerator TestWaterTowerRun(bool placeAtStart = true)
+        private IEnumerator TestWaterTowerRun(bool placeAtStart = true, bool stayOnRoof = false)
         {
             yield return TestVillaApproach(placeAtStart);
             CaptureOverview("rooftop-district.png", new Vector3(26, 46, -50), 29,
@@ -262,13 +274,17 @@ namespace CopsAndRobbers.Phase0
             int supports = 0;
             while (Time.time < until)
             {
+                // Brake before the north lip with normal owner input. A fast approach
+                // from the east side can otherwise carry a standing runner off the roof.
+                if (stayOnRoof && Position.z > 24.5f && _move.PlaygroundFeet > 22)
+                    Steer(Position.z < 28.1f ? Vector2.up : Vector2.down);
                 if (_controller.isGrounded && !_move.IsVaulting)
                 {
                     float feet = _move.PlaygroundFeet;
                     if (Position.z > 25 && feet > 24) { supports |= 4; break; }
                     if (Mathf.Abs(feet - 16.6f) < 0.42f) supports |= 1;
                     if (Mathf.Abs(feet - 20.4f) < 0.42f) supports |= 2;
-                    if (Time.time >= jumpAfter)
+                    if (Time.time >= jumpAfter && !(stayOnRoof && feet > 24f))
                     {
                         _held |= Jump;
                         Press(Jump);

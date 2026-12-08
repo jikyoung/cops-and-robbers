@@ -73,7 +73,7 @@ public partial class PoliceNpc
         if (CompleteGameMode.Active && PatrolSurveyRoof()) return;
         var zones = MovementWorldFoundation.Current.Zones;
         if (_zoneVisited == null) ResetWorldFoundation();
-        _agent.speed = 7f;
+        _agent.speed = SoloTuning.Apply(FeelSetting.Patrol, 7f);
         _agent.isStopped = false;
         if (_zone >= 0 && _agent.pathPending) return;
         if (_zone >= 0)

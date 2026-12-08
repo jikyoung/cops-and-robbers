@@ -279,6 +279,7 @@ public partial class PlayerMovement : MonoBehaviour
             };
             if (UsesExperienceMovement) BeginExperienceVault(inputDir, sprintSpeed);
             if (playground) _vaultDuration = Mathf.Max(_vaultDuration, _vaultPath.Kind == VaultObstacle.MoveKind.ClimbOver ? 0.80f : 0.66f);
+            _vaultDuration = SoloTuning.Apply(FeelSetting.MantleTime, _vaultDuration);
             _vaultTime = _vaultDuration;
             _jumpBufferTimer = _coyoteTimer = _verticalVelocity = 0f;
             _slamming = false;
@@ -396,7 +397,8 @@ public partial class PlayerMovement : MonoBehaviour
 
         _verticalVelocity = _settings.jumpForce;
         if (UsesPlaygroundMovement) StartPlaygroundJump(_verticalVelocity);
-        if (CompleteGameMode.Active) _parkourIntentAt = Time.time + ParkourHoldSeconds;
+        _airParkourHeld = false;
+        _ledgeRequestUntil = float.NegativeInfinity;
         _jumpedForParkour = _vaultEnabled;
         _coyoteTimer = 0f;
         _jumpBufferTimer = 0f;

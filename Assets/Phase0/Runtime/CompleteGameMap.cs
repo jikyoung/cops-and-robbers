@@ -40,6 +40,12 @@ public sealed class CompleteGameMap : MonoBehaviour
         _paint = transform.Find("Floor").GetComponent<Renderer>().sharedMaterial;
         _signs[0] = BuildStand(TrophyPosition, Blue, "POLICE", 1);
         _signs[1] = BuildStand(HomePosition, Green, "HIDEOUT", -1);
+        var flag = new GameObject("아지트 귀환 깃발").transform;
+        flag.SetParent(transform);
+        flag.position = HomePosition + new Vector3(-3.2f, 0, -3.65f);
+        Shape(flag, "깃대", PrimitiveType.Cylinder, Vector3.up * 9, new(.28f, 9, .28f), Cream);
+        Shape(flag, "초록 깃발", PrimitiveType.Cube, new(2.4f, 16.0f, 0), new(4.8f, 3.4f, .22f), new Color(.09f, .77f, .45f));
+        Shape(flag, "흰 띠", PrimitiveType.Cube, new(1.05f, 16.0f, 0), new(.62f, 3.41f, .25f), Cream);
         var station = new GameObject("Trophy pedestal").transform;
         station.SetParent(transform);
         station.position = TrophyPosition;

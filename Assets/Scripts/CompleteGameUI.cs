@@ -8,7 +8,7 @@ using UnityEngine.Rendering.Universal;
 [DefaultExecutionOrder(-10)]
 public sealed partial class CompleteGameUI : MonoBehaviour
 {
-    public enum Page { Main, Guide, Playing, Pause, Settings, Result }
+    public enum Page { Main, Guide, Playing, Pause, Settings, Result, Tuning }
     public static CompleteGameUI Current { get; private set; }
     public static bool BlocksInput => Current != null && Current.ScreenPage != Page.Playing;
     public static float MouseMultiplier => Current != null ? Current._sensitivity / 100f : 1f;
@@ -57,6 +57,7 @@ public sealed partial class CompleteGameUI : MonoBehaviour
     private void Awake()
     {
         Current = this;
+        SoloTuning.Load(Preference);
         _best = PlayerPrefs.GetInt(Preference + "best", 0);
         _sensitivity = Mathf.Clamp(PlayerPrefs.GetInt(Preference + "sensitivity", 100), 25, 200);
         _volume = Mathf.Clamp(PlayerPrefs.GetInt(Preference + "volume", 85), 0, 100);
@@ -140,6 +141,12 @@ public sealed partial class CompleteGameUI : MonoBehaviour
             if (ScreenPage == Page.Playing) ReadPlayState(round);
         }
         var keys = Keyboard.current;
+        if (keys?.f3Key.wasPressedThisFrame == true && ScreenPage is Page.Playing or Page.Pause or Page.Tuning)
+        {
+            if (ScreenPage == Page.Tuning) Back();
+            else OpenTuning();
+            return;
+        }
         if (keys?.escapeKey.wasPressedThisFrame == true) { Back(); return; }
         if (ScreenPage == Page.Playing) return;
         if (keys != null && (keys.downArrowKey.wasPressedThisFrame || keys.upArrowKey.wasPressedThisFrame) && _buttons.Count > 0)
@@ -228,6 +235,10 @@ public sealed partial class CompleteGameUI : MonoBehaviour
                 SetPage(Page.Playing);
                 break;
             case Page.Settings: SetPage(_settingsOrigin); break;
+            case Page.Tuning:
+                if (_tuningOrigin == Page.Playing) ResumeTime();
+                SetPage(_tuningOrigin);
+                break;
         }
     }
 

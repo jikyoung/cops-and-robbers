@@ -14,11 +14,17 @@ public partial class PoliceNpc
     private float _nextSurvey, _surveyDeadline;
     private Vector3? _alarmPoint;
     private float _alarmStarted, _alarmArrived;
+    private int _alarmExit = -1;
+    private float _alarmExitDeadline;
+    internal bool InspectingAlarmExits => _alarmExit >= 0 && SoloTuning.ExitExperiment;
+    // West lane and north crossing are public exits relative to the alarm pedestal.
+    private static readonly Vector3[] AlarmExitOffsets = { new(-26, 0, 2), new(24, 0, -6) };
     private double PoliceNow => CoreRound.Current?.ClockNow ?? NetworkManager.ServerTime.Time;
 
     private void ResetMissionPatrol()
     {
         _alarmPoint = null;
+        _alarmExit = -1;
         _alarmStarted = _alarmArrived = -1;
         _surveyStep = -1;
         _nextSurvey = 0;
@@ -40,6 +46,7 @@ public partial class PoliceNpc
     {
         if (!CompleteGameMode.Active || !IsServer || CoreRound.Current?.IsHuntOpen != true) return;
         _alarmPoint = source;
+        _alarmExit = -1;
         _alarmStarted = _alarmArrived = -1;
         _heardImpact = null;
         CompleteGameMap.SoundAlarm();
@@ -50,6 +57,28 @@ public partial class PoliceNpc
     {
         if (!_alarmPoint.HasValue) return false;
         Vector3 source = _alarmPoint.Value;
+        if (_alarmExit >= 0)
+        {
+            if (SoloTuning.ExitExperiment && Time.time < _alarmExitDeadline && _alarmExit < AlarmExitOffsets.Length)
+            {
+                Vector3 exit = source + AlarmExitOffsets[_alarmExit];
+                if ((transform.position - exit).sqrMagnitude > 3f * 3f && TryCorePath(exit, out var destination))
+                {
+                    Enter(PoliceState.Investigate);
+                    _agent.isStopped = false;
+                    FollowObservation(destination);
+                    return true;
+                }
+                Debug.Log($"SOLO_ALARM exit={_alarmExit} observedFrom={transform.position:F2} waypoint={exit:F2}");
+                _alarmExit++;
+                _routedObservation = null;
+                return true;
+            }
+            _alarmPoint = null;
+            _alarmExit = -1;
+            _routedObservation = null;
+            return false;
+        }
         if (State.Value != PoliceState.Investigate || _alarmStarted < 0)
         {
             Debug.Log($"SOLO_ALARM investigate source={source:F2} at={transform.position:F2}");
@@ -66,7 +95,15 @@ public partial class PoliceNpc
                 _alarmArrived = Time.time;
                 Debug.Log($"SOLO_ALARM reached source={source:F2} at={transform.position:F2}");
             }
-            if (Time.time - _alarmArrived < 2.4f) return true;
+            if (Time.time - _alarmArrived < (SoloTuning.ExitExperiment ? .65f : 2.4f)) return true;
+            if (SoloTuning.ExitExperiment)
+            {
+                _alarmExit = 0;
+                _alarmExitDeadline = Time.time + 16f;
+                _routedObservation = null;
+                Debug.Log($"SOLO_ALARM inspect-exits source={source:F2}");
+                return true;
+            }
         }
         else if (Time.time - _alarmStarted < 30)
         {
@@ -122,7 +159,7 @@ public partial class PoliceNpc
     {
         if (TryCorePath(waypoint, out _))
         {
-            _agent.speed = State.Value == PoliceState.Patrol ? 7 : InvestigateSpeed;
+            _agent.speed = State.Value == PoliceState.Patrol ? SoloTuning.Apply(FeelSetting.Patrol, 7) : InvestigateSpeed;
             _agent.isStopped = false;
             if (!_agent.hasPath || (_agent.destination - waypoint).sqrMagnitude > 1f)
                 _agent.SetPath(_observedPath);

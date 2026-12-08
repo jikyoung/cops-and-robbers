@@ -189,7 +189,7 @@ public partial class PlayerMovement
         bool held = input.IsHeld(CharacterButton.Jump);
         if (_wallSurface == null)
         {
-            if (CompleteGameMode.Active && Time.time < _parkourIntentAt) return false;
+            if (CompleteGameMode.Active && !_airParkourHeld) return false;
             if (!held || intent == Vector3.zero || PlanarSpeed < 10.5f || _airborneRuns >= 3 ||
                 PlaygroundFeet < _surfaceGroundFeet + 0.48f || Time.time - _surfacePushAt < 0.15f && _surfacePushed) return false;
             Vector3 heading = _horizontalVelocity.normalized;

@@ -44,6 +44,7 @@ public sealed partial class CompleteGameUI
             case Page.Playing: DrawHud(); break;
             case Page.Pause: DrawPause(); break;
             case Page.Settings: DrawSettings(); break;
+            case Page.Tuning: DrawTuning(); break;
             case Page.Result: DrawResult(); break;
         }
         GUI.matrix = original;
@@ -129,7 +130,7 @@ public sealed partial class CompleteGameUI
         float rx = x + 399;
         Text(rx, y + 80, 245, 27, "조작", 20, Muted, true);
         string[] keys = { "W A S D", "Shift", "Space", "공중 Space", "Shift + C", "E", "V", "Esc" };
-        string[] actions = { "이동", "달리기", "누르면 점프", "유지 / 다시 눌러 파쿠르", "슬라이드", "통 집기 / 던지기", "시점 전환", "일시정지" };
+        string[] actions = { "이동", "달리기", "점프 · 장애물 뛰어넘기", "다시 눌러 턱 잡기 / 벽 타기", "슬라이드", "통 집기 / 던지기", "시점 전환", "일시정지" };
         for (int i = 0; i < keys.Length; i++)
         {
             Text(rx, y + 113 + 31 * i, 85, 27, keys[i], 15, Mint, true);
@@ -153,6 +154,7 @@ public sealed partial class CompleteGameUI
         Button(p.x, p.y + 81, 290, 47, "계속 플레이", Back, true);
         Button(p.x, p.y + 141, 290, 43, "환경 설정", OpenSettings);
         Button(p.x, p.y + 198, 290, 43, "메인 메뉴", MainMenu);
+        Text(p.x, p.y + 246, 290, 22, "F3   플레이 수치 조절", 13, Muted, false, TextAnchor.MiddleCenter);
     }
 
     private void DrawSettings()
@@ -234,10 +236,8 @@ public sealed partial class CompleteGameUI
         Fill(18, oy, 4, 55, Gold);
         Text(32, oy + 3, 288, 24, carrying ? "황금 트로피 소지 중" : "선택 미션  /  황금 트로피", 15, Gold, true);
         Vector3 target = carrying ? CompleteGameMap.HomePosition : CompleteGameMap.TrophyPosition;
-        Vector3 delta = target - _runner.transform.position;
-        var heading = Mathf.DeltaAngle(_runner.transform.eulerAngles.y, Mathf.Atan2(delta.x, delta.z) * Mathf.Rad2Deg);
-        string dir = Mathf.Abs(heading) > 135 ? "뒤" : heading > 35 ? "오른쪽" : heading < -35 ? "왼쪽" : "앞";
-        Text(32, oy + 28, 290, 21, (carrying ? "남쪽 초록 아지트" : "북쪽 물탱크 뒤 경찰 거점") + "   /   " + dir, 14, White);
+        Text(32, oy + 28, 290, 21, carrying ? "초록 깃발 아래로 돌아가기" : "경찰 거점에서 E를 길게 누르기", 14, White);
+        DrawNavigation(target, carrying);
 
         string hint = null;
         bool steal = !prep && _thief != null && round.CanStealTrophy(_thief);
@@ -245,7 +245,7 @@ public sealed partial class CompleteGameUI
         else if (Time.time < _alarmUntil) hint = "트로피 경보!  초록 아지트로 돌아가세요";
         else if (_interaction?.HeldItem != null) hint = "E  소리 나는 통 던지기";
         else if (_tinInReach) hint = "E  소리 나는 통 집기";
-        else if (_runner.AvailableParkour.HasValue) hint = "공중 Space 유지 / 다시 눌러 턱 잡기";
+        else if (_runner.AvailableParkour.HasValue) hint = "점프 후 Space 한 번 더 · 턱 잡기";
         if (hint != null)
         {
             float hx = (Width - 324) / 2, hy = Height - 124;
@@ -253,6 +253,8 @@ public sealed partial class CompleteGameUI
             Text(hx, hy, 324, 35, hint, 16, steal || Time.time < _alarmUntil ? Gold : White, true, TextAnchor.MiddleCenter);
             if (steal) Fill(hx, hy + 32, 324 * round.TrophyHoldProgress, 3, Gold);
         }
+        if (_tinInReach && !steal && _interaction?.HeldItem == null && round.RoundTin != null)
+            DrawTinMarker(round.RoundTin.transform.position);
         Fill(Width / 2 - 2, Height / 2 - 2, 4, 4, new Color32(20, 28, 33, 150));
         Fill(Width / 2 - 1, Height / 2 - 1, 2, 2, White);
     }
@@ -273,7 +275,7 @@ public sealed partial class CompleteGameUI
             case PoliceState.Suspect: color = Gold; return "수상한 움직임 감지";
             case PoliceState.Search:
             case PoliceState.CutOff: color = Gold; return "시야 이탈 · 주변 수색";
-            case PoliceState.Investigate: color = Gold; return "소리 난 곳 조사 중";
+            case PoliceState.Investigate: color = Gold; return _officer.InspectingAlarmExits ? "경보 구역 출구 수색" : "소리 난 곳 조사 중";
             case PoliceState.Released: return "추격 해제";
         }
         if (Time.time < _escapeUntil) return "추격 해제";

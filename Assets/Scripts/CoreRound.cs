@@ -54,6 +54,7 @@ public sealed partial class CoreRound : NetworkBehaviour
     private ChaseArena _arena;
     private PoliceNpc _police;
     private PickupItem _item;
+    internal PickupItem RoundTin => _item;
     private PlayerCaptureState _officer;
     private ulong _officerClientId = ulong.MaxValue;
 

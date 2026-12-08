@@ -9,6 +9,7 @@ using UnityEngine.InputSystem.LowLevel;
 
 public sealed partial class CompleteGameUI
 {
+    internal bool TinHintForProbe => _tinInReach;
     private sealed class SingleTurn : ICharacterInputSource
     {
         public float Motion = 25;
@@ -65,6 +66,26 @@ public sealed partial class CompleteGameUI
         yield return MouseClick(mouse, 1);
         yield return UiWait(() => ScreenPage == Page.Playing && round.Status.Value.Phase == RoundPhase.Preparation &&
             _runner.ActivePlaygroundCamera != null, "guide starts playable preparation");
+        yield return KeyTap(keyboard, Key.F3);
+        UiCheck(ScreenPage == Page.Tuning && round.SoloPaused, "F3 pauses the solo host");
+        yield return MouseClick(mouse, 23);
+        yield return MouseClick(mouse, 3);
+        UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Acceleration, 100), 105), "movement adjustment applies in B");
+        yield return MouseClick(mouse, 13);
+        UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Patrol, 100), 105), "patrol setting applies on the host");
+        yield return MouseClick(mouse, 0);
+        UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Acceleration, 100), 100) && !SoloTuning.ExitExperiment, "A uses original settings");
+        yield return MouseClick(mouse, 1);
+        yield return MouseClick(mouse, 24);
+        SoloTuning.Load(Preference);
+        UiCheck(SoloTuning.Edited(0) == 105 && SoloTuning.Edited(5) == 105 && SoloTuning.UseB, "saved B survives reload");
+        CaptureUi("tuning");
+        yield return new WaitForEndOfFrame();
+        yield return MouseClick(mouse, 23);
+        yield return MouseClick(mouse, 24);
+        yield return KeyTap(keyboard, Key.F3);
+        UiCheck(ScreenPage == Page.Playing && !round.SoloPaused, "F3 resumes the same round");
+        yield return UiWait(() => _mapBuildings?.Count > 0, "minimap geometry loaded from the active scene");
         var aim = new SingleTurn();
         float yaw = _runner.transform.eulerAngles.y;
         float expectedYaw = aim.Motion * _runner.SettingsForProbe.lookSensitivity * MouseMultiplier;

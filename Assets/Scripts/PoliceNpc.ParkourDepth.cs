@@ -11,7 +11,8 @@ public partial class PoliceNpc
     private bool _depthRouteLostSight;
     private float _nextDepthPlan, _depthSweepSince, _depthLastMotion;
 
-    private float CoreTrailMemory => _depthRouteGoal.HasValue ? DepthTrailMemory : MovementWorldFoundation.CoreFun ? 5.6f : TrailMemory;
+    private float CoreTrailMemory => SoloTuning.Apply(FeelSetting.Search,
+        _depthRouteGoal.HasValue ? DepthTrailMemory : MovementWorldFoundation.CoreFun ? 5.6f : TrailMemory);
 
     private void ResetDepthRoute()
     {

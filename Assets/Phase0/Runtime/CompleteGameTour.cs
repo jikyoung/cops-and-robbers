@@ -14,6 +14,16 @@ namespace CopsAndRobbers.Phase0
         {
             var args = Environment.GetCommandLineArgs();
             string route = args[Array.IndexOf(args, "-complete-tour") + 1];
+            if (route == "feel-flow")
+            {
+                yield return ProbeFeelFlow();
+                yield break;
+            }
+            if (route == "feel-items")
+            {
+                yield return ProbeFeelItems();
+                yield break;
+            }
             if (route.StartsWith("strategy-", StringComparison.Ordinal))
             {
                 yield return ObserveChaseStrategy(route.Substring("strategy-".Length));
@@ -72,6 +82,8 @@ namespace CopsAndRobbers.Phase0
             yield return WaitUntil(() => _round.HasTrophy, "hold E to take trophy", 4);
             Steer(Vector2.zero);
             Debug.Log($"COMPLETE_TOUR trophy route={route} at={Position:F2}");
+            yield return null;
+            Capture("return-objective.png");
             yield return WalkGround(new Vector3(-52, 0, 44));
             yield return WalkGround(new Vector3(-57, 0, -35));
             yield return WalkGround(CompleteGameMap.HomePosition);

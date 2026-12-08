@@ -68,7 +68,10 @@ public static class VaultObstacle
         if (takeoffFeet.HasValue && Vector3.Angle(lip.normal, Vector3.up) > controller.slopeLimit) return false;
         float rise = lip.point.y - feet.y;
         if (rise < minReachHeight || rise > maxReachHeight) return false;
-        if (takeoffFeet.HasValue && lip.point.y <= takeoffFeet.Value + jumpClearance) return false;
+        // A deliberate second press may catch a just-jumpable high lip when the runner
+        // is too close for the full arc. Waist-low obstacles still clear with an ordinary jump.
+        float clearance = CompleteGameMode.Active ? Mathf.Min(jumpClearance, height * 0.50f) : jumpClearance;
+        if (takeoffFeet.HasValue && lip.point.y <= takeoffFeet.Value + clearance) return false;
 
         float landingReference = takeoffFeet ?? feet.y;
         bool low = !takeoffFeet.HasValue && rise < height * LowHeightRatio;

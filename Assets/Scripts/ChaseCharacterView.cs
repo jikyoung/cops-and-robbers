@@ -80,7 +80,10 @@ public sealed class ChaseCharacterView : MonoBehaviour
         }
         if (inAction) _lastAirPose = airPose;
         _airBlend = Mathf.MoveTowards(_airBlend, inAction ? 1f : 0f, Time.deltaTime * (inAction ? 15f : 9f));
-        _animator.SetFloat(Speed, Mathf.Min(speed, 20) * (1 - Mathf.Max(_slideBlend, _airBlend)), 0.12f, Time.deltaTime);
+        bool returningToStride = CompleteGameMode.Active && _movement != null &&
+            airPose is PlaygroundAirPose.Land or PlaygroundAirPose.Grounded;
+        float overlay = returningToStride ? _slideBlend : Mathf.Max(_slideBlend, _airBlend);
+        _animator.SetFloat(Speed, Mathf.Min(speed, 20) * (1 - overlay), 0.12f, Time.deltaTime);
         bool crouching = _movement != null && _movement.IsLow && !sliding;
         if (crouching || _lowBlend > 0 || sliding || wasBlendingSlide || _wallDirectionBlend > 0 || _movement?.UsesParkourDepth == true || _movement?.NeighborhoodBasicParkour == true)
         {
@@ -112,8 +115,11 @@ public sealed class ChaseCharacterView : MonoBehaviour
                 ? _runnerPose.ApplyDepthWall(transform, _wallPoseNormal, _wallStride, _airBlend, _lastAirPose == PlaygroundAirPose.WallJump,
                     _movement.PlaygroundWallRunning && CopsAndRobbers.Phase0.MovementWorldFoundation.CoreFun ? _movement.SurfacePoint : null)
                 : _runnerPose.ApplyAir(transform, _lastAirPose, _airBlend, _movement);
+            if (applied && CompleteGameMode.Active && _movement != null)
+                _runnerPose.BlendActionChange(_lastAirPose, SoloTuning.Apply(FeelSetting.PoseBlend, 0.10f));
             if (applied && _airBlend >= 0.85f) VisibleAirPose = _lastAirPose;
         }
+        if (_airBlend <= 0) _runnerPose?.EndActionBlend();
         if (_police == null || !_police.IsSpawned) return;
         var state = _police.State.Value;
         if (_officerHead != null)

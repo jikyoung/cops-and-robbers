@@ -70,22 +70,23 @@ public partial class PlayerMovement
         _playgroundLandUntil = 0;
     }
 
-    // The takeoff edge always reaches HandleJump immediately. Holding that press is
-    // deliberate after a short grace period; a fresh press in the air opts in now.
-    private const float ParkourHoldSeconds = 0.14f;
-    private float _parkourIntentAt = float.PositiveInfinity;
+    private bool _airParkourHeld;
+    private float _ledgeRequestUntil = float.NegativeInfinity;
 
     private void UpdateParkourIntent(bool grounded, CharacterInputFrame input)
     {
-        if (input.WasPressed(CharacterButton.Jump))
-            _parkourIntentAt = grounded ? Time.time + ParkourHoldSeconds : Time.time;
-        else if (!input.IsHeld(CharacterButton.Jump))
-            _parkourIntentAt = float.PositiveInfinity;
+        if (grounded) _ledgeRequestUntil = float.NegativeInfinity;
+        if (grounded || !input.IsHeld(CharacterButton.Jump)) _airParkourHeld = false;
+        if (!grounded && input.WasPressed(CharacterButton.Jump) && (_jumpedForParkour || _airborneRuns > 0))
+        {
+            _airParkourHeld = true;
+            _ledgeRequestUntil = Time.time + 0.18f;
+        }
     }
 
     private bool CanReachPlaygroundLedge(Vector3 direction, CharacterInputFrame input) =>
         !_slamming && Time.time >= _wallJumpSteerUntil && PlaygroundFeet > _takeoffFeet + 0.45f &&
-        (CompleteGameMode.Active ? Time.time >= _parkourIntentAt :
+        (CompleteGameMode.Active ? direction.sqrMagnitude > 0.01f && (_airParkourHeld || Time.time <= _ledgeRequestUntil) :
             direction != Vector3.zero || input.IsHeld(CharacterButton.Jump) || input.WasPressed(CharacterButton.Jump));
 
     private void UpdatePlaygroundGripHint(bool grounded, Vector3 direction)
@@ -111,7 +112,8 @@ public partial class PlayerMovement
 
     private void ResetPlaygroundMotion()
     {
-        _parkourIntentAt = float.PositiveInfinity;
+        _airParkourHeld = false;
+        _ledgeRequestUntil = float.NegativeInfinity;
         _wallSurface = _previousWallSurface = null;
         _airborneRuns = 0;
         _wallRemaining = _wallJumpSteerUntil = _carryUntil = _playgroundLandUntil = 0;
@@ -136,6 +138,8 @@ public partial class PlayerMovement
             var neighborhood = NeighborhoodExperience.Current;
             float acceleration = neighborhood?.Acceleration ?? Playground.GroundAcceleration;
             float brake = neighborhood?.Brake ?? Playground.GroundBrake;
+            acceleration = SoloTuning.Apply(FeelSetting.Acceleration, acceleration);
+            brake = SoloTuning.Apply(FeelSetting.Brake, brake);
             float reversal = neighborhood == null ? 330f : acceleration + brake;
             float force = direction == Vector3.zero ? brake
                 : Vector3.Dot(direction, _horizontalVelocity) < 0 ? reversal : acceleration;
@@ -151,7 +155,8 @@ public partial class PlayerMovement
             return;
         }
         float airTarget = Mathf.Min(SpecialSpeedCap, Mathf.Max(Playground.AirMoveFromRest, current));
-        float steering = _airborneRuns > 0 ? Playground.AirAcceleration : Playground.JumpSteering;
+        float steering = SoloTuning.Apply(FeelSetting.AirSteering,
+            _airborneRuns > 0 ? Playground.AirAcceleration : Playground.JumpSteering);
         _horizontalVelocity = Vector3.MoveTowards(_horizontalVelocity, direction * airTarget, steering * Time.deltaTime);
 
         bool inputAlongVelocity() => current > speed && Vector3.Dot(direction, _horizontalVelocity) > current * 0.82f;

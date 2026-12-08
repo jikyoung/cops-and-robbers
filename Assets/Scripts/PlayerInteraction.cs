@@ -109,12 +109,34 @@ public class PlayerInteraction : NetworkBehaviour
     // Ignore only this player's colliders. Other players and walls still block the ray.
     public static PickupItem FindPickupTarget(Ray ray, float range, Transform playerRoot)
     {
+        var direct = FirstSolid(ray, range, playerRoot);
+        var hitItem = direct != null ? direct.GetComponentInParent<PickupItem>() : null;
+        if (hitItem != null || !CompleteGameMode.Active) return hitItem;
+        var tin = CoreRound.Current?.RoundTin;
+        if (tin == null || !tin.IsSpawned || tin.HeldBy.Value != ulong.MaxValue) return null;
+
+        Vector3 centre = tin.GetComponent<Collider>().bounds.center;
+        Vector3 offset = centre - ray.origin;
+        float distance = offset.magnitude;
+        if (distance < 0.01f || distance > Mathf.Min(12f, range)) return null;
+        var movement = playerRoot.GetComponent<PlayerMovement>();
+        var camera = movement != null ? movement.ActivePlaygroundCamera : null;
+        var view = camera != null ? camera.ViewportPointToRay(new Vector3(0.5f, 0.5f)) : ray;
+        Vector3 flat = Vector3.ProjectOnPlane(offset, Vector3.up);
+        bool atFeet = flat.sqrMagnitude < 3.6f * 3.6f && Vector3.Dot(flat, playerRoot.forward) >= 0;
+        if (!atFeet && Vector3.Angle(view.direction, centre - view.origin) > 13f) return null;
+        var visible = FirstSolid(new Ray(ray.origin, offset / distance), distance + 0.1f, playerRoot);
+        return visible != null && visible.GetComponentInParent<PickupItem>() == tin ? tin : null;
+    }
+
+    private static Collider FirstSolid(Ray ray, float range, Transform playerRoot)
+    {
         var hits = Physics.RaycastAll(ray, range, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore);
         System.Array.Sort(hits, (a, b) => a.distance.CompareTo(b.distance));
         foreach (var hit in hits)
         {
             if (hit.collider.transform.IsChildOf(playerRoot)) continue;
-            return hit.collider.GetComponentInParent<PickupItem>();
+            return hit.collider;
         }
         return null;
     }

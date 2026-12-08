@@ -12,14 +12,14 @@ namespace CopsAndRobbers.Phase0
         {
             var keyboard = LocalNetworkProbe.PairTestInput(_player);
             Check(_move.TrySetInputSource(null), "restore human input bindings");
-            var baseline = MovementPlayground.HasArgument("-jump-intent-baseline");
+            // Exercise the physical key bindings, including long first presses at a wall.
             CompleteGameUI.Current.Accept();
             CompleteGameUI.Current.Accept();
             yield return WaitUntil(() => _round.Status.Value.Phase == RoundPhase.Preparation, "preparation starts");
             yield return new WaitForSeconds(0.5f);
 
             void Keys(params Key[] keys) => InputSystem.QueueStateEvent(keyboard, new KeyboardState(keys));
-            foreach (string scenario in new[] { "standing", "sprint", "wall-tap", "ledge-tap", "ledge-repress", "ledge-hold", "wall-hold" })
+            foreach (string scenario in new[] { "standing", "sprint", "wall-tap", "ledge-tap", "ledge-repress", "ledge-hold", "wall-hold", "wall-repress" })
             {
                 bool wall = scenario.StartsWith("wall");
                 bool ledge = scenario.StartsWith("ledge");
@@ -55,28 +55,46 @@ namespace CopsAndRobbers.Phase0
                     push |= _move.AirPose == PlaygroundAirPose.WallJump;
                     if (scenario == "ledge-tap" && age < 0.35f && age - Time.deltaTime < 0.24f && age >= 0.24f)
                         Capture("short-jump-by-ledge.png");
-                    if (!released && (scenario == "wall-hold" ? ride && age > 0.26f :
-                        scenario == "ledge-hold" ? vault || age > 0.55f : age >= (scenario == "ledge-repress" ? 0.03f : 0.078f)))
+                    bool twice = scenario.EndsWith("repress");
+                    float releaseAt = scenario.EndsWith("hold") ? .55f : twice ? .045f : .078f;
+                    if (!released && age >= releaseAt)
                     {
                         released = true;
                         if (sprint) Keys(Key.W, Key.LeftShift);
                         else if (ledge) Keys(Key.W);
                         else Keys();
                     }
-                    if (scenario == "ledge-repress" && released && !repressed && age > 0.13f)
+                    if (twice && released && !repressed && age > 0.13f)
                     {
-                        Keys(Key.W, Key.Space);
+                        if (wall) Keys(Key.W, Key.LeftShift, Key.Space);
+                        else Keys(Key.W, Key.Space);
                         repressed = true;
                     }
+                    if (wall && repressed && ride && age > .28f) Keys(Key.W, Key.LeftShift);
                     if (age > 0.38f && _controller.isGrounded && !_move.IsVaulting && !_move.PlaygroundWallRunning) break;
                 }
                 Debug.Log($"JUMP_INTENT case={scenario} takeoffFrames={takeoff} peak={rise:F2} vault={vault} wall={ride} push={push} grounded={_controller.isGrounded}");
                 Check(takeoff >= 0 && takeoff <= 2 && rise > 0.45f && _controller.isGrounded, "prompt jump and landing " + scenario);
-                if (scenario == "wall-hold") Check(ride && push, "held wall contact then release jump");
-                else if (scenario == "ledge-hold" || scenario == "ledge-repress") Check(vault, "intentional ledge " + scenario);
-                else if (!baseline) Check(!vault && !ride && !push, "ordinary jump " + scenario);
+                if (scenario == "wall-repress") Check(ride && push, "second press attaches; release pushes off");
+                else if (scenario == "ledge-repress") Check(vault, "intentional ledge " + scenario);
+                else Check(!vault && !ride && !push, "ordinary jump " + scenario);
             }
 
+            Keys();
+            Place(new Vector3(2, 3.4f, -17.8f), Vector3.left);
+            yield return new WaitForSeconds(.3f);
+            Keys(Key.W, Key.LeftShift);
+            yield return WaitUntil(() => Position.x < -.8f, "sprint toward delivery crate");
+            Keys(Key.W, Key.LeftShift, Key.Space);
+            bool automatedVault = false;
+            float crateDeadline = Time.time + 2f;
+            while (Position.x > -7 && Time.time < crateDeadline)
+            {
+                automatedVault |= _move.IsVaulting || _move.PlaygroundWallRunning;
+                yield return null;
+            }
+            Check(Position.x <= -7 && _move.PlaygroundFeet > 2.1f && !automatedVault, "held first jump crosses crate");
+            Debug.Log($"FEEL_CRATE x={Position.x:F2} feet={_move.PlaygroundFeet:F2} vault={automatedVault}");
             Keys();
             Place(new Vector3(0, 3.4f, -46), Vector3.forward);
             yield return new WaitForSeconds(0.3f);

@@ -91,8 +91,13 @@ public partial class PoliceNpc
             if (!TryCorePath(launch, out _)) return false;
             _agent.isStopped = false;
             _agent.stoppingDistance = 0.16f;
-            _agent.speed = State.Value == PoliceState.Patrol ? 7f :
-                State.Value is PoliceState.Search or PoliceState.CutOff ? SearchSpeed : _flatChaseSpeed;
+            _agent.speed = State.Value switch
+            {
+                PoliceState.Patrol => SoloTuning.Apply(FeelSetting.Patrol, 7f),
+                PoliceState.Search or PoliceState.CutOff => SearchSpeed,
+                PoliceState.Chase or PoliceState.Found => SoloTuning.Apply(FeelSetting.Chase, _flatChaseSpeed),
+                _ => _flatChaseSpeed
+            };
             _agent.SetPath(_observedPath);
             _routedObservation = null;
             return true;

@@ -10,6 +10,12 @@ internal sealed class RunnerPose
     private readonly Transform[] _posedBones;
     private readonly Pose[] _animationPose;
     private bool _applied;
+    private Pose[] _lastShown, _transitionStart;
+    private PlaygroundAirPose _shownAction;
+    private float _blendAge;
+    private bool _hasPreviousAction;
+
+    internal void EndActionBlend() => _hasPreviousAction = false;
 
     private readonly struct Leg
     {
@@ -71,6 +77,39 @@ internal sealed class RunnerPose
         for (int i = 0; i < _posedBones.Length; i++)
             _posedBones[i].SetLocalPositionAndRotation(_animationPose[i].position, _animationPose[i].rotation);
         _applied = false;
+    }
+
+    // Two airborne actions can both have full overlay weight. Blend their displayed bone poses
+    // while Restore continues to give the locomotion animator its own unmodified base.
+    internal void BlendActionChange(PlaygroundAirPose action, float duration)
+    {
+        if (_lastShown == null)
+        {
+            _lastShown = new Pose[_posedBones.Length];
+            _transitionStart = new Pose[_posedBones.Length];
+        }
+        if (!_hasPreviousAction)
+        {
+            _hasPreviousAction = true;
+            _shownAction = action;
+            _blendAge = duration;
+        }
+        if (action != _shownAction)
+        {
+            Array.Copy(_lastShown, _transitionStart, _lastShown.Length);
+            _shownAction = action;
+            _blendAge = 0;
+        }
+        _blendAge += Time.deltaTime;
+        float weight = Mathf.SmoothStep(0, 1, Mathf.Clamp01(_blendAge / duration));
+        for (int i = 0; i < _posedBones.Length; i++)
+        {
+            Transform bone = _posedBones[i];
+            if (weight < 1)
+                bone.SetLocalPositionAndRotation(Vector3.Lerp(_transitionStart[i].position, bone.localPosition, weight),
+                    Quaternion.Slerp(_transitionStart[i].rotation, bone.localRotation, weight));
+            _lastShown[i] = new Pose(bone.localPosition, bone.localRotation);
+        }
     }
 
     private bool SaveAnimationPose()

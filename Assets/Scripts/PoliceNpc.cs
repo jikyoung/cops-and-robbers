@@ -147,7 +147,8 @@ public partial class PoliceNpc : NetworkBehaviour
         Vector3 target = !_situationalPolice && CoreRound.Current?.ExperienceMovement.Value == true
             ? player.GetComponent<PlayerMovement>().StandingEye : player.transform.Find("CameraPoint").position;
         Vector3 delta = target - eye;
-        if (delta.sqrMagnitude > SightDistance * SightDistance) return false;
+        float sight = SoloTuning.Apply(FeelSetting.Sight, SightDistance);
+        if (delta.sqrMagnitude > sight * sight) return false;
         Vector3 gaze = MovementWorldFoundation.CoreFun ? Quaternion.AngleAxis(ScanYaw, Vector3.up) * transform.forward : transform.forward;
         if (checkCone && Vector3.Angle(gaze, Vector3.ProjectOnPlane(delta, Vector3.up)) > SightHalfAngle) return false;
         if (!Physics.Raycast(eye, delta.normalized, out var hit, delta.magnitude, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) return true;
@@ -316,7 +317,7 @@ public partial class PoliceNpc : NetworkBehaviour
             if (State.Value == PoliceState.Suspect) Enter(PoliceState.Patrol);
             float exposure = MovementWorldFoundation.CoreFun
                 ? Mathf.Lerp(0.33f, 0.67f, Vector3.Angle(transform.forward, facing) / SightHalfAngle) : 0.40f;
-            Enter(PoliceState.Suspect, exposure);
+            Enter(PoliceState.Suspect, SoloTuning.Apply(FeelSetting.Exposure, exposure));
         }
         if (facing.sqrMagnitude > 0.1f)
             transform.forward = Vector3.RotateTowards(transform.forward, facing.normalized, Mathf.PI * 0.16f, 0);
@@ -357,6 +358,8 @@ public partial class PoliceNpc : NetworkBehaviour
         float flatSpeed = _situationalPolice && State.Value is (PoliceState.Found or PoliceState.Chase)
             ? _flatChaseSpeed : _chaseSpeed;
         _agent.speed = uphill ? (_situationalPolice ? _coreCourse.PoliceClimb : UphillPursuitSpeed) : flatSpeed;
+        if (State.Value is PoliceState.Found or PoliceState.Chase)
+            _agent.speed = SoloTuning.Apply(FeelSetting.Chase, _agent.speed);
         if (State.Value == PoliceState.Investigate) _agent.speed = Mathf.Min(_agent.speed, InvestigateSpeed);
         else if (State.Value is PoliceState.Search or PoliceState.CutOff && _situationalPolice)
             _agent.speed = Mathf.Min(_agent.speed, SearchSpeed);

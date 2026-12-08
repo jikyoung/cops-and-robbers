@@ -27,6 +27,18 @@ namespace CopsAndRobbers.Phase0
             Mark("spawn");
             switch (strategy)
             {
+                case "straight":
+                    // Let the officer see the runner on the public north-south road.
+                    // The start and escape direction are fixed independently of the officer.
+                    yield return WalkGround(new Vector3(0, 0, 33));
+                    yield return WaitUntil(() => police.State.Value is PoliceState.Found or PoliceState.Chase ||
+                        _round.Status.Value.Phase == RoundPhase.Result, "road encounter", 145);
+                    Mark("straight-start");
+                    Look(Vector3.back);
+                    Steer(Vector2.up, Sprint);
+                    while (_round.Status.Value.Phase != RoundPhase.Result && Position.z > -40) yield return null;
+                    Mark("straight-end");
+                    break;
                 case "hide":
                     yield return WalkGround(new Vector3(-57, 0, -35));
                     yield return WalkGround(hide);
@@ -49,9 +61,39 @@ namespace CopsAndRobbers.Phase0
                     if (strategy is "roof" or "roof-return")
                     {
                         yield return WalkGround(new Vector3(0, 0, -17.8f));
-                        yield return TestWaterTowerRun(false);
+                        yield return TestWaterTowerRun(false, strategy == "roof");
+                        if (strategy == "roof")
+                        {
+                            var top = GameObject.Find("Water tower building").GetComponent<Collider>();
+                            float stable = 0;
+                            float until = Time.time + 5;
+                            Vector3 centre = top.bounds.center;
+                            while (Time.time < until && stable < .6f)
+                            {
+                                Vector3 delta = Vector3.ProjectOnPlane(centre - Position, Vector3.up);
+                                if (delta.sqrMagnitude > .8f) { Look(delta); Steer(Vector2.up); }
+                                else Steer(Vector2.zero);
+                                stable = OnTower() && _move.PlanarSpeed < .5f ? stable + Time.deltaTime : 0;
+                                yield return null;
+                            }
+                            Check(stable >= .6f, "come to rest on the water tower roof");
+                            Mark("stationary-on-roof");
+                            Steer(Vector2.zero);
+                            float minFeet = _move.PlaygroundFeet, maxFeet = minFeet;
+                            while (_round.Status.Value.Phase != RoundPhase.Result)
+                            {
+                                Check(OnTower(), "remain supported on the tower until the round resolves");
+                                minFeet = Mathf.Min(minFeet, _move.PlaygroundFeet);
+                                maxFeet = Mathf.Max(maxFeet, _move.PlaygroundFeet);
+                                yield return null;
+                            }
+                            Debug.Log($"WC_ROOF_WAIT minFeet={minFeet:F2} maxFeet={maxFeet:F2} top={top.bounds.max.y:F2}");
+                            break;
+                            bool OnTower() => Mathf.Abs(_move.PlaygroundFeet - top.bounds.max.y) < .35f &&
+                                Physics.Raycast(new Vector3(Position.x, _move.PlaygroundFeet + .35f, Position.z),
+                                    Vector3.down, out var floor, .8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) && floor.collider == top;
+                        }
                         Mark("water-tower");
-                        if (strategy == "roof") break;
                         yield return WalkTo(new Vector3(-22.5f, 0, 39.4f), false);
                         yield return WaitUntil(() => _controller.isGrounded && _move.PlaygroundFeet < 1, "descended", 5);
                     }
