@@ -14,10 +14,15 @@ public partial class PoliceNpc
     private bool _worldSampled;
     private float _worldBlockAt = float.NegativeInfinity;
 
+    internal bool MarketPatrol { get; set; }
+    private Transform[] PatrolBlocks => PursuitNeighborhood.Current != null
+        ? PursuitNeighborhood.Current.Blocks(MarketPatrol, CoreRound.Current?.PatrolOfficer != null)
+        : MovementWorldFoundation.Current.Zones;
+
     private void ResetWorldFoundation()
     {
         if (!MovementWorldFoundation.Active) return;
-        int count = MovementWorldFoundation.Current.Zones.Length;
+        int count = PatrolBlocks.Length;
         _zoneVisited = new float[count];
         System.Array.Fill(_zoneVisited, -180f);
         _zoneBlockedUntil = new float[count];
@@ -70,8 +75,8 @@ public partial class PoliceNpc
 
     private void PatrolWorldZones()
     {
-        if (CompleteGameMode.Active && PatrolSurveyRoof()) return;
-        var zones = MovementWorldFoundation.Current.Zones;
+        if (CompleteGameMode.Active && (CheckDeliveryCrossing() || PatrolSurveyRoof())) return;
+        var zones = PatrolBlocks;
         if (_zoneVisited == null) ResetWorldFoundation();
         _agent.speed = SoloTuning.Apply(FeelSetting.Patrol, 7f);
         _agent.isStopped = false;
@@ -83,7 +88,7 @@ public partial class PoliceNpc
             if (arrived)
             {
                 _zoneVisited[_zone] = Time.time;
-                Debug.Log($"FOUNDATION_ZONE visited={zones[_zone].name} at={transform.position:F2}");
+                Debug.Log($"FOUNDATION_ZONE visited={zones[_zone].name} at={transform.position:F2} role={(MarketPatrol ? "market" : "hunter")}");
             }
             else
             {
@@ -119,7 +124,12 @@ public partial class PoliceNpc
             }
             if (path < 3f) continue;
             float score = Mathf.Min(150f, Time.time - _zoneVisited[i]) - path * 0.18f;
-            if (CompleteGameMode.Active) score += PatrolPriority(zones[i].name);
+            if (PursuitNeighborhood.Current != null)
+            {
+                // Arrival history drives exploration. Early dispatch covers the public crossings.
+                if (CoreRound.Current.HuntProgress < .33f && _zoneVisited[i] < 0 && i % 3 == 0) score += 12;
+            }
+            else if (CompleteGameMode.Active) score += PatrolPriority(zones[i].name);
             if (score <= best) continue;
             selected = i;
             best = score;
@@ -164,7 +174,7 @@ public partial class PoliceNpc
         if (!MovementWorldFoundation.Active || _observedHeading == Vector3.zero) return null;
         Vector3? selected = null;
         float best = float.NegativeInfinity;
-        foreach (var zone in MovementWorldFoundation.Current.Zones)
+        foreach (var zone in PatrolBlocks)
         {
             Vector3 offset = Vector3.ProjectOnPlane(zone.position - _lastSeenPosition, Vector3.up);
             float forward = Vector3.Dot(offset, _observedHeading);

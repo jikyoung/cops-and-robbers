@@ -85,7 +85,9 @@ public sealed partial class CoreRound : NetworkBehaviour
         ParkourDepth.Value = PlaygroundMovement.Value && CoreExperienceCourse.Current?.DepthRequested == true
             && NeighborhoodExperience.Current?.BasicParkour != true;
         NetworkManager.OnClientDisconnectCallback += OnClientDisconnected;
-        _preparationSeconds = DurationArgument("-round-preparation", _preparationSeconds);
+        _preparationSeconds = DurationArgument("-round-preparation", PursuitNeighborhood.Current != null ? 9 : _preparationSeconds);
+        NextPreparation = _preparationSeconds;
+        NextPoliceCount = PursuitNeighborhood.Current != null ? Mathf.Clamp((int)DurationArgument("-v3-officers", 2), 1, 2) : 1;
         _huntSeconds = DurationArgument("-round-hunt", _huntSeconds);
     }
 
@@ -93,6 +95,7 @@ public sealed partial class CoreRound : NetworkBehaviour
     {
         if (Current != this) return;
         if (IsServer) NetworkManager.OnClientDisconnectCallback -= OnClientDisconnected;
+        SetPatrolOfficer(null);
         if (_solo && _police != null) _police.State.OnValueChanged -= OnSoloPoliceState;
         _roster.Clear();
         _detainees.Clear();
@@ -144,15 +147,23 @@ public sealed partial class CoreRound : NetworkBehaviour
         }
         if (_roster.Count == 0) return false;
         if (_solo) ResetSolo();
+        if (PursuitNeighborhood.Current != null)
+        {
+            _preparationSeconds = NextPreparation;
+            _arena.SetMarketOfficer(this, NextPoliceCount == 2);
+            Debug.Log($"PURSUIT_ROUND officers={(PatrolOfficer != null ? 2 : 1)} prep={_preparationSeconds} hunt={_huntSeconds}");
+        }
         _item.ResetForRound(_arena.RoundItemStart);
         if (_police != null) _police.ResetRound();
+        if (PatrolOfficer != null) PatrolOfficer.ResetRound();
         if (_officer != null)
         {
             _officerClientId = _officer.OwnerClientId;
             _officer.ResetForRound(spawnOverride: _arena.Pvp.PoliceSpawn);
             _arena.Pvp.StartMatch();
         }
-        foreach (var player in _roster) player.ResetForRound();
+        foreach (var player in _roster)
+            player.ResetForRound(spawnOverride: PursuitNeighborhood.Current != null ? CompleteGameMap.HomePosition + Vector3.up * 3.4f : (Vector3?)null);
         SetStatus(RoundPhase.Preparation, ClockNow + _preparationSeconds);
         GameManager.Instance.StartGameRpc();
         return true;
@@ -270,6 +281,7 @@ public sealed partial class CoreRound : NetworkBehaviour
         }
         if (_solo)
         {
+            FlushSoloEscape();
             AdvanceTrophy(now);
             return;
         }

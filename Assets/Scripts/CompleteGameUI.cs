@@ -96,6 +96,11 @@ public sealed partial class CompleteGameUI : MonoBehaviour
         _menuView.farClipPlane = 350;
         _menuView.transform.position = new Vector3(26, 24, -48);
         _menuView.transform.LookAt(new Vector3(-27, 11, 1));
+        if (PursuitNeighborhood.Current != null)
+        {
+            _menuView.transform.position = new Vector3(181, 49, -51);
+            _menuView.transform.LookAt(new Vector3(101, 8, 49));
+        }
         _menuView.enabled = ScreenPage is Page.Main or Page.Guide or Page.Settings;
     }
 

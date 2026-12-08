@@ -15,7 +15,7 @@ public static class CompleteGameMode
             if (_sceneHandle != scene.handle)
             {
                 _sceneHandle = scene.handle;
-                _active = scene.name == SceneName;
+                _active = scene.name == SceneName || scene.name == PursuitNeighborhood.SceneName;
             }
             return _active;
         }

@@ -20,7 +20,7 @@ EDITOR = pathlib.Path('/Applications/Unity/Hub/Editor/6000.3.5f2/Unity.app/Conte
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'experiment-core', 'build-mac', 'build-chase', 'build-neighborhood', 'build-doran', 'build-boramae', 'build-player-experience', 'build-movement-playground', 'build-core-experience', 'build-neighborhood-experience', 'build-foundation', 'build-core-fun', 'build-complete-game', 'build-pvp', 'build-pvp-windows', 'build-windows', 'local-host', 'local-client'])
+    parser.add_argument('action', choices=['check', 'compile', 'navmesh', 'experiment-core', 'build-mac', 'build-chase', 'build-neighborhood', 'build-doran', 'build-boramae', 'build-player-experience', 'build-movement-playground', 'build-core-experience', 'build-neighborhood-experience', 'build-foundation', 'build-core-fun', 'build-complete-game', 'build-neighborhood-pursuit', 'build-pvp', 'build-pvp-windows', 'build-windows', 'local-host', 'local-client'])
     parser.add_argument('--editor', type=pathlib.Path, default=EDITOR)
     parser.add_argument('--scenario', action='store_true', help='Opt-in scripted client interaction integration scenario')
     parser.add_argument('--headless', action='store_true', help='Run a network test process without rendering')
@@ -136,8 +136,8 @@ def main():
         parser.error('Neighborhood profiles are selected by the local host')
     if args.neighborhood_check and (args.action != 'experiment-core' or args.depth_check or args.route_check):
         parser.error('--neighborhood-check requires experiment-core without other cases')
-    if args.regenerate_neighborhood_scene and args.action != 'build-neighborhood-experience':
-        parser.error('--regenerate-neighborhood-scene requires build-neighborhood-experience')
+    if args.regenerate_neighborhood_scene and args.action not in ('build-neighborhood-experience', 'build-neighborhood-pursuit'):
+        parser.error('--regenerate-neighborhood-scene requires a neighborhood build')
     if args.core_fun and not args.action.startswith('local-'):
         parser.error('--core-fun requires a local host or client')
     if args.foundation and not args.action.startswith('local-'):
@@ -336,6 +336,10 @@ def main():
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildBoramaeMac'])
     elif args.action == 'build-player-experience':
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildPlayerExperienceMac'])
+    elif args.action == 'build-neighborhood-pursuit':
+        command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildNeighborhoodPursuitMac'])
+        if args.regenerate_neighborhood_scene:
+            command.append('-regenerate-neighborhood')
     elif args.action == 'build-complete-game':
         command.extend(['-buildTarget', 'OSXUniversal', '-executeMethod', 'ChasePrototypeTools.BuildCompleteGameMac'])
     elif args.action == 'build-core-fun':
@@ -373,6 +377,7 @@ def main():
     print(f'Running {args.action}. Close this project in the Editor first. Log: {log}', flush=True)
     recorded_app = {'build-core-experience': core_experiment.CORE_APP,
                     'build-neighborhood-experience': neighborhood_experiment.APP,
+                    'build-neighborhood-pursuit': pathlib.Path('Builds/Mac/NeighborhoodPursuitV3.app'),
                     'build-complete-game': pathlib.Path('Builds/Mac/CompleteGameMVP.app'),
                     'build-core-fun': pathlib.Path('Builds/Mac/CoreFunAlley.app'),
                     'build-foundation': neighborhood_experiment.FOUNDATION_APP}.get(args.action)

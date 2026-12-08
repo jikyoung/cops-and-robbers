@@ -14,7 +14,25 @@ public sealed partial class CoreRound
     [SerializeField, Min(0)] private int _captureScore = 0;
 
     // The dedicated solo scene admits one host player. CoreRound owns all mission and score state.
-    private bool _solo, _chaseStarted;
+    private bool _solo, _escapedThisFrame;
+    private readonly System.Collections.Generic.HashSet<PoliceNpc> _tracking = new();
+    public PoliceNpc LeadOfficer => _police;
+    internal bool OtherPursuitActive(PoliceNpc officer) => _tracking.Count > (_tracking.Contains(officer) ? 1 : 0);
+    public PoliceNpc PatrolOfficer { get; private set; }
+    public int NextPoliceCount { get; private set; } = 1;
+    public float NextPreparation { get; private set; } = 20;
+    public void CyclePoliceCount() { if (IsServer && PursuitNeighborhood.Current != null) NextPoliceCount = 3 - NextPoliceCount; }
+    public void CyclePreparation() { if (IsServer && PursuitNeighborhood.Current != null) NextPreparation = NextPreparation == 9 ? 20 : 9; }
+    internal void SetPatrolOfficer(PoliceNpc officer)
+    {
+        if (PatrolOfficer != null)
+        {
+            PatrolOfficer.State.OnValueChanged -= OnPatrolState;
+            _tracking.Remove(PatrolOfficer);
+        }
+        PatrolOfficer = officer;
+        if (officer != null) officer.State.OnValueChanged += OnPatrolState;
+    }
     private double _pausedAt, _pausedSeconds, _stealEndsAt;
 
     public float PreparationSeconds => _preparationSeconds;
@@ -58,6 +76,7 @@ public sealed partial class CoreRound
         _detainees.Clear();
         _item.ResetForRound(_arena.RoundItemStart);
         _police.ResetRound();
+        if (PatrolOfficer != null) PatrolOfficer.ResetRound();
         ResetSolo();
         SetStatus(RoundPhase.Lobby, 0);
     }
@@ -66,7 +85,8 @@ public sealed partial class CoreRound
     {
         SoloPaused = false;
         _pausedSeconds = _pausedAt = _stealEndsAt = 0;
-        _chaseStarted = RecoveredTrophy = false;
+        _tracking.Clear();
+        _escapedThisFrame = RecoveredTrophy = false;
         Outcome = SoloOutcome.None;
         FinalScore = Escapes = 0;
         PlayedSeconds = 0;
@@ -83,7 +103,7 @@ public sealed partial class CoreRound
     public bool CanStealTrophy(PlayerCaptureState player) =>
         _solo && IsServer && IsHuntOpen && !RecoveredTrophy && player != null &&
         _roster.Count == 1 && player == _roster[0] && player.CanUseItems &&
-        NearGroundMarker(player, CompleteGameMap.TrophyPosition, _trophyRadius);
+        NearGroundMarker(player, CompleteGameMap.TrophyPosition, PursuitNeighborhood.Current != null ? PursuitNeighborhood.Current.TrophyRadius : _trophyRadius);
 
     internal void SetTrophyRequest(PlayerCaptureState player, bool held)
     {
@@ -104,24 +124,33 @@ public sealed partial class CoreRound
             {
                 _stealEndsAt = 0;
                 RecoveredTrophy = true;
-                _police.HearTrophyAlarm(CompleteGameMap.TrophyPosition);
+                var responder = _tracking.Contains(_police) && PatrolOfficer != null && !_tracking.Contains(PatrolOfficer) ? PatrolOfficer : _police;
+                responder.HearTrophyAlarm(CompleteGameMap.TrophyPosition);
+                Debug.Log($"SOLO_ALARM assigned={(responder == PatrolOfficer ? "market" : "hunter")}");
                 Debug.Log("SOLO_TROPHY stolen");
             }
             return;
         }
-        if (NearGroundMarker(player, CompleteGameMap.HomePosition, _homeRadius))
+        if (NearGroundMarker(player, CompleteGameMap.HomePosition, PursuitNeighborhood.Current != null ? PursuitNeighborhood.Current.HomeRadius : _homeRadius))
             Finish(RoundWinner.Thieves, now, trophyReturned: true);
     }
 
-    private void OnSoloPoliceState(PoliceState previous, PoliceState next)
+    private void OnSoloPoliceState(PoliceState previous, PoliceState next) => ObservePursuit(_police, next);
+    private void OnPatrolState(PoliceState previous, PoliceState next) => ObservePursuit(PatrolOfficer, next);
+
+    private void ObservePursuit(PoliceNpc officer, PoliceState next)
     {
-        if (!IsHuntOpen) return;
-        if (next is PoliceState.Found or PoliceState.Chase) _chaseStarted = true;
-        if (next == PoliceState.Released && _chaseStarted)
-        {
-            Escapes++;
-            _chaseStarted = false;
-        }
+        if (!IsHuntOpen || officer == null) return;
+        if (next is PoliceState.Found or PoliceState.Chase)
+            _tracking.Add(officer);
+        else if (next == PoliceState.Released && _tracking.Remove(officer))
+            _escapedThisFrame = true;
+    }
+
+    private void FlushSoloEscape()
+    {
+        if (_escapedThisFrame && _tracking.Count == 0) Escapes++;
+        _escapedThisFrame = false;
     }
 
     private void FinishSolo(RoundWinner winner, bool trophyReturned, double now)
@@ -138,7 +167,8 @@ public sealed partial class CoreRound
         float duration = _preparationSeconds + (Status.Value.Phase == RoundPhase.Hunt ? _huntSeconds : 0);
         PlayedSeconds = Mathf.Clamp((float)(now - (Status.Value.EndsAt - duration)), 0, duration);
         _stealEndsAt = 0;
-        _chaseStarted = false;
+        _tracking.Clear();
+        _escapedThisFrame = false;
         Debug.Log($"SOLO_RESULT {Outcome} score={FinalScore} playSeconds={PlayedSeconds:F2} escapes={Escapes} stole={RecoveredTrophy}");
     }
 }

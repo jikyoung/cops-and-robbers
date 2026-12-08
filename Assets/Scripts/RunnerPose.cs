@@ -13,7 +13,7 @@ internal sealed class RunnerPose
     private Pose[] _lastShown, _transitionStart;
     private PlaygroundAirPose _shownAction;
     private float _blendAge;
-    private bool _hasPreviousAction;
+    private bool _hasPreviousAction, _changingGrip;
 
     internal void EndActionBlend() => _hasPreviousAction = false;
 
@@ -81,7 +81,7 @@ internal sealed class RunnerPose
 
     // Two airborne actions can both have full overlay weight. Blend their displayed bone poses
     // while Restore continues to give the locomotion animator its own unmodified base.
-    internal void BlendActionChange(PlaygroundAirPose action, float duration)
+    internal void BlendActionChange(PlaygroundAirPose action, float duration, bool softenGrip)
     {
         if (_lastShown == null)
         {
@@ -92,11 +92,13 @@ internal sealed class RunnerPose
         {
             _hasPreviousAction = true;
             _shownAction = action;
+            _changingGrip = false;
             _blendAge = duration;
         }
         if (action != _shownAction)
         {
             Array.Copy(_lastShown, _transitionStart, _lastShown.Length);
+            _changingGrip = action == PlaygroundAirPose.Grip || _shownAction == PlaygroundAirPose.Grip;
             _shownAction = action;
             _blendAge = 0;
         }
@@ -108,6 +110,9 @@ internal sealed class RunnerPose
             if (weight < 1)
                 bone.SetLocalPositionAndRotation(Vector3.Lerp(_transitionStart[i].position, bone.localPosition, weight),
                     Quaternion.Slerp(_transitionStart[i].rotation, bone.localRotation, weight));
+            if (softenGrip && _changingGrip && (_blendAge < duration || action == PlaygroundAirPose.Grip) &&
+                (bone == _leftArm || bone == _rightArm || bone == _leftForearm || bone == _rightForearm))
+                bone.localRotation = Quaternion.RotateTowards(_lastShown[i].rotation, bone.localRotation, 820f * Time.deltaTime);
             _lastShown[i] = new Pose(bone.localPosition, bone.localRotation);
         }
     }

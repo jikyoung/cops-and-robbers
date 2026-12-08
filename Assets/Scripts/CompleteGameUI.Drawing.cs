@@ -98,7 +98,7 @@ public sealed partial class CompleteGameUI
         Fill(x, y, 343, 434, Ink);
         Fill(x, y, 343, 4, Mint);
         x += 25;
-        Text(x, y + 28, 294, 28, "도란마을  /  놀이터 골목", 15, Mint, true);
+        Text(x, y + 28, 294, 28, PursuitNeighborhood.Current != null ? "도란동  /  새벽시장" : "도란마을  /  놀이터 골목", 15, Mint, true);
         Text(x - 2, y + 57, 304, 82, "경찰과 도둑", 48, White, true);
         Fill(x, y + 149, 34, 3, Gold);
         Text(x, y + 161, 304, 27, "경찰이 골목을 수색한다.", 18, White);
@@ -115,16 +115,16 @@ public sealed partial class CompleteGameUI
         Text(x, y + 2, 660, 47, "골목에서 살아남기", 33, White, true);
         Fill(x, y + 59, 668, 1, Line);
         var rules = CoreRound.Current;
-        string prep = rules != null ? $"{rules.PreparationSeconds:0.#}초 동안 은신처를 찾으세요." : "준비 시간에 은신처를 찾으세요.";
+        string prep = rules != null ? $"{(PursuitNeighborhood.Current != null ? rules.NextPreparation : rules.PreparationSeconds):0.#}초 동안 은신처를 찾으세요." : "준비 시간에 은신처를 찾으세요.";
         string hunt = rules != null ? $"수색 {rules.HuntSeconds:0.#}초를 버티면 승리합니다." : "수색이 끝날 때까지 버티면 승리합니다.";
         string hold = rules != null ? $"E를 {rules.TrophyHoldSeconds:0.#}초 유지해 트로피를 훔치세요." : "E를 유지해 트로피를 훔치세요.";
         Text(x, y + 80, 350, 27, rules != null ? $"생존  /  {rules.SurvivalScore:N0}점" : "생존", 20, Mint, true);
         Text(x, y + 116, 355, 25, prep, 16, White);
         Text(x, y + 143, 355, 25, hunt, 16, White);
         Text(x, y + 197, 355, 27, rules != null ? $"황금 트로피  /  {rules.TrophyScore:N0}점" : "황금 트로피", 20, Gold, true);
-        Text(x, y + 232, 362, 24, "북쪽 물탱크 뒤 파란 경찰 거점에서", 16, White);
+        Text(x, y + 232, 362, 24, PursuitNeighborhood.Current != null ? "북동쪽 새벽시장 지구대에서" : "북쪽 물탱크 뒤 파란 경찰 거점에서", 16, White);
         Text(x, y + 259, 362, 24, hold, 16, White);
-        Text(x, y + 286, 362, 24, "남쪽 횡단보도의 초록 아지트로 돌아오면", 16, White);
+        Text(x, y + 286, 362, 24, PursuitNeighborhood.Current != null ? "남서쪽 세탁마당으로 돌아오면" : "남쪽 횡단보도의 초록 아지트로 돌아오면", 16, White);
         Text(x, y + 313, 362, 24, "완전 승리입니다.", 16, White);
         Fill(x + 377, y + 83, 1, 239, Line);
         float rx = x + 399;
@@ -144,7 +144,18 @@ public sealed partial class CompleteGameUI
             return;
         }
         Button(x, y + 358, 145, 43, "메인 메뉴", Back);
+        if (PursuitNeighborhood.Current != null) DrawDistrictChoices(x + 153, y + 358, 304, false);
         Button(x + 465, y + 358, 203, 43, _pendingStart ? "준비 중…" : "라운드 시작", Accept, true);
+    }
+
+    private void DrawDistrictChoices(float x, float y, float width, bool next)
+    {
+        var round = CoreRound.Current;
+        if (round == null) return;
+        float half = (width - 8) * .5f;
+        string scope = next ? "다음 판 " : "";
+        Button(x, y, half, 39, $"{scope}경찰 {round.NextPoliceCount}명", round.CyclePoliceCount, center: true);
+        Button(x + half + 8, y, half, 39, $"{scope}준비 {round.NextPreparation:0}초", round.CyclePreparation, center: true);
     }
 
     private void DrawPause()
@@ -259,9 +270,29 @@ public sealed partial class CompleteGameUI
         Fill(Width / 2 - 1, Height / 2 - 1, 2, 2, White);
     }
 
+    private int Risk(PoliceNpc officer)
+    {
+        int state = officer.State.Value switch
+        {
+            PoliceState.Caught or PoliceState.Grab or PoliceState.Windup => 6,
+            PoliceState.Found or PoliceState.Chase => 5,
+            PoliceState.Suspect => 4,
+            PoliceState.CutOff or PoliceState.Search or PoliceState.Miss => 3,
+            PoliceState.Investigate => 2, _ => 0
+        };
+        return state * 2 + ((_runner.transform.position - officer.transform.position).sqrMagnitude < 19 * 19 ? 1 : 0);
+    }
+
     private string Danger(bool preparation, out Color color)
     {
         color = Mint;
+        var round = CoreRound.Current;
+        if (PursuitNeighborhood.Current != null && round != null)
+        {
+            _officer = round.LeadOfficer;
+            var second = round.PatrolOfficer;
+            if (second != null && (_officer == null || Risk(second) > Risk(_officer))) _officer = second;
+        }
         if (preparation || _officer == null) return "출동 전";
         var state = _officer.State.Value;
         switch (state)

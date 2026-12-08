@@ -16,6 +16,9 @@ namespace CopsAndRobbers.Phase0
             Place(new Vector3(-5.8f, 3.4f, -34), Vector3.forward);
             yield return new WaitForSeconds(.35f);
             Steer(Vector2.up, Sprint);
+            float began = Time.time;
+            yield return WaitUntil(() => _move.PlanarSpeed >= 19.8f, "reach 90 percent of sprint speed");
+            float response = Time.time - began;
             yield return WaitUntil(() => Position.z > -26, "run to the crate");
             float approach = _move.PlanarSpeed;
             _held |= Jump;
@@ -30,7 +33,7 @@ namespace CopsAndRobbers.Phase0
                 if (airborne && _controller.isGrounded && landSpeed == 0) landSpeed = _move.PlanarSpeed;
                 yield return null;
             }
-            Debug.Log($"FEEL_FLOW crate approach={approach:F2} land={landSpeed:F2} exit={_move.PlanarSpeed:F2} z={Position.z:F2} peak={peak:F2} vault={vault}");
+            Debug.Log($"FEEL_FLOW crate response90={response:F3} approach={approach:F2} land={landSpeed:F2} exit={_move.PlanarSpeed:F2} z={Position.z:F2} peak={peak:F2} vault={vault}");
             Check(airborne && landSpeed > 0 && Position.z >= -6 && !vault, "continuous sprint jump over low obstacle and onward");
 
             // A fixed second approach compares the displayed arm at grip and landing on the real porch.

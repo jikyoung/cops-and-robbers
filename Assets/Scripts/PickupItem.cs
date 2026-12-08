@@ -224,6 +224,7 @@ public class PickupItem : NetworkBehaviour
         Vector3 hit = collision.GetContact(0).point;
         Debug.Log($"CORE_TIN impact={hit:F2}");
         _noiseListener.HearImpact(hit);
+        CoreRound.Current?.PatrolOfficer?.HearImpact(hit);
         PlayTinImpactRpc();
     }
 

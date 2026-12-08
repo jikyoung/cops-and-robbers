@@ -6,8 +6,8 @@ using UnityEngine.Rendering;
 // Scene-local landmarks. The server checks the fixed floor positions independently of these visuals.
 public sealed class CompleteGameMap : MonoBehaviour
 {
-    public static readonly Vector3 TrophyPosition = new(-24, 0, 41);
-    public static readonly Vector3 HomePosition = new(0, 0, -43);
+    public static Vector3 TrophyPosition => PursuitNeighborhood.Current != null ? PursuitNeighborhood.Current.Trophy : new Vector3(-24, 0, 41);
+    public static Vector3 HomePosition => PursuitNeighborhood.Current != null ? PursuitNeighborhood.Current.Home : new Vector3(0, 0, -43);
     private static readonly Color Blue = new(0.075f, 0.23f, 0.47f);
     private static readonly Color Green = new(0.05f, 0.40f, 0.29f);
     private static readonly Color Gold = new(1f, 0.69f, 0.105f);
@@ -29,7 +29,7 @@ public sealed class CompleteGameMap : MonoBehaviour
 
     private static void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
-        if (scene.name != CompleteGameMode.SceneName || ChaseArena.Instance == null || _current != null) return;
+        if (!CompleteGameMode.Active || ChaseArena.Instance == null || _current != null) return;
         ChaseArena.Instance.gameObject.AddComponent<CompleteGameMap>();
     }
 
@@ -80,15 +80,16 @@ public sealed class CompleteGameMap : MonoBehaviour
         var group = new GameObject(title).transform;
         group.SetParent(transform);
         group.position = position;
+        float signOffset = PursuitNeighborhood.Current != null && back < 0 ? 8f : 0f;
         // A flat painted recovery area stays open to approaches from every side.
         for (int i = -1; i <= 1; i += 2)
         {
             Shape(group, "Mark", PrimitiveType.Cube, new(i * 3, 0.095f, 0), new(0.24f, 0.055f, 6), color);
             Shape(group, "Mark", PrimitiveType.Cube, new(0, 0.095f, i * 3), new(6, 0.055f, 0.24f), color);
-            Shape(group, "Post", PrimitiveType.Cube, new(i * 3.12f, 2.7f, back * 3.65f), new(0.22f, 5.4f, 0.22f), color);
+            Shape(group, "Post", PrimitiveType.Cube, new(signOffset + i * 3.12f, 2.7f, back * 3.65f), new(0.22f, 5.4f, 0.22f), color);
         }
-        Shape(group, "Station sign", PrimitiveType.Cube, new(0, 5.56f, back * 3.65f), new(7.5f, 1.68f, 0.34f), color);
-        Shape(group, "Light strip", PrimitiveType.Cube, new(0, 6.46f, back * 3.65f), new(7.5f, 0.12f, 0.42f), Cream);
+        Shape(group, "Station sign", PrimitiveType.Cube, new(signOffset, 5.56f, back * 3.65f), new(7.5f, 1.68f, 0.34f), color);
+        Shape(group, "Light strip", PrimitiveType.Cube, new(signOffset, 6.46f, back * 3.65f), new(7.5f, 0.12f, 0.42f), Cream);
         var letters = new GameObject(title).AddComponent<TextMesh>();
         letters.transform.SetParent(group, false);
         letters.anchor = TextAnchor.MiddleCenter;
@@ -98,7 +99,7 @@ public sealed class CompleteGameMap : MonoBehaviour
         letters.fontStyle = FontStyle.Bold;
         letters.color = Cream;
         letters.text = title;
-        return (letters.transform, position + new Vector3(0, 5.56f, back * 3.65f));
+        return (letters.transform, position + new Vector3(signOffset, 5.56f, back * 3.65f));
     }
 
     private void OnEnable() => RenderPipelineManager.beginCameraRendering += FaceSigns;

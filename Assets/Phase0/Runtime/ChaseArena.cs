@@ -32,7 +32,7 @@ namespace CopsAndRobbers.Phase0
         public bool FreeMovement { get; private set; }
         public PvpArena Pvp { get; private set; }
         private CoreExperienceCourse _coreCourse;
-        public Vector3 RoundItemStart => Pvp != null ? Pvp.ItemSpawn
+        public Vector3 RoundItemStart => PursuitNeighborhood.Current != null ? PursuitNeighborhood.Current.Tin : Pvp != null ? Pvp.ItemSpawn
             : _coreCourse != null ? _coreCourse.ItemStart
             : MovementPlayground.Instance != null ? new Vector3(25, 1, 13) : ItemStart;
 
@@ -111,8 +111,10 @@ namespace CopsAndRobbers.Phase0
                 Debug.Log(FreeMovement ? "CHASE_ARENA ready free movement, police=0" : "CHASE_ARENA ready human-pvp item=1 host-authoritative");
                 return;
             }
-            var post = _coreCourse?.PolicePost ?? (MovementPlayground.Instance != null ? GetRoundPatrol()[0] : new Vector3(10, 0, 8));
-            var police = Instantiate(_policePrefab, post, Quaternion.identity);
+            var city = PursuitNeighborhood.Current;
+            var post = city != null ? city.Post(false).position : _coreCourse?.PolicePost ?? (MovementPlayground.Instance != null ? GetRoundPatrol()[0] : new Vector3(10, 0, 8));
+            if (city != null && MovementPlayground.HasArgument("-v3-start-b")) post = city.Blocks(false, true)[2].position;
+            var police = Instantiate(_policePrefab, post, city != null ? Quaternion.Euler(0, 118, 0) : Quaternion.identity);
             _police = police.GetComponent<PoliceNpc>();
             _police.SetRoute(!LegacyChaseFixture && round != null ? GetRoundPatrol() : new[]
             {
@@ -125,6 +127,27 @@ namespace CopsAndRobbers.Phase0
             if (_coreCourse != null) item.SetNoiseListener(_police);
             round?.SetActors(this, _police, item);
             Debug.Log("CHASE_ARENA ready police=1 item=1 host-authoritative");
+        }
+
+        internal void SetMarketOfficer(CoreRound round, bool enabled)
+        {
+            var city = PursuitNeighborhood.Current;
+            if (city == null || !round.IsServer) return;
+            var old = round.PatrolOfficer;
+            if ((old != null) == enabled) return;
+            if (!enabled)
+            {
+                round.SetPatrolOfficer(null);
+                old.NetworkObject.Despawn();
+                return;
+            }
+            var post = MovementPlayground.HasArgument("-v3-start-b") ? city.Blocks(true, true)[3] : city.Post(true);
+            var officer = Instantiate(_policePrefab, post.position, Quaternion.Euler(0, -32, 0)).GetComponent<PoliceNpc>();
+            officer.MarketPatrol = true;
+            officer.SetRoute(GetRoundPatrol());
+            officer.NetworkObject.Spawn();
+            round.SetPatrolOfficer(officer);
+            if (!Application.isBatchMode) officer.gameObject.AddComponent<ChaseAudio>().Follow(officer);
         }
 
         private void AddLowBeam()

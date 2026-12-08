@@ -2,6 +2,10 @@
 
 2026년 12월 8일, Apple M1 MacBook Air 16GB, Unity 6000.3.5f2, Metal. 기준은 사용자가 피드백을 준 World & Chase v2다. 두 앱의 소스·설정과 Unity Data를 각각 기존 빌드 기록과 대조했다. 두 버전은 같은 개발 브랜치의 커밋으로 비교할 수 있다. [이전판 소스](https://github.com/jikyoung/cops-and-robbers/tree/a4a3324f4438c1f543483710195b1ae841e56ecd) · [수정판 소스](https://github.com/jikyoung/cops-and-robbers/tree/edfb5dc933332016ebe378b6d85907e4ddc305df) · [Mac 실행 방법](../README.md#gameplay-feel--tension-mac-비교)
 
+## 이 빌드를 플레이한 뒤 받은 후속 평가
+
+39.85초 귀환 판을 플레이한 사용자는 난도가 여전히 너무 낮고, 경찰을 따돌리는 재미와 트로피 귀환의 긴장감이 부족하다고 평가했다. 이동·파쿠르의 손맛이 좋지 않고 맵이 작고 단조로우며 전체적인 재미가 거의 없다는 의견도 남겼다. 다음 비교판의 출발점으로 기록한다. [Neighborhood & Pursuit v3의 경로별 결과](WORLD_CHASE_V2_POLICE.md#neighborhood-v3)
+
 ## 새 빌드 직접 플레이
 
 12월 8일 02:05(KST)에 남은 `GameplayFeelTension.app`의 일반 플레이 기록에서 메뉴 → 안내 → 준비 → 수색 → 트로피 탈취 → 아지트 귀환 → 결과 화면을 확인했다. 준비를 포함해 **39.85초에 3,000점으로 완전 승리**, 추격 회피는 0회였다. 경찰은 경보를 듣고 발신지에 도착해 첫 번째 출구를 조사했다. 이 판에는 추격 상태에 들어간 기록이 없다. 조작감, 귀환 표식의 가독성, 추격의 재미에 관한 새 사용자 평가는 대기 중이다.

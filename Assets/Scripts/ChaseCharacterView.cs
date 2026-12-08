@@ -116,7 +116,8 @@ public sealed class ChaseCharacterView : MonoBehaviour
                     _movement.PlaygroundWallRunning && CopsAndRobbers.Phase0.MovementWorldFoundation.CoreFun ? _movement.SurfacePoint : null)
                 : _runnerPose.ApplyAir(transform, _lastAirPose, _airBlend, _movement);
             if (applied && CompleteGameMode.Active && _movement != null)
-                _runnerPose.BlendActionChange(_lastAirPose, SoloTuning.Apply(FeelSetting.PoseBlend, 0.10f));
+                _runnerPose.BlendActionChange(_lastAirPose, SoloTuning.Apply(FeelSetting.PoseBlend, 0.10f),
+                    PursuitNeighborhood.Current != null && SoloTuning.UseB);
             if (applied && _airBlend >= 0.85f) VisibleAirPose = _lastAirPose;
         }
         if (_airBlend <= 0) _runnerPose?.EndActionBlend();

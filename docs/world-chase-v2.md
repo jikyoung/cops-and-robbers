@@ -1,5 +1,20 @@
 # World & Chase v2 대표 맵 검토
 
+<a id="neighborhood-v3"></a>
+## Neighborhood & Pursuit v3 실제 지도
+
+서쪽 기존 놀이터, 빌라, 공장과 물탱크를 두고 동쪽에 새벽시장, 북쪽에 공원과 주택, 남쪽에 버스길과 세탁마당을 붙였다. 바닥은 160×140에서 300×280 u로 늘었다. 맵 생성기가 아지트 (−42, −100), 트로피 (172, 99), 16개 순찰 구역과 시장 지붕·출구 지점을 씬에 저장한다. 좌표 순서는 X, Z다. 서버 반경은 아지트 6 u, 트로피 5 u다. 미니맵과 화면 방향 표식이 같은 지점을 읽는다.
+
+| 경로 | 찾아가는 방법 |
+|---|---|
+| 남부 버스길과 동부 하역로 | 아지트에서 남쪽 버스길(Z −76)을 따라 동쪽으로 간 뒤 하역로(X 192)에서 북쪽으로 꺾는다. 도보만으로 시장 마당에 닿는다. |
+| 북문 주택 뒷길 | 서쪽 주택 사이를 지나 북문로(Z 114)에서 동쪽 지구대 마당으로 들어간다. 귀환할 때도 담과 건물 모퉁이로 시야를 끊을 수 있다. |
+| 중앙 시장 지붕 | 남쪽 서비스 계단(85, −67)과 북쪽 계단(110, 111)이 여섯 가게의 옥상을 잇는다. 양끝에서 지상으로 갈 수 있다. |
+
+[두 맵 나란히 보기](media/neighborhood-pursuit-v3/map-comparison.jpg) · [이전 맵 조감도](media/complete-game-mvp-v1/map-overview.png) · [확장 맵 조감도](media/neighborhood-pursuit-v3/map-overview.png) · [생성 코드](../Assets/Phase0/Editor/NeighborhoodPursuitTools.cs) · [서버와 HUD가 읽는 씬 데이터](../Assets/Scripts/PursuitNeighborhood.cs) · [실제 미션 기록](../Evidence/WORLD_CHASE_V2_POLICE.md#neighborhood-v3)
+
+## 12월 6일 후보 검토
+
 **후보 A를 먼저 시험할 것을 제안한다.** 현재 빌드에서는 준비 시작 후 9.36초 만에 물탱크 옥상에 도달했다. 부지를 늘리면 이동 시간은 길어지지만 경찰 한 명이 지나간 뒤 생기는 수색 공백도 길어진다. A는 같은 이동 속도와 맵 면적에서 가림벽, 교차로와 접근 방향을 먼저 바꿔 그 효과를 비교할 수 있다. A·B의 지형, 미니맵, 시간 변경은 설계 단계다.
 
 이 문서의 실측 지도와 확장 후보는 12월 6일 기준이다. 12월 8일 빌드는 같은 지형에서 미니맵의 활성 목표, 아지트 깃발과 경보 후 출구 수색을 구현했다. [현재 실행 결과](../Evidence/GAMEPLAY_FEEL_TENSION.md) · [탈취 직후 귀환 안내](media/gameplay-feel/return-objective.png)

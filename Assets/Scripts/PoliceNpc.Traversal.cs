@@ -183,7 +183,8 @@ public partial class PoliceNpc
             if (drop > 1.1f && observedY < launch.y - 0.8f && land.y >= observedY - 1.25f) return true;
             Vector3 middle = (launch + land) * 0.5f;
             middle.y = launch.y + 0.32f;
-            if (drop > -3.8f && drop < 0.55f && Mathf.Abs(observedY - land.y) < 1.8f &&
+            // Small drops between roofs still require a real gap and a swept landing.
+            if (drop > -3.8f && drop <= 1.1f && Mathf.Abs(observedY - land.y) < 1.8f &&
                 !WorldRay(middle, Vector3.down, 0.9f, out _)) return true;
         }
         return false;

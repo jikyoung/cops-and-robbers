@@ -63,26 +63,36 @@ public sealed partial class CompleteGameUI
         UiCheck(ScreenPage == Page.Main, "settings returns to main");
         yield return MouseClick(mouse, 0);
         UiCheck(ScreenPage == Page.Guide, "solo button opens controls");
-        yield return MouseClick(mouse, 1);
+        bool district = PursuitNeighborhood.Current != null;
+        if (district)
+        {
+            int oldCount = round.NextPoliceCount;
+            yield return MouseClick(mouse, 1);
+            UiCheck(round.NextPoliceCount != oldCount, "guide switches officer count");
+            yield return MouseClick(mouse, 1);
+        }
+        yield return MouseClick(mouse, district ? 3 : 1);
         yield return UiWait(() => ScreenPage == Page.Playing && round.Status.Value.Phase == RoundPhase.Preparation &&
             _runner.ActivePlaygroundCamera != null, "guide starts playable preparation");
         yield return KeyTap(keyboard, Key.F3);
         UiCheck(ScreenPage == Page.Tuning && round.SoloPaused, "F3 pauses the solo host");
-        yield return MouseClick(mouse, 23);
+        int restoreButton = district ? 25 : 23;
+        yield return MouseClick(mouse, restoreButton);
+        int adjustedAcceleration = SoloTuning.Edited(0) + 5;
         yield return MouseClick(mouse, 3);
-        UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Acceleration, 100), 105), "movement adjustment applies in B");
+        UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Acceleration, 100), adjustedAcceleration), "movement adjustment applies in B");
         yield return MouseClick(mouse, 13);
         UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Patrol, 100), 105), "patrol setting applies on the host");
         yield return MouseClick(mouse, 0);
-        UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Acceleration, 100), 100) && !SoloTuning.ExitExperiment, "A uses original settings");
+        UiCheck(Mathf.Approximately(SoloTuning.Apply(FeelSetting.Acceleration, 100), 100) && SoloTuning.ExitExperiment == district, "A uses original movement settings");
         yield return MouseClick(mouse, 1);
-        yield return MouseClick(mouse, 24);
+        yield return MouseClick(mouse, restoreButton + 1);
         SoloTuning.Load(Preference);
-        UiCheck(SoloTuning.Edited(0) == 105 && SoloTuning.Edited(5) == 105 && SoloTuning.UseB, "saved B survives reload");
+        UiCheck(SoloTuning.Edited(0) == adjustedAcceleration && SoloTuning.Edited(5) == 105 && SoloTuning.UseB, "saved B survives reload");
         CaptureUi("tuning");
         yield return new WaitForEndOfFrame();
-        yield return MouseClick(mouse, 23);
-        yield return MouseClick(mouse, 24);
+        yield return MouseClick(mouse, restoreButton);
+        yield return MouseClick(mouse, restoreButton + 1);
         yield return KeyTap(keyboard, Key.F3);
         UiCheck(ScreenPage == Page.Playing && !round.SoloPaused, "F3 resumes the same round");
         yield return UiWait(() => _mapBuildings?.Count > 0, "minimap geometry loaded from the active scene");

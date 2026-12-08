@@ -14,6 +14,11 @@ namespace CopsAndRobbers.Phase0
         {
             var args = Environment.GetCommandLineArgs();
             string route = args[Array.IndexOf(args, "-complete-tour") + 1];
+            if (route.StartsWith("district-", StringComparison.Ordinal))
+            {
+                yield return RunDistrictRoute(route.Substring(9));
+                yield break;
+            }
             if (route == "feel-flow")
             {
                 yield return ProbeFeelFlow();

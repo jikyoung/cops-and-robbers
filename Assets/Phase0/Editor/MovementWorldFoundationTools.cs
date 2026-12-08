@@ -17,6 +17,11 @@ public static partial class ChasePrototypeTools
             if (!EditorSceneManager.SaveScene(scene, path, saveAsCopy: true))
                 throw new System.InvalidOperationException("Could not create the solo scene");
         }
+        BuildSoloApp(path, "CompleteGameMVP", "Doran Chase", "com.jikyoung.copsandrobbers.solo");
+    }
+
+    private static void BuildSoloApp(string path, string appName, string title, string identifier)
+    {
         var target = UnityEditor.Build.NamedBuildTarget.Standalone;
         string previousName = PlayerSettings.productName;
         string previousId = PlayerSettings.GetApplicationIdentifier(target);
@@ -25,12 +30,12 @@ public static partial class ChasePrototypeTools
         bool resizable = PlayerSettings.resizableWindow;
         try
         {
-            PlayerSettings.productName = "Doran Chase";
-            PlayerSettings.SetApplicationIdentifier(target, "com.jikyoung.copsandrobbers.solo");
+            PlayerSettings.productName = title;
+            PlayerSettings.SetApplicationIdentifier(target, identifier);
             PlayerSettings.defaultScreenWidth = 1280;
             PlayerSettings.defaultScreenHeight = 720;
             PlayerSettings.resizableWindow = true;
-            BuildMacScene(path, "CompleteGameMVP", standaloneSolo: true);
+            BuildMacScene(path, appName, standaloneSolo: true);
         }
         finally
         {

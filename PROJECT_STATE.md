@@ -1,8 +1,17 @@
 # 현재 개발 상태
 
-## 2026-12-08 Gameplay Feel & Tension
+## 2026-12-08 Neighborhood & Pursuit v3 · 직접 플레이 대기
 
-**새 Mac 빌드의 일반 플레이에서 트로피 귀환 승리 1판을 확인했다.** 준비를 포함해 39.85초, 3,000점, 추격 회피 0회였다. 경찰이 경보 지점에 도착해 서쪽 출구를 조사하는 동안 귀환했다. 이동 손맛·길찾기의 직관성·경찰의 위협에 대한 새 사용자 의견은 대기 중이다. [직접 플레이 기록](Evidence/GAMEPLAY_FEEL_TENSION.md#새-빌드-직접-플레이)
+**Mac 실행판을 준비했다.** `Builds/Mac/NeighborhoodPursuitV3.app`에서 혼자 플레이를 선택하면 경찰 2명·준비 9초·수색 120초로 시작한다. 안내 화면과 F3에서 경찰 1명·2명, 준비 9초·20초를 선택할 수 있다. [플레이 방법](README.md#neighborhood--pursuit-v3--mac-플레이) · [기존·신규 맵 비교](docs/media/neighborhood-pursuit-v3/map-comparison.jpg) · [이동 A/B](docs/media/neighborhood-pursuit-v3/movement-ab.mp4)
+
+- 남서 세탁마당과 북동 시장지구대를 지상 두 길과 여섯 시장 옥상으로 연결했다. 서버·미니맵·경보가 공통 씬 지점을 읽는다. 두 경찰의 목격과 소리는 독립적이고, 마지막 추격이 풀릴 때만 회피를 집계한다. [구역 및 생성 코드](docs/world-chase-v2.md#neighborhood-v3) · [최종 Unity 씬](Assets/Scenes/NeighborhoodPursuitV3.unity)
+- 최종 Mac에서 같은 북문으로 들어가 23초대에 훔친 두 녹화 판 중 북문 지상 귀환은 29.85초 검거, 시장 옥상 귀환은 42.87초에 3,000점이었다. 별도 남부 지상 경로도 점프 없이 42.11초에 귀환했다. 외곽 은신은 경찰 수와 관계없이 생존했다. [지상 귀환 시도](docs/media/neighborhood-pursuit-v3/ground-return.mp4) · [옥상 귀환 전체 플레이](docs/media/neighborhood-pursuit-v3/full-mission.mp4) · [19개 정상 입력 라운드와 구역별 수색 공백](Evidence/WORLD_CHASE_V2_POLICE.md#neighborhood-v3)
+- 기존 63개 라운드 단언, 두 경찰 부분 해제·중복 검거, 일반 점프·공중 재입력, 통 집기·던지기, 메뉴·재시작과 로컬 PvP 1대1·1대3을 자동 실행했다. 녹화 없는 1152×648 비교 4회는 평균 59.2–59.7 FPS, p95 17.1–17.6 ms였다. 종료 시 Unity 메모리 할당 경고와 장시간 자원 사용은 남아 있다. 직전 빌드의 직접 피드백 6개를 반영했고, 새 판의 이동 손맛·경찰 위협·재도전 의사는 사용자 평가를 기다린다.
+- 구현 기준 커밋은 `7c0ffca8aa9c187641dd020cd7d1248841c8fe64`다. 다른 채팅에서 검토할 소스·씬·영상과 검증 기록은 [GitHub 개발 브랜치](https://github.com/jikyoung/cops-and-robbers/tree/codex/neighborhood-pursuit-v3)에 모았다. Mac 앱과 원본 로그는 개발 Mac에 보관한다.
+
+## 2026-12-08 이전 빌드 · Gameplay Feel & Tension
+
+**새 Mac 빌드의 일반 플레이에서 트로피 귀환 승리 1판을 확인했다.** 준비를 포함해 39.85초, 3,000점, 추격 회피 0회였다. 경찰이 경보 지점에 도착해 서쪽 출구를 조사하는 동안 귀환했다. 이후 직접 평가에서 난도, 추격·귀환의 긴장감, 이동·파쿠르, 맵 크기와 단조로움, 전체 재미를 다음 작업의 문제로 지적했다. [직접 플레이 기록](Evidence/GAMEPLAY_FEEL_TENSION.md#새-빌드-직접-플레이)
 
 GitHub 검토 브랜치는 `codex/gameplay-feel-tension`이다. MVP v1 기준 `c53ca04`에서 이어진 World & Chase v2와 Gameplay Feel & Tension의 소스를 두 Mac 앱의 빌드 입력에 각각 대조했다. [이전판 소스 a4a3324](https://github.com/jikyoung/cops-and-robbers/tree/a4a3324f4438c1f543483710195b1ae841e56ecd) · [플레이한 빌드 소스 edfb5dc](https://github.com/jikyoung/cops-and-robbers/tree/edfb5dc933332016ebe378b6d85907e4ddc305df) · [전체 변경 비교](https://github.com/jikyoung/cops-and-robbers/compare/a4a3324f4438c1f543483710195b1ae841e56ecd...edfb5dc933332016ebe378b6d85907e4ddc305df)
 
@@ -622,9 +631,9 @@ v1 경찰 증거: `Evidence/POLICE_PROTOTYPE_RESULT.json`; 원본 `build-chase-2
 
 <!-- game-daily:begin -->
 ## 최근 개발 종료: 2026-12-08 (KST)
-기록: [일일 개발 기록](docs/daily/2026-12-08.md). 기준 `edfb5dc`, 브랜치 `codex/gameplay-feel-tension`.
+기록: [일일 개발 기록](docs/daily/2026-12-08.md). 기준 `7c0ffca`, 브랜치 `codex/neighborhood-pursuit-v3`.
 
 다음 우선 작업:
-1. 빌라 점프와 차양·착지, 통 집기의 체감 피드백을 받는다. — 완료: 점프와 착지가 막히는 지점, 통을 놓치는 입력과 카메라 시점을 기록한다. / 선행: 이전 앱과 새 Mac 앱
-2. 귀환한 판에서의 길찾기와 같은 경로의 경찰 위협을 비교한다. — 완료: 처음 망설인 위치, A/B에서 경찰을 피한 느낌, 재도전 의사를 남긴다. / 선행: 귀환한 일반 플레이 1판과 같은 조건의 F3 비교
+1. 두 경찰·9초 준비에서 북문으로 들어가 지상과 옥상으로 한 판씩 귀환해 직접 비교한다. — 완료: 위협과 귀환 성취감, 다시 하고 싶은지에 대한 플레이어 의견이 있다. / 선행: 로컬 NeighborhoodPursuitV3.app
+2. 같은 빌라 상자·현관·초록 차양을 F3 A/B로 비교한다. — 완료: 점프, 턱 연결, 카메라 중 어느 입력·동작이 더 편한지 사용자 의견이 있다. / 선행: 동일한 시점과 이동 경로
 <!-- game-daily:end -->

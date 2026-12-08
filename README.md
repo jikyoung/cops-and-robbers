@@ -1,5 +1,15 @@
 # 3D 경찰과 도둑
 
+## Neighborhood & Pursuit v3 · Mac 플레이
+
+Finder에서 `Builds/Mac/NeighborhoodPursuitV3.app`을 열고 **혼자 플레이 → 라운드 시작**을 누른다. 안내 화면에서 경찰 수와 준비 시간을 바꿀 수 있다. 기본은 경찰 2명, 준비 9초, 본 게임 120초다. 남서쪽 세탁마당에서 출발해 북동쪽 시장지구대의 트로피 앞에서 E를 2초간 누른 뒤 초록 깃발로 돌아오면 3,000점이다. 시간까지 생존하면 1,000점, 검거되면 0점이다.
+
+WASD로 이동하고 Shift로 달린다. 지상 Space는 일반 점프다. 높은 턱이나 벽으로 접근하면서 공중에서 Space를 다시 누르면 턱 잡기나 벽 이동을 시도한다. Shift+C로 슬라이드하고 E로 통을 집거나 던진다. V로 시점을 바꾸고 Esc로 일시정지한다.
+
+플레이 중 **F3**을 누르면 게임이 멈춘다. A는 기준 이동, B는 조절값이다. 같은 빌라 낮은 상자와 초록 차양을 A와 B로 각각 넘어본다. 수치 변경은 다음 동작부터, 경찰 수와 준비 시간은 다음 라운드부터 적용된다. B의 값을 저장하거나 기본값을 복원할 수 있다. Mac의 기능 키 설정에 따라 Fn+F3을 사용한다.
+
+Unity 6000.3.5f2에서 다시 빌드하려면 `python3 tools/phase0.py build-neighborhood-pursuit`를 실행한다. 맵 생성 코드를 바꿨으면 `--regenerate-neighborhood-scene`을 붙인다. [씬 및 경로](docs/world-chase-v2.md#neighborhood-v3) · [실행 비교와 영상](Evidence/WORLD_CHASE_V2_POLICE.md#neighborhood-v3)
+
 한국식 경찰과 도둑 놀이를 파쿠르와 동료 구출이 있는 캐주얼 3D 게임으로 만든다. Core Game Prototype v6는 한 동네에서 은신, 수색, 검거와 감옥 구출을 플레이하는 Mac 프로토타입이다.
 
 - [확정 기획](GAME_DESIGN.md): 게임 규칙과 방향

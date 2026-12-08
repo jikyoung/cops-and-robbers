@@ -50,6 +50,7 @@ namespace CopsAndRobbers.Phase0
                 _previousOfficerPosition = police.transform.position;
                 _music.volume = 0.075f;
             }
+            if (police.MarketPatrol) _music.mute = true;
             police.State.OnValueChanged += OnPoliceState;
             SetMusic(police.State.Value);
         }
@@ -64,7 +65,7 @@ namespace CopsAndRobbers.Phase0
                 PoliceState.Found => _whistle != null ? _whistle : _found,
                 PoliceState.CutOff when MovementWorldFoundation.CoreFun && previous != PoliceState.Search => _search,
                 PoliceState.Search or PoliceState.Investigate => _search,
-                PoliceState.Released => _released,
+                PoliceState.Released when CoreRound.Current?.OtherPursuitActive(_police) != true => _released,
                 PoliceState.Windup => _warning,
                 PoliceState.Caught => _caught,
                 PoliceState.Miss => _miss,
@@ -92,6 +93,8 @@ namespace CopsAndRobbers.Phase0
 
         private void Update()
         {
+            if (_police != null && !_police.MarketPatrol && CoreRound.Current?.PatrolOfficer is PoliceNpc partner)
+                SetMusic(partner.IsPursuing ? partner.State.Value : _police.State.Value);
             if (_footsteps == null || _police == null) return;
             Vector3 position = _police.transform.position;
             float speed = Vector3.Distance(position, _previousOfficerPosition) / Mathf.Max(Time.deltaTime, 0.001f);

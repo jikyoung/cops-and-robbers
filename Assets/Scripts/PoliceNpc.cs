@@ -413,7 +413,7 @@ public partial class PoliceNpc : NetworkBehaviour
         double now = PoliceNow;
         StateStart.Value = now;
         StateEnd.Value = now + duration;
-        Debug.Log($"CHASE_STATE {State.Value}->{state} target={TargetClientId.Value}");
+        Debug.Log($"CHASE_STATE {State.Value}->{state} target={TargetClientId.Value} role={(MarketPatrol ? "market" : "hunter")}");
         if (CompleteGameMode.Active && State.Value == PoliceState.Patrol && state != PoliceState.Patrol)
         {
             _surveyStep = -1;

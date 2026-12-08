@@ -10,6 +10,12 @@ public partial class PoliceNpc
         new(0, 0, -17.8f), new(-23, 13, -17.8f), new(-23, 13, -2),
         new(-23, 13, 8), new(-23, 24.2f, 28)
     };
+    private Transform[] DistrictRoof => PursuitNeighborhood.Current == null ? null :
+        (UsesMarketRoof ? PursuitNeighborhood.Current.MarketRoof : PursuitNeighborhood.Current.VillaRoof);
+    private bool UsesMarketRoof => MarketPatrol || CoreRound.Current?.PatrolOfficer == null && _soloMarketSurvey;
+    private bool _soloMarketSurvey;
+    private Vector3 SurveyPoint(int i) => DistrictRoof != null ? DistrictRoof[i].position : RoofSurvey[i];
+    private int SurveyCount => DistrictRoof?.Length ?? RoofSurvey.Length;
     private int _surveyStep = -1, _surveyDirection;
     private float _nextSurvey, _surveyDeadline;
     private Vector3? _alarmPoint;
@@ -28,6 +34,7 @@ public partial class PoliceNpc
         _alarmStarted = _alarmArrived = -1;
         _surveyStep = -1;
         _nextSurvey = 0;
+        _soloMarketSurvey = true;
     }
 
     private float PatrolPriority(string zone)
@@ -59,9 +66,9 @@ public partial class PoliceNpc
         Vector3 source = _alarmPoint.Value;
         if (_alarmExit >= 0)
         {
-            if (SoloTuning.ExitExperiment && Time.time < _alarmExitDeadline && _alarmExit < AlarmExitOffsets.Length)
+            if (SoloTuning.ExitExperiment && Time.time < _alarmExitDeadline && _alarmExit < (PursuitNeighborhood.Current != null ? PursuitNeighborhood.Current.Exits.Length : AlarmExitOffsets.Length))
             {
-                Vector3 exit = source + AlarmExitOffsets[_alarmExit];
+                Vector3 exit = PursuitNeighborhood.Current != null ? PursuitNeighborhood.Current.Exits[_alarmExit].position : source + AlarmExitOffsets[_alarmExit];
                 if ((transform.position - exit).sqrMagnitude > 3f * 3f && TryCorePath(exit, out var destination))
                 {
                     Enter(PoliceState.Investigate);
@@ -116,31 +123,69 @@ public partial class PoliceNpc
         return false;
     }
 
+    // The market officer checks the public delivery crossing on a timetable.
+    // Players approaching via the north gate or roofs can pass outside this actual field of view.
+    private bool CheckDeliveryCrossing()
+    {
+        var city = PursuitNeighborhood.Current;
+        if (!MarketPatrol || city == null) return false;
+        var round = CoreRound.Current;
+        float elapsed = round.HuntProgress * round.HuntSeconds;
+        float cycle = elapsed % 35f;
+        if (elapsed >= 45f || cycle < 4f || cycle > 20f) return false;
+        Vector3 crossing = city.Exits[1].position;
+        if (!TryCorePath(crossing, out var destination)) return false;
+        _zone = -1;
+        _agent.speed = SoloTuning.Apply(FeelSetting.Patrol, 7f);
+        if (Vector3.ProjectOnPlane(transform.position - crossing, Vector3.up).sqrMagnitude > 3.7f * 3.7f)
+        {
+            _agent.isStopped = false;
+            if (!_agent.hasPath || (_agent.destination-destination).sqrMagnitude > 1f)
+                _agent.SetPath(_observedPath);
+        }
+        else
+        {
+            _agent.isStopped = true;
+            float bearing = 207f + 62f * Mathf.Sin((cycle-4f)*.53f);
+            transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.Euler(0, bearing, 0), 115f*Time.deltaTime);
+        }
+        return true;
+    }
+
     private bool PatrolSurveyRoof()
     {
-        if (CoreRound.Current.HuntProgress < 2f / 3f || Time.time < _nextSurvey)
+        if (CoreRound.Current.HuntProgress < (PursuitNeighborhood.Current != null ? (MarketPatrol ? .40f : .53f) : 2f / 3f) || Time.time < _nextSurvey)
             return false;
         if (_surveyStep < 0)
         {
-            _surveyDirection = 1;
-            ChooseSurveyStep(0);
+            bool north = DistrictRoof != null && UsesMarketRoof &&
+                (transform.position - SurveyPoint(SurveyCount - 1)).sqrMagnitude < (transform.position - SurveyPoint(0)).sqrMagnitude;
+            _surveyDirection = north ? -1 : 1;
+            ChooseSurveyStep(north ? SurveyCount - 1 : 0);
             _zone = -1;
         }
-        Vector3 waypoint = RoofSurvey[_surveyStep];
+        Vector3 waypoint = SurveyPoint(_surveyStep);
         if ((transform.position - waypoint).sqrMagnitude < 2.25f * 2.25f)
         {
-            if (_surveyStep == RoofSurvey.Length - 1)
+            if (DistrictRoof != null && UsesMarketRoof && (_surveyStep + _surveyDirection < 0 || _surveyStep + _surveyDirection >= SurveyCount))
+            {
+                Debug.Log($"SOLO_ROOF market route completed at={transform.position:F2}");
+                _soloMarketSurvey = false;
+                FinishSurvey(22);
+                return false;
+            }
+            if ((DistrictRoof == null || !UsesMarketRoof) && _surveyStep == SurveyCount - 1)
             {
                 _surveyDirection = -1;
                 Debug.Log($"SOLO_ROOF inspected at={transform.position:F2}");
             }
-            else if (_surveyDirection < 0 && _surveyStep == 0)
+            else if (_surveyDirection < 0 && _surveyStep == 0 && (DistrictRoof == null || !UsesMarketRoof))
             {
                 FinishSurvey(34);
                 return false;
             }
             ChooseSurveyStep(_surveyStep + _surveyDirection);
-            waypoint = RoofSurvey[_surveyStep];
+            waypoint = SurveyPoint(_surveyStep);
         }
         if (Time.time > _surveyDeadline)
         {
@@ -174,6 +219,23 @@ public partial class PoliceNpc
     {
         Vector3 at = transform.position;
         if (at.y < 1.4f) return false;
+        if (PursuitNeighborhood.Current != null)
+        {
+            var map = PursuitNeighborhood.Current;
+            var route = map.VillaRoof;
+            float square = float.PositiveInfinity;
+            foreach (var candidate in new[] { map.VillaRoof, map.MarketRoof })
+                foreach (var point in candidate)
+                {
+                    float d = (at - point.position).sqrMagnitude;
+                    if (d < square) { square = d; route = candidate; }
+                }
+            int closest = 0;
+            for (int i = 1; i < route.Length; i++)
+                if ((route[i].position - at).sqrMagnitude < (route[closest].position - at).sqrMagnitude) closest = i;
+            int down = route == map.MarketRoof && closest >= route.Length / 2 ? Mathf.Min(closest + 1, route.Length - 1) : Mathf.Max(0, closest - 1);
+            return WalkToSurveyPoint(route[down].position);
+        }
         bool onVilla = at.x is < -3f and > -34f;
         Vector3 exit;
         if (onVilla && at.z > 12f) exit = new Vector3(-23, 13, 8);
@@ -188,7 +250,8 @@ public partial class PoliceNpc
     private void ChooseSurveyStep(int step)
     {
         _surveyStep = step;
-        _surveyDeadline = Time.time + (step == 0 ? 23 : 12);
+        bool entrance = step == 0 || (DistrictRoof != null && UsesMarketRoof && step == SurveyCount - 1);
+        _surveyDeadline = Time.time + (entrance ? (DistrictRoof != null ? 54 : 23) : 12);
     }
 
     private void FinishSurvey(float cooldown)

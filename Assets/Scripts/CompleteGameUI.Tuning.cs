@@ -17,15 +17,20 @@ internal static class SoloTuning
     private static string _prefix;
     internal static bool UseB { get; private set; }
     internal static bool InspectExits { get; private set; }
-    internal static bool ExitExperiment => UseB && InspectExits;
+    internal static bool ExitExperiment => (PursuitNeighborhood.Current != null || UseB) && InspectExits;
+    private static int Preset(int row) => PursuitNeighborhood.Current == null ? 100 : (FeelSetting)row switch
+    {
+        FeelSetting.Acceleration => 115, FeelSetting.Brake => 110, FeelSetting.AirSteering => 120,
+        FeelSetting.MantleTime => 85, FeelSetting.PoseBlend => 115, _ => 100
+    };
     internal static int Edited(int row) => _values[row];
 
     internal static void Load(string prefix)
     {
-        _prefix = prefix + "feel.";
+        _prefix = prefix + (PursuitNeighborhood.Current != null ? "district3." : "feel.");
         for (int i = 0; i < _values.Length; i++)
-            _values[i] = Mathf.Clamp(PlayerPrefs.GetInt(_prefix + (FeelSetting)i, 100), Controls[i].min, Controls[i].max);
-        UseB = PlayerPrefs.GetInt(_prefix + "useB", 1) == 1;
+            _values[i] = Mathf.Clamp(PlayerPrefs.GetInt(_prefix + (FeelSetting)i, Preset(i)), Controls[i].min, Controls[i].max);
+        UseB = PlayerPrefs.GetInt(_prefix + "useB", 1) == 1 && !MovementPlayground.HasArgument("-v3-move-a");
         InspectExits = PlayerPrefs.GetInt(_prefix + "exits", 1) == 1;
     }
 
@@ -46,7 +51,7 @@ internal static class SoloTuning
     internal static void Restore()
     {
         if (!Host) return;
-        System.Array.Fill(_values, 100);
+        for (int i = 0; i < _values.Length; i++) _values[i] = Preset(i);
         InspectExits = UseB = true;
     }
 
@@ -93,7 +98,8 @@ public sealed partial class CompleteGameUI
 
     private void DrawTuning()
     {
-        var p = Card(830, 470, Mint);
+        bool district = PursuitNeighborhood.Current != null;
+        var p = Card(830, district ? 525 : 470, Mint);
         float x = p.x, y = p.y;
         Text(x, y, 380, 42, "플레이 수치 조절", 30, White, true);
         Button(x + 394, y, 175, 36, "A   기준값", () => SoloTuning.Select(false), !SoloTuning.UseB, true);
@@ -115,9 +121,11 @@ public sealed partial class CompleteGameUI
         }
         Button(x, y + 322, 372, 34, "B  경보 후 출구 수색   " + (SoloTuning.InspectExits ? "켬" : "끔"), SoloTuning.ToggleExits, center: true);
         Text(x + 394, y + 321, 385, 36, SoloTuning.UseB ? "현재 B 조정값 적용 중" : "현재 A 기준값 적용 중", 16, Mint);
-        Button(x, y + 380, 155, 39, "기본값 복원", SoloTuning.Restore, center: true);
-        Button(x + 166, y + 380, 168, 39, Time.unscaledTime < _settingsSavedUntil ? "저장됨" : "현재 설정 저장",
+        if (district) DrawDistrictChoices(x, y + 366, 770, true);
+        float bottom = district ? 428 : 380;
+        Button(x, y + bottom, 155, 39, "기본값 복원", SoloTuning.Restore, center: true);
+        Button(x + 166, y + bottom, 168, 39, Time.unscaledTime < _settingsSavedUntil ? "저장됨" : "현재 설정 저장",
             () => { SoloTuning.Save(); _settingsSavedUntil = Time.unscaledTime + 2; }, center: true);
-        Button(x + 546, y + 380, 224, 39, "돌아가기", Back, true, true);
+        Button(x + 546, y + bottom, 224, 39, "돌아가기", Back, true, true);
     }
 }

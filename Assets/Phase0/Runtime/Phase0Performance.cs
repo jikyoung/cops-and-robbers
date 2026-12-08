@@ -15,7 +15,7 @@ namespace CopsAndRobbers.Phase0
         {
             if (Application.isBatchMode) return;
             string scene = SceneManager.GetActiveScene().name;
-            if (scene is not ("Multiplayer" or "Singleplayer" or "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName or NeighborhoodExperience.SceneName or MovementWorldFoundation.SceneName or MovementWorldFoundation.CoreFunScene or CompleteGameMode.SceneName)) return;
+            if (scene is not ("Multiplayer" or "Singleplayer" or "ChasePrototype" or "MainNeighborhood" or "DoranVillageA01" or "BoramaeParkB01" or MovementPlayground.SceneName or CoreExperienceCourse.SceneName or NeighborhoodExperience.SceneName or MovementWorldFoundation.SceneName or MovementWorldFoundation.CoreFunScene or CompleteGameMode.SceneName or PursuitNeighborhood.SceneName)) return;
             QualitySettings.vSyncCount = 0;
             Application.targetFrameRate = 60;
             var pipeline = QualitySettings.renderPipeline as UniversalRenderPipelineAsset;
