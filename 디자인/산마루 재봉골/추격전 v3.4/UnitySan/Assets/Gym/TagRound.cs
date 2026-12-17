@@ -11,6 +11,16 @@ public partial class ParkourLab
     ChaseBrain _bot;
     RunnerMotor Opponent=>_players[1-_who];
     bool _roofDrill;
+    static readonly Vector3 YardStart=new Vector3(.84f,0,-10.85f);
+    const float ShopEntryZ=1.32f;
+    bool InYardChase=>_chase&&_station==14;
+    float _yardTime,_previousYardTime;
+    void YardChase()=>StartRound(1,1,0,yard:true);
+    void RetryRound(){
+        if(InYardChase)YardChase();
+        else if(_roofDrill)RoofDrill();
+        else StartRound(_who);
+    }
     void MarketDrill(){
         _dual=_equal=_settings=_extra=_hide=false;
         Restart(6);
@@ -23,20 +33,28 @@ public partial class ParkourLab
     }
     int _lane,_serial;
     static readonly string[] Streets={"재봉소","실가게","돌계단","낮은 담","실가게 옥상"};
-    void StartRound(int role,int lane=-1,int seed=-1)
+    void StartRound(int role,int lane=-1,int seed=-1,bool yard=false)
     {
         _who=role;_equal=_dual=_map=_settings=_extra=_hide=false;
-        Restart(0);_chase=true;
+        Restart(yard?14:0);_chase=true;
         _rear=_started=_caught=_over=false;_remaining=Duration;_left=Duration;_touch=_lost=0;
         _players[0].Model.gameObject.SetActive(true);
         _players[1].Model.gameObject.SetActive(true);
         if(lane<0)lane=_checking||_linked?0:_serial==0?1:(_lane+UnityEngine.Random.Range(1,5))%5;
         _lane=lane;
-        if(!_checking&&!_linked)_serial++;
-        float x=lane==1?19.49f:lane==2?-9.82f:lane==3?-2.82f:lane==4?24.1f:1.57f;
-        float z=lane==4?-.35f:lane==1?1.32f:lane==2?1.61f:4.3f;
-        _players[0].ResetAt(new Vector3(x,0,z-5.66f));
-        _players[1].ResetAt(new Vector3(lane==0&&role==0?.12f:x,0,z));
+        if(yard){
+            // Keep the same head start as the shop, facing along the practice wall.
+            if(_yardTime>0)_previousYardTime=_yardTime;
+            _yardTime=0;
+            Opponent.ResetAt(YardStart-Vector3.right*5.66f);
+            Opponent.yaw=90;Opponent.Draw(0);
+        }else{
+            if(!_checking&&!_linked)_serial++;
+            float x=lane==1?19.49f:lane==2?-9.82f:lane==3?-2.82f:lane==4?24.1f:1.57f;
+            float z=lane==4?-.35f:lane==1?ShopEntryZ:lane==2?1.61f:4.3f;
+            _players[0].ResetAt(new Vector3(x,0,z-5.66f));
+            _players[1].ResetAt(new Vector3(lane==0&&role==0?.12f:x,0,z));
+        }
         _players[0].Ignore(_players[1]);
         _bot=new ChaseBrain(role==0,lane,seed>=0?seed:(_checking||_linked?0:_serial));
         _sighting=Opponent.Position;
@@ -61,6 +79,7 @@ public partial class ParkourLab
         if(!_started && wish.sqrMagnitude<.01f && !jump && !vault)return;
         _started=true;
         var me=Selected;var other=Opponent;
+        float previousZ=me.Position.z;
         var move=_bot.Plan(other,me,dt);
         int n=Mathf.Max(1,Mathf.CeilToInt(dt*120));
         for(int i=0;i<n;i++){
@@ -69,6 +88,11 @@ public partial class ParkourLab
         }
         me.Draw(dt);other.Draw(dt);
         Score(dt);
+        if(InYardChase&&!_over&&_yardTime==0&&previousZ<ShopEntryZ&&me.Position.z>=ShopEntryZ){
+            var gate=shutter.bounds;
+            if(me.Position.x>=gate.min.x&&me.Position.x<=gate.max.x)
+                _yardTime=Duration-_left;
+        }
     }
     void Score(float dt){
         var me=Selected;var other=Opponent;
@@ -80,6 +104,9 @@ public partial class ParkourLab
         _touch=tag?_touch+dt:0;
         if(_touch>=TagTime){_over=_caught=true;}
         else if(_left<=0)_over=true;
-        if(!_linked&&(me.Position.y<-4||other.Position.y<-4)){StartRound(_who);Note("경기장 밖으로 이탈해 재시작");}
+        if(!_linked&&(me.Position.y<-4||other.Position.y<-4)){
+            if(InYardChase)YardChase();else StartRound(_who);
+            Note("경기장 밖으로 이탈해 재시작");
+        }
     }
 }

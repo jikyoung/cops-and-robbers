@@ -36,8 +36,9 @@ public partial class ParkourLab
     void PracticeKeys(float top)
     {
         if(Button(W-318,top+172,145,36,",    재단대 코스",_station==13,Mint,14))ShopStart(13);
-        if(Button(W-165,top+172,147,36,".   맞은벽 잡기",_station==14,Gold,14))ShopStart(14);
+        if(Button(W-165,top+172,147,36,".   맞은벽 잡기",!_chase&&_station==14,Gold,14))ShopStart(14);
         if(Button(W-318,top+215,145,36,"재봉소 천막",_station==15,Mint,14))ShopStart(15);
+        if(Button(W-165,top+215,147,36,";    뒤뜰 추격",InYardChase,Gold,14))YardChase();
         if(Button(W-318,top+43,145,36,"L    실가게",!_chase&&_station==7,Mint,14))ShopStart(7);
         if(Button(W-165,top+43,147,36,"O    낙법",!_chase&&_station==8,Gold,14))ShopStart(8);
         if(Button(W-318,top+86,145,36,"벽타기",!_chase&&_station==9,Mint,14))ShopStart(9);
@@ -51,7 +52,7 @@ public partial class ParkourLab
     {
         if(_chase&&!_map){RoundHud();return;}
         if(_map){
-            if(_station==13||_station==14){
+            if(!_chase&&(_station==13||_station==14)){
                 Panel(19,19,310,194,Navy,10);Text(39,31,264,33,"재봉소 뒤뜰",22,Light,true);
                 Text(39,73,274,29,"주황 선    넘기 · 점프",16,Gold,true);
                 Text(39,104,274,29,"청록 점선    틱택 후 맞은벽 잡기",16,Mint,true);
@@ -128,7 +129,7 @@ public partial class ParkourLab
                     key="맞은벽 잡기";
                     msg=p.x<6?"Shift + W   /   주황 선에서 Space 유지   /   벽을 디디면 A 추가":"벽을 향해 A + Space 유지   /   실패해도 옆 계단으로 올라가요";
                 }else if(p.y>2.55f&&p.z< -5f){
-                    key="염색 작업대";msg="앞쪽 주황 선에서 점프해 청록 하역대로 건너세요";
+                    key="염색 작업대";msg="주황 선에서 W + A + Space로 왼쪽 대각선 점프   /   실가게로 직행";
                 }else if(p.y<.15f&&p.x>7&&p.x<13.36f){
                     key="복귀";msg="앞쪽 하역대를 향해 점프하며 Space를 유지하세요";
                 }

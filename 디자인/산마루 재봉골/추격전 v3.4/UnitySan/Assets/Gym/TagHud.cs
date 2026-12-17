@@ -27,6 +27,19 @@ public partial class ParkourLab
         Panel(33,155,218,7,Field,3);
         float danger=_seen?Mathf.Clamp01(1-(_near-1.35f)/10):0;
         if(danger>.02f)Panel(33,155,218*danger,7,danger>.75f?Gold:Mint,3);
+        if(InYardChase&&!_settings&&(_yardTime==0||Duration-_left<_yardTime+3||_over)){
+            Panel(18,184,252,76,Navy,11);
+            Text(33,190,132,28,"실가게 합류",16,Light,true);
+            Right(161,190,91,28,_yardTime>0?_yardTime.ToString("F2")+" 초":"—",18,Mint,true);
+            string comparison=_previousYardTime>0?_previousYardTime.ToString("F2")+" 초":"—";
+            if(_previousYardTime>0&&_yardTime>0){
+                int diff=Mathf.RoundToInt(_yardTime*100)-Mathf.RoundToInt(_previousYardTime*100);
+                comparison=diff==0?"같은 기록":(Mathf.Abs(diff)*.01f).ToString("F2")+"초 "+(diff<0?"단축":"느림");
+            }
+            string prior=_previousYardTime>0&&_yardTime>0?"지난 "+_previousYardTime.ToString("F2")+"초":"지난 기록";
+            Text(33,222,120,27,prior,15,Sub);
+            Right(145,222,107,27,comparison,15,Sub);
+        }
         if(_seen && !_over && !_settings){
             var marker=view.WorldToViewportPoint(Opponent.Position+Vector3.up*2.12f);
             float px=marker.x*W,py=(1-marker.y)*H;
@@ -41,7 +54,7 @@ public partial class ParkourLab
             Panel(left,top,436,185,Navy,16);
             Text(left,top+11,436,35,won?"승리":"패배",18,won?Mint:Gold,true,TextAnchor.MiddleCenter);
             Text(left,top+46,436,58,_caught?(Duration-_left).ToString("0.0")+"초 만에 검거":"까치 60초 생존",30,Light,true,TextAnchor.MiddleCenter);
-            if(Button(left+25,top+119,189,43,"R   다시 하기",true,Mint,16)){if(_roofDrill)RoofDrill();else StartRound(_who);}
+            if(Button(left+25,top+119,189,43,"R   다시 하기",true,Mint,16))RetryRound();
             if(Button(left+222,top+119,189,43,"Tab   역할 바꾸기",false,Light,16))StartRound(1-_who,_lane);
         }
         string key=hunter?"검거":"도주";
@@ -62,6 +75,21 @@ public partial class ParkourLab
                 p.z<12?"창턱 앞 F로 넘거나 오른쪽 옆문으로 이탈":"담 사이로 달려 나가 왼쪽 염색길에서 다시 합류";
         }
         if(!_started){key=Streets[_lane];msg="Shift + W로 출발   /   "+(_lane==1?"주황 선에서 F로 슬라이딩   ·   창턱에서 다시 F":_lane==4?"계단 끝에서 왼쪽으로 점프해 Space 유지":hunter?"1.35 m 이내로 0.16초 붙으면 검거":"60초 동안 도주")+"   /   R  다른 출발점";}
+        if(InYardChase&&_yardTime==0&&p.z<ShopEntryZ){
+            if(!_started){
+                key="뒤뜰 추격";msg="Shift + W   /   직진은 계단, 지름길은 주황 선에서 Space 유지 후 벽에서 A";
+            }else if(Selected.OnWall){
+                key="턱 잡기";msg="올라서면 A와 Space를 떼세요   /   다음 주황 선에서 W + A + Space";
+            }else if(p.x<7){
+                key="맞은벽";msg="주황 선에서 Space 유지   /   벽을 디딜 때 A를 더하세요";
+            }else if(p.z< -7.5f&&p.y<1.7f){
+                key="계단";msg="오른쪽 벽을 따라 직진한 뒤 갈색 계단에서 왼쪽으로 꺾으세요";
+            }else if(p.x<11.65f&&p.y>2.55f){
+                key="지름길";msg="주황 선에서 W + A + Space로 왼쪽 대각선 점프";
+            }else{
+                key="실가게";msg="청록 하역대에서 왼쪽 실가게로 꺾으세요   /   셔터 앞 주황 선에서 F";
+            }
+        }
         if(_rear){key="뒤돌아보기";msg="이동 방향은 그대로예요. 키를 놓으면 다시 앞을 봅니다.";}
         if(_noteTime>0)msg=_note;
         float row=p.z>16.1f&&p.z<28.1f&&p.y<.9f&&p.x<5?184:H-112;
@@ -73,6 +101,7 @@ public partial class ParkourLab
             Text(183,row,640,42,msg,15,Light,true);
         }
         Panel(18,H-48,957,34,Card,8);
-        Text(31,H-48,937,34,"R   다른 길      Tab   교대      X   줌 전환      휠   확대·축소     Option  뒤 보기     B   시점 전환      M   지도      T   설정      G   전체 화면      H   안내      Esc   해제",14,Light,true);
+        string retry=InYardChase?"R   재도전":"R   다른 길";
+        Text(31,H-48,937,34,retry+"      Tab   교대      X   줌 전환      휠   확대·축소     Option  뒤 보기     B   시점 전환      M   지도      T   설정      G   전체 화면      H   안내      Esc   해제",14,Light,true);
     }
 }

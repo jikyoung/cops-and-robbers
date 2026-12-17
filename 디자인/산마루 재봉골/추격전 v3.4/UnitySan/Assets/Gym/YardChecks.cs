@@ -177,5 +177,49 @@ public partial class ParkourLab
             bool hit=Physics.Raycast(point+Vector3.up*.75f,Vector3.down,out var roof,.84f,RunnerMotor.Ground);
             Check(hit&&Mathf.Abs(roof.point.y-point.y)<.025f,"solid canopy "+point);
         }
+        foreach(int hz in new[]{60,30,120}){
+            _hz=hz;_follow=false;
+            YardChase();
+            Drive(Vector3.zero,false,false,false,Dt);
+            Check(InYardChase&&_who==1&&!_started&&_left==Duration&&_seen&&Mathf.Abs(_near-5.66f)<.02f,"yard standby "+hz);
+            if(hz==60)yield return "72-YardStart";
+            float stairs=0;
+            foreach(string route in new[]{"stairs","wall","retry"}){
+                bool wall=route=="wall",jumped=false,across=false,second=false,up=false,side=false,slid=false;
+                var r=Selected;
+                for(int k=0;k<6*hz&&!_over&&r.Position.z<5.65f;k++){
+                    var p=r.Position;
+                    bool jump=route!="stairs"&&!jumped&&p.x>=4.58f;
+                    jumped|=jump;
+                    Vector3 dir=Ahead;
+                    if(wall){
+                        across|=r.Ticking&&r.TicAge>.095f;
+                        if(!second&&r.climbs>0&&p.x>=10.02f)jump=second=true;
+                        if((across&&r.climbs==0)||second)dir=Ahead+Vector3.left;
+                    }else{
+                        if(jumped&&r.grounded&&r.ticCount>0&&p.z> -10.74f&&p.x<13.24f)dir=Ahead+Vector3.right;
+                        up|=p.x>=13.8f;
+                        side|=up&&p.z>=-6.45f;
+                        if(up&&!side)dir=Vector3.left;
+                    }
+                    if(p.x>=18.88f)dir=Vector3.left;
+                    bool duck=!slid&&p.z>=3.42f;slid|=duck;
+                    Drive(dir,true,jump,duck,Dt,jumped&&r.climbs==0);
+                    if(hz==60&&wall&&p.x<9.1f&&r.Position.x>=9.1f)yield return "73-YardJump";
+                }
+                string id="yard "+hz+" "+route+" split="+_yardTime.ToString("F3")+" caught="+_caught;
+                Check(_yardTime>0&&_yardTime<Duration-_left&&r.climbs==(wall?1:0)&&r.ticCount==(jumped?1:0),id);
+                if(route=="stairs")stairs=_yardTime;
+                if(wall)Check(_yardTime<stairs&&!_caught&&r.slides==1&&r.Position.z>=5.65f,id+" shutter");
+                if(hz==60)yield return "74-Yard-"+route;
+                float split=_yardTime;
+                RetryRound();
+                Check(InYardChase&&_previousYardTime==split&&_yardTime==0&&!_started&&_left==Duration,"yard replay "+route);
+            }
+        }
+        _hz=60;Choose(0);
+        Check(_chase&&!InYardChase&&_who==0&&_lane==1,"leave yard for police");
+        Restart(14);
+        Check(!_chase&&!InYardChase,"return to wall practice");
     }
 }

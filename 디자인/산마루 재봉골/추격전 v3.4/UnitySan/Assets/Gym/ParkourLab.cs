@@ -177,7 +177,7 @@ public partial class ParkourLab : MonoBehaviour
             _players[i].equalLaunch=_equal;
             float lane=n==4?.59f:n==2?.77f:1.02f;
             _players[i].Model.gameObject.SetActive(_dual||i==_who);
-            Vector3 start=n==13?new Vector3(-1.79f,0,-3.23f):n==14?new Vector3(.84f,0,-10.85f):
+            Vector3 start=n==13?new Vector3(-1.79f,0,-3.23f):n==14?YardStart:
                 n==15?new Vector3(8.68f,0,.51f):n==12?new Vector3(-9.4f,0,_dual?-9.585f:-10.85f):n==9?new Vector3(1.59f,0,3.3f):n==10?new Vector3(15.89f,0,1.95f):
                 n==11?new Vector3(8.69f,0,21.42f):n==7?new Vector3(19.49f,0,.34f):n==8?new Vector3(19.49f,4.5f,9.38f):n==6?new Vector3(14.35f,4.56f,38.43f):_starts[n];
             Vector3 offset=n==13?Vector3.forward*.86f:n==14?Vector3.right*.61f:n==15?Vector3.right*.61f:n==12?(Vector3.forward*1.22f+Vector3.right*.54f):n==6||n==11?Vector3.forward*.42f:n==10?Vector3.forward*.63f:Vector3.right*lane;
@@ -284,6 +284,7 @@ public partial class ParkourLab : MonoBehaviour
         if(Down(KeyCode.Slash))ShopStart(12);
         if(Down(KeyCode.Comma))ShopStart(13);
         if(Down(KeyCode.Period))ShopStart(14);
+        if(Down(KeyCode.Semicolon))YardChase();
         if(Down(KeyCode.BackQuote))ShopStart(15);
         if(Down(KeyCode.L)||Down(KeyCode.O))ShopStart(Down(KeyCode.L)?7:8);
         if(Down(KeyCode.Alpha9))MarketDrill();
@@ -297,7 +298,7 @@ public partial class ParkourLab : MonoBehaviour
         if(Down(KeyCode.Y)){_hide=false;_settings=true;_extra=!_extra;}
         if(Down(KeyCode.P))Copy();
         if(Down(KeyCode.C)&&!_chase)Pair();
-        if(Down(KeyCode.R)){if(_roofDrill)RoofDrill();else if(_chase)StartRound(_who);else Restart(_station);}
+        if(Down(KeyCode.R)){if(_chase)RetryRound();else Restart(_station);}
         if(Down(KeyCode.Backspace))Defaults();
         if(Down(KeyCode.Z)&&!_chase)ToggleEqual();
         for(int i=0;i<_tracks.Length;i++)if(Down((KeyCode)((int)KeyCode.Alpha1+i)))Restart(i);
@@ -376,7 +377,7 @@ public partial class ParkourLab : MonoBehaviour
         Shader.SetGlobalVector("_FeetA",_chase||_dual||_who==0?a:Vector3.down*40);Shader.SetGlobalVector("_FeetB",_chase||_dual||_who==1?b:Vector3.down*40);
         view.orthographic=_map;
         if(_map){
-            if(_station==13||_station==14){
+            if(!_chase&&(_station==13||_station==14)){
                 view.orthographicSize=12.35f;
                 view.transform.SetPositionAndRotation(new Vector3(10.72f,32,-2.95f),Quaternion.Euler(90,0,0));return;
             }
