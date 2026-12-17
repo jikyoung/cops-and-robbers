@@ -1,5 +1,36 @@
 # 현재 개발 상태
 
+## 2026-12-18 KST 산마루 재봉골 3.4
+
+이 브랜치 `codex/sanmaru-chase-v3-4`의 개발 기준은 [산마루 재봉골 3.4의 UnitySan](디자인/산마루%20재봉골/추격전%20v3.4/UnitySan)이다. 저장소 최상위의 Unity 프로젝트와 아래 이전 기록은 `7ccbff4` 시점의 놀이터 골목이다. 상위 작업 폴더의 Chase v4 수정, 새벽시장, 도란동은 이번 백업 범위에서 제외했다.
+
+### Mac에서 복원하고 실행하기
+
+Unity 6000.3.5f2에서 아래 경로의 `UnitySan`을 열어 `Assets/Gym/Training.unity`를 실행한다. Mac 앱은 메뉴의 **Training > Build Mac app** 또는 저장소 루트에서 아래 명령으로 만든다. 같은 경로에 기존 앱이 있다면 새 checkout에서 빌드한다.
+
+```sh
+cd '디자인/산마루 재봉골/추격전 v3.4'
+/Applications/Unity/Hub/Editor/6000.3.5f2/Unity.app/Contents/MacOS/Unity \
+  -batchmode -quit -projectPath "$PWD/UnitySan" -buildTarget StandaloneOSX \
+  -executeMethod LabBuilder.Build -logFile "$PWD/build-mac.log" &&
+open SanmaruChaseV34.app
+```
+
+- 소스 140개를 보존했다. UnitySan의 Assets와 .meta, Packages, ProjectSettings, Motion의 Extract.py와 MeshyActions.glb다. 게임 실행에 필요한 ChaseMotion.bytes도 포함한다. 까치 프리팹과 메시가 있으므로 별도 원본 없이 빌드할 수 있다. 프리팹을 삭제하고 최초 변환을 다시 하는 데 필요한 Source/Magpie.bin은 3.4 원본 폴더에도 없다.
+- 12월 18일 Git에서 꺼낸 140개 파일이 원본과 바이트 단위로 일치했다. 임시 폴더에서 Python과 NumPy로 다시 만든 모션 데이터도 일치했다. Unity 캐시 없이 LabBuilder.Build로 Mac 앱을 빌드해 오류 0건과 서명 검사를 확인했다.
+- 12월 18일 복원한 Mac 앱에서 `-checkTrack`으로 단일 프로세스 자동 검사 642건 통과, 실패 0건을 확인했다. 로컬 로그는 `Evidence/Raw/sanmaru34-20261218/restore-build.log`와 `run.log`다. 입력 주기 30, 60, 120Hz는 모의 입력 기준이다.
+- 12월 17일 기존 기록에는 같은 Mac에서 두 앱으로 대전한 결과가 있다. 다른 기기에서의 대전과 사용자의 직접 조작감은 미검증이다. 앱, ZIP, 영상, 원본 로그와 Unity 캐시는 로컬에만 둔다.
+
+### 다음 플레이
+
+1. `,` 재단대와 `.` 맞은벽을 `Tab`으로 교대하며 연습한다. `Shift + W`로 달리고 재단대는 주황 선에서 `F`, 맞은벽은 주황 선에서 `Space`를 유지한 채 벽을 디딜 때 `A`를 더한다. 실패하면 계단으로 올라간다.
+2. `7` 경찰과 `8` 도둑으로 AI를 상대한다. 같은 출발 위치에서 일반 길, 맞은벽 성공, 실패 후 복귀의 합류 시간과 추격 간격을 비교한다.
+3. 다시 도전하고 싶은지 확인한 뒤 가장 답답했던 한 곳만 수정한다. 맵 크기와 기존 판정은 유지한다.
+
+---
+
+## 이전 기록
+
 갱신: 2026-11-27 KST. v3 공유 브랜치는 `codex/chase-v3-art`, 게임 기준 커밋은 `f1def6b`다. 기존 v2 검토 기준은 `codex/chase-v2`의 `a6d2d00`이다.
 
 ## Chase Prototype v3 최소 아트

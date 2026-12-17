@@ -1,0 +1,14 @@
+# 3.4의 Mac 빌드, 로컬 검사와 Unity 재생성 파일
+/Checks/
+/*.app/
+/*.zip
+/*.mp4
+/UnitySan/Library/
+/UnitySan/Temp/
+/UnitySan/Logs/
+/UnitySan/UserSettings/
+/UnitySan/Obj/
+/UnitySan/Build/
+/UnitySan/Builds/
+/UnitySan/MemoryCaptures/
+/UnitySan/Recordings/
