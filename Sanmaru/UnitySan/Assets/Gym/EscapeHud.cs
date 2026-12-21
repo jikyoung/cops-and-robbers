@@ -6,7 +6,7 @@ public partial class ParkourLab {
         var c=Accent;
         var a=Selected;var p=a.Position;
         Panel(18,18,742,54,Navy,12);
-        Text(35,19,284,52,"재봉골   3.5.5     /     6   검거 비교",19,Light,true);
+        Text(35,19,284,52,"재봉골   3.5.6     /     6   검거 비교",19,Light,true);
         Text(371,19,103,52,"J    출발 간격",15,Sub,true);
         for(int i=0;i<GapOrder.Length;i++){
             int gi=GapOrder[i];

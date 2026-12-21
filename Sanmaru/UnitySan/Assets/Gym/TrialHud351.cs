@@ -18,7 +18,7 @@ public partial class ParkourLab
         bool chase=_drill==3, police=_who==0;
         var tone=Accent;
         Panel(18,18,742,54,Navy,12);
-        Text(35,18,155,54,"재봉골  3.5.5",20,Light,true);
+        Text(35,18,155,54,"재봉골  3.5.6",20,Light,true);
         for(int i=0;i<4;i++){
             if(Button(178+144*i,27,136,36,(i+1)+"  "+_drillTitles[i],_drill==i,i==3?Gold:Mint,15)){
                 Start351(i,_who);return;

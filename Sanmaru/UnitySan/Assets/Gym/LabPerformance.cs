@@ -9,11 +9,28 @@ public partial class ParkourLab
 {
     // Render one real frame per Update. Do not use LabChecks.Walk, which advances
     // multiple simulation steps before the monitor can present a single frame.
+    bool _stitchBench;
+    void RunYardBench(float dt){
+        if(_lap<0||_lapAge>=5.65f||_ended){
+            if(_lap>=0)Debug.Log("YARD BENCH role="+_lap+" step="+_step+" misses="+_misses+" done="+_ended);
+            _lap=(_lap+1)%2;_lapAge=0;_mark=0;_follow=false;
+            Start351(0,_lap);
+        }
+        _lapAge+=dt;
+        var p=Selected.Position;
+        bool f=_mark==0&&p.x>=1.82f;if(f)_mark=1;
+        bool j=_mark==1&&p.x>=5.48f;if(j)_mark=2;
+        if(_mark==2&&Selected.grounded&&p.x>=10.19f&&p.y>1){j=true;_mark=3;}
+        if(_mark==3&&p.x>=18.8f){Orbit(-90,0,true,dt);_mark=4;}
+        if(_mark==4&&p.z>=3.42f){_mark=5;f=true;}
+        Drive(Ahead,true,j,f,dt);
+    }
     bool _longRun;
     int _lap=-1,_mark;
     float _lapAge;
     void DrivePerformanceRoute(float dt)
     {
+        if(_stitchBench){RunYardBench(dt);return;}
         if(_lap<0 || _lapAge>=7.65f){
             _lap=(_lap+1)%3;_lapAge=0;_mark=0;
             _follow=false;StartRound(_lap==1?1:0,_lap==2?1:0,_lap+1);
@@ -94,6 +111,7 @@ public partial class ParkourLab
     }
     IEnumerator ProfileTrack(string folder,string[] args)
     {
+        _stitchBench=Array.IndexOf(args,"-stitchBench")>=0;
         _longRun=Array.IndexOf(args,"-longRun")>=0;
         Directory.CreateDirectory(folder);
         for(int i=0;i<10;i++)yield return null;

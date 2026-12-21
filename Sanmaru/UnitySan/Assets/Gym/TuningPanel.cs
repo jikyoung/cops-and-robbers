@@ -120,6 +120,7 @@ public partial class ParkourLab
             _type.font=Font.CreateDynamicFontFromOSFont(new[]{"Apple SD Gothic Neo","AppleSDGothicNeo-Regular","Arial Unicode MS","Arial"},20);
         }
         _uiScale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
+        if(_drill==0&&!_map&&!_settings&&!_lobby&&!_linked&&!_ended){TailorHud();ImpactHud();return;}
         if(!_map)DisplayStats();
         if(EyeView&&!_settings&&!_lobby&&!_ended){
             Panel(W/2-3,H/2-3,6,6,Navy,3);
@@ -130,7 +131,7 @@ public partial class ParkourLab
         if(EscapeDrill){EscapeHud();return;}
         if(_drill>=0){TrialHud351();ImpactHud();return;}
         SliceHud();ZoomHint();ImpactHud();
-        if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-318,388,300,36,"F1    3.5.5  코스 기록 · 집중 추격",false,Mint,15)){Start351(0,_who);return;}
+        if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-318,388,300,36,"F1    3.5.6  코스 기록 · 집중 추격",false,Mint,15)){Start351(0,_who);return;}
         if(_chase&&!_map&&!_settings)
             Text(35,InYardChase?264:186,245,34,"이탈  "+_breaks+"회    "+_blind.ToString("F2")+" 초",16,Light,true);
         if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-317,18,135,40,"N   친구와 1대1",false,Mint,15))Lobby();

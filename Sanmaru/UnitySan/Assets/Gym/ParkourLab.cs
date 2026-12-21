@@ -116,7 +116,7 @@ public partial class ParkourLab : MonoBehaviour
     }
     RunnerMotor Selected=>_players[_who];
     Tuning Active=>Selected.tuning;
-    const string Prefix="sanmaru.chase.v355.";
+    const string Prefix="sanmaru.chase.v356.";
     void Start()
     {
         var args=Environment.GetCommandLineArgs();
@@ -140,12 +140,12 @@ public partial class ParkourLab : MonoBehaviour
             _distance=Mathf.Clamp(PlayerPrefs.GetFloat(Prefix+"distance",5.1f),3.2f,8.4f);
             _fov=Mathf.Clamp(PlayerPrefs.GetFloat(Prefix+"fov",55),43,76);
         }
-        Signs();_dual=false;_follow=false;Restart(0);
+        Signs();DressCourt();_dual=false;_follow=false;Restart(0);
         bool autoLink=Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0;
         if(!_checking&&!autoLink){
-            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-355.jsonl"));
-            _manual355=true;_rivalWall=false;StartEscape(0,0,FinalLevel);
-            Debug.Log("V355 READY station="+_station+" runner="+_who+" course="+_drill+" hands="+Hands+" gap="+Gaps[_gapIndex]);
+            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-356.jsonl"));
+            _manual355=true;_rivalWall=false;Start351(0,0);
+            Debug.Log("V356 READY station="+_station+" runner="+_who+" course="+_drill+" filter="+_manual355+" map=Tailor");
         }
         if(Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0)AutoDuel(Array.IndexOf(args,"-duelTestHost")>=0);
         else if(_profileRun)StartCoroutine(ProfileTrack(args[trial+1],args));

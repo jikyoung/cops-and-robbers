@@ -28,10 +28,10 @@ public partial class ParkourLab
         QualitySettings.shadows=reference?ShadowQuality.All:ShadowQuality.HardOnly;
         QualitySettings.shadowResolution=ShadowResolution.High;
         QualitySettings.shadowCascades=reference?2:0;
-        QualitySettings.antiAliasing=reference?4:0;
+        QualitySettings.antiAliasing=reference?4:2;
         QualitySettings.skinWeights=SkinWeights.FourBones;
         view.allowHDR=reference;
-        view.allowMSAA=reference;
+        view.allowMSAA=true;
         SetPacing(Application.isFocused);
         RefreshSize();
     }
@@ -84,7 +84,7 @@ public partial class ParkourLab
         {
             _scene=new RenderTexture(size.x,size.y,24,RenderTextureFormat.ARGB32,RenderTextureReadWrite.Linear){
                 name="Training scene",useMipMap=false,autoGenerateMips=false,
-                antiAliasing=1,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
+                antiAliasing=2,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear};
             if(!_scene.Create())
             {
                 ReleaseScene();_pixelError=true;
