@@ -4,13 +4,16 @@ using UnityEngine.Rendering;
 // Plan origin at (38,30); +Z is the uphill side. All dimensions below in metres.
 sealed partial class TailorStreet {
     const int Rust=0xAB543A, Lintel=0xDFC3A1, Loom=0x253F45, Honey=0xFAA140, Blue37=0x3D638A, Iron=0x974221;
+    // Generate contact candidates with the built geometry. Invisible boundaries,
+    // decorative fences and poles use Bound directly and stay out of this set.
+    public readonly System.Collections.Generic.HashSet<Collider> Edges373=new System.Collections.Generic.HashSet<Collider>();
     void Block(string n,float x0,float x1,float z0,float z1,float foot,float head,int col){
         if(head<=foot||x1<=x0||z1<=z0)return;
-        Mass(n,(x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,foot,head,col);
+        Edges373.Add(Mass(n,(x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,foot,head,col));
     }
     void Floor37(string n,float x0,float x1,float z0,float z1,float top,int col,float thick=.20f){
         var o=Mass(n,(x0+x1)/2,(z0+z1)/2,x1-x0,z1-z0,top-thick,top,col);
-        thin36.Add(o);
+        thin36.Add(o);Edges373.Add(o);
     }
     void Fence(Vector3 a,Vector3 b,int tint=Iron,float h=.82f){
         Rail36(a,b,tint,h);
@@ -55,7 +58,7 @@ sealed partial class TailorStreet {
         }
     }
     void Set37(){
-        group.name="창신동 봉제골 3.7.2";
+        group.name="창신동 봉제골 3.7.3";
         var sun=RenderSettings.sun;
         if(sun){
             sun.transform.rotation=Quaternion.LookRotation(V(6,-10,5));

@@ -51,6 +51,7 @@ sealed partial class TailorStreet {
                 }
                 float len=(mid-a).magnitude;
                 var ob=Bound("기와지붕",0,h+r*.5f+.026f,s*(d*.25f+.155f),w+.5f,.125f,len);
+                Edges373.Add(ob);
                 ob.transform.rotation=rot*Quaternion.Euler(s*Mathf.Atan2(r-.044f,d/2+.31f)*Mathf.Rad2Deg,0,0);
             }
             Line(V(-w*.5f-.42f,h+r+.072f,0),V(w*.5f+.42f,h+r+.072f,0),.13f,Slate,7);

@@ -18,30 +18,84 @@ public sealed partial class RunnerMotor
     void Feedback(string s,float t=.8f){wallMessage=s;wallNotice=t;}
     public System.Collections.Generic.HashSet<Collider> StoneTreads;
     Vector2 _gripRise;
-    // A descending palm crosses the fascia long after the feet missed the deck.
-    // Keep ordinary walk-offs free unless Space is held. No grab through another wall.
+    public System.Collections.Generic.HashSet<Collider> GripSurfaces;
+    readonly Collider[] _nearLips=new Collider[32];
+
+    // Work in the top plane of each nearby structural box, including pitched
+    // roofs. A world-space bounding corner isn't necessarily a real edge.
     bool CatchDrop(Vector3 forward,bool hold){
-        if(StoneTreads==null||grounded||_waitRelease||_vertical>=-1f||_vertical< -21f||
-           (!_inJump&&!hold)||_anchorY<Position.y+.5f||_buffer>0)return false;
-        float reach=_bird?1.67f:1.76f;
+        if(GripSurfaces==null||grounded||_waitRelease||_vertical>=-1f||
+           (!_inJump&&!hold)||_buffer>0)return false;
         var up=Vector3.up;
-        foreach(var deck in _awnings){
-            if(!deck)continue;
-            var bounds=deck.bounds;
-            float above=bounds.max.y-Position.y;
-            if(above<1.14f||above>reach+.075f||bounds.max.y>_anchorY-.45f)continue;
-            var from=Position+up*(above-.075f);
-            if(bounds.SqrDistance(from)>.80f*.80f||
-               !deck.Raycast(new Ray(from,forward),out var face,.80f)||
-               Mathf.Abs(face.normal.y)>.04f||Vector3.Dot(forward,-face.normal)<.63f||
-               face.distance<Radius-.027f)continue;
-            if(Physics.Raycast(from,forward,face.distance-.025f,Ground))continue;
-            var edge=face.point;edge.y=bounds.max.y;
-            if(!Clear(edge+face.normal*.416f-up*reach))continue;
-            _diagonalCatch=Vector3.Dot(forward,-face.normal)<.82f;
-            if(GripEdge(edge,-face.normal,deck,true))return true;
+        float reach=_bird?1.67f:1.76f;
+        int count=Physics.OverlapSphereNonAlloc(Position+up*1.27f+forward*.45f,
+            1.02f,_nearLips,Ground,QueryTriggerInteraction.Ignore);
+        float best=float.PositiveInfinity;
+        Vector3 lip=default,dir=default,land=default;
+        Vector2 hands=default;
+        float footY=0;
+        for(int i=0;i<count;i++){
+            if(!(_nearLips[i] is BoxCollider box)||!GripSurfaces.Contains(box))continue;
+            var t=box.transform;var normal=t.up;
+            if(normal.y<.72f)continue;
+            var center=t.TransformPoint(box.center+up*(box.size.y*.5f));
+            for(int axis=0;axis<2;axis++){
+                var inward=axis==0?t.right:t.forward;
+                float depth=(axis==0?box.size.x:box.size.z);
+                var f=Vector3.ProjectOnPlane(inward,up);
+                float span=f.magnitude*depth;
+                if(span<.18f)continue;
+                f.Normalize();
+                if(Vector3.Dot(forward,f)<0)f=-f;
+                float aim=Vector3.Dot(forward,f);
+                if(aim<.58f||(_spring>0&&Vector3.Dot(f,_priorFace)>.25f))continue;
+                float gap=Vector3.Dot(center-Position,f)-span*.5f;
+                if(gap<Radius-.045f||gap>.80f*aim)continue;
+                var edge=Position+f*gap;
+                float rise=Vector3.Dot(center-edge,normal)/normal.y;
+                if(rise<.72f||rise>reach+.075f)continue;
+                edge.y+=rise;
+                // Only a genuine front edge may stop a fall. The palms must be
+                // unoccluded and both have actual support, even across a seam.
+                var side=Vector3.Cross(up,f);
+                Vector2 levels=default;
+                bool safe=true;
+                for(int k=0;k<2;k++){
+                    var hand=edge+side*((k==0?-1:1)*(_bird?.209f:.238f));
+                    float dy=Vector3.Dot(center-hand,normal)/normal.y;
+                    levels[k]=dy;
+                    if(rise+dy>reach+.09f){safe=false;break;}
+                    hand.y+=dy;
+                    if(Physics.Raycast(hand-f*gap+up*.025f,f,gap-.018f,Ground)||
+                       !Physics.Raycast(hand+f*.054f+up*.12f,-up,out var palm,.22f,Ground)||
+                       !GripSurfaces.Contains(palm.collider)||Mathf.Abs(palm.point.y-hand.y)>.071f){
+                        safe=false;break;
+                    }
+                }
+                if(!safe)continue;
+                float distance=Mathf.Min(.62f,span*.5f);
+                var landing=edge+f*distance;
+                landing.y+=Vector3.Dot(center-landing,normal)/normal.y;
+                if(!Physics.Raycast(landing+up*.15f,-up,out var floor,.25f,Ground)||
+                   !GripSurfaces.Contains(floor.collider)||floor.normal.y<.72f||
+                   Mathf.Abs(floor.point.y-landing.y)>.07f)continue;
+                landing.y=floor.point.y+.025f;
+                float score=gap+(1-aim)*.24f+Mathf.Abs(reach-rise)*.12f;
+                if(score>=best||!Clear(landing)||!Clear(edge+up*.095f)||
+                   !Clear((edge+landing)*.5f+up*.095f))continue;
+                var feet=edge-f*.416f-up*reach;
+                // Low stone walls take the hands while the feet are still near ground.
+                if(Physics.Raycast(feet+up*reach,-up,out var ground,reach,Ground))
+                    feet.y=ground.point.y+.02f;
+                if(edge.y-feet.y<.71f||!Clear(feet))continue;
+                best=score;lip=edge;dir=f;land=landing;hands=levels;footY=feet.y;
+            }
         }
-        return false;
+        if(float.IsInfinity(best))return false;
+        _diagonalCatch=Vector3.Dot(forward,dir)<.82f;
+        BeginGrip(lip,dir,land,true);
+        _hang.y=footY;_gripRise=hands;
+        return true;
     }
     // A stair side consists of separate stone treads. Sample each hand and
     // the capsule footprint independently. Never accept gaps or open metal stairs.
@@ -208,7 +262,7 @@ public sealed partial class RunnerMotor
             target.y=Mathf.Lerp(_hang.y,_stand.y+.08f,Mathf.SmoothStep(0,1,t/.58f))-.08f*Mathf.SmoothStep(0,1,(t-.78f)/.22f);
             if(t>=1){
                 _body.Move(_stand-Position-Vector3.up*.06f);
-                if(Position.y<_lip.y-.07f||Vector3.Dot(Position-_lip,_toward)<.2f){ReleaseWall(0,false);return;}
+                if(Position.y<_stand.y-.14f||Vector3.Dot(Position-_lip,_toward)<Mathf.Min(.2f,Vector3.Dot(_stand-_lip,_toward)*.6f)){ReleaseWall(0,false);return;}
                 _state=0;_vertical=0;grounded=_body.isGrounded;climbs++;
                 _velocity=_toward*(along>.12f?RunSpeed*.52f:0);_grace=.09f;
                 Feedback("벽타기 성공",.52f);return;

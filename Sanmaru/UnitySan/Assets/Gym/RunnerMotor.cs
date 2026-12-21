@@ -341,8 +341,10 @@ public sealed partial class RunnerMotor
             BeginFlight(JumpHeight);
         }
         StepFromWall(pressed?forward:Vector3.zero,hold,dt);
-        if(pressed&&!_spentWall&&(!Ticking||_ticAge>.39f)&&
-           (CatchDrop(forward,hold)|| (hold&&(_inJump||grounded)&&CatchFace(forward)))){
+        bool coasting=!pressed&&_inJump&&Speed>1f;
+        if(!_spentWall&&(!Ticking||_ticAge>.39f)&&
+           (((pressed||coasting)&&CatchDrop(coasting?_velocity.normalized:forward,hold))||
+            (hold&&pressed&&(_inJump||grounded)&&CatchFace(forward)))){
             WallStep(input,hold,false,dt);Clock(true,dt);return;
         }
         _jumpPress-=dt;_vaultPress-=dt;_grace-=dt;

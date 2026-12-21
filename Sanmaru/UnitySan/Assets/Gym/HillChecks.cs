@@ -81,6 +81,73 @@ public partial class ParkourLab {
             if(_hz==60&&(scenario==0||scenario==2))yield return HillShot(folder,key+"-finish"+scenario);
         }
     }
+    IEnumerator Edges373(string folder,string key,int role){
+        // Real takeoffs on the village geometry. Space is tapped, not held.
+        string[] routes={"villa","garden","uphill","repair","eaves","sprint","short-on-slope","release","roof-wall","stone","equal","out-of-reach","ceiling","coast"};
+        for(int i=0;i<routes.Length;i++){
+            var start=Entry36[12];float yaw=180;
+            switch(i){
+                case 1: case 7:start=Entry36[13];break;
+                case 2:start=new Vector3(35.64f,4.8f,-.82f);yaw=0;break;
+                case 3:start=new Vector3(-12.95f,8.8f,10.42f);yaw=-90;break;
+                case 4:start=new Vector3(34.43f,4.8f,-2.12f);yaw=-150;break;
+                case 6:start.z+=.82f;start.y+=.228f;break;
+                case 8:start=new Vector3(1,9.15f,-14.95f);yaw=0;break;
+                case 9:start=new Vector3(-24.21f,0,-7.38f);yaw=-90;break;
+                case 10: case 11: case 12:
+                    start=new Vector3(i==11?-21.25f:-22.17f,5.7f,5.15f);yaw=-90;break;
+            }
+            // Isolate equal-height jumps and a narrow parapet with a temporary launch
+            // pad. The lips belong to the map. A separate control obstructs headroom.
+            GameObject pad=null;
+            if(i==8||(i>=10&&i<=12)){
+                pad=new GameObject("verification platform");pad.layer=8;
+                pad.transform.position=start-Vector3.up*.12f;
+                pad.AddComponent<BoxCollider>().size=new Vector3(1.5f,.24f,1);
+                if(i==12){
+                    var obstruction=new GameObject("ceiling control");obstruction.layer=8;
+                    obstruction.transform.SetParent(pad.transform);
+                    obstruction.transform.position=new Vector3(-27.7f,6.7f,5.15f);
+                    obstruction.AddComponent<BoxCollider>().size=new Vector3(.8f,.3f,2);
+                }
+                Physics.SyncTransforms();
+            }
+            HillStart(i==1||i==7?13:12,role);
+            Selected.ResetAt(start);_yaw=Selected.yaw=yaw;_pitch=21;Selected.Draw(0);_snap=true;CameraStep(0);
+            if(_hz==60&&i<2){_hide=false;yield return HillShot(folder,key+"-start-"+routes[i]);_hide=true;}
+            int hung=0;float wrist=10;bool clearStart=Selected.grounded;Vector3 last=Selected.Position;
+            if(_hz==60)Debug.Log("EDGE START "+routes[i]+" "+last);
+            bool release=i==7,miss=i==11||i==12,run=i==5;
+            for(int j=0;j<_hz*3;j++){
+                bool pull=!release&&hung>_hz*.29f;
+                Drive(hung==0&&(i!=13||j<_hz*.7f)?Vector3.forward:Vector3.zero,run,j==0||pull&&Selected.Hanging,release&&hung==4,Dt,j==0||pull);
+                if(Selected.Hanging){
+                    hung++;
+                    wrist=Mathf.Min(wrist,Selected.HandError);
+                    if(_hz==60&&hung==8)yield return HillShot(folder,key+"-grip-"+routes[i]);
+                }
+                if(!Selected.OnWall&&Selected.grounded&&j>_hz*.25f)break;
+                if(hung==0)last=Selected.Position;
+            }
+            var p=Selected.Position;
+            bool ok=Selected.climbs==1&&hung>0&&wrist<.065f;
+            if(i==0)ok&=Mathf.Abs(p.y-4.8f)<.1f;
+            if(i==1)ok&=Mathf.Abs(p.y-1.09f)<.1f;
+            if(i==2)ok&=p.y>6.4f&&p.y<6.9f&&p.z>3.55f;
+            if(i==3)ok&=Mathf.Abs(p.y-7.6f)<.1f;
+            if(i==4)ok&=p.y>4.17f&&p.y<5.12f;
+            if(pad!=null){pad.SetActive(false);Destroy(pad);}
+            if(i==8)ok&=Mathf.Abs(p.y-9.15f)<.1f;
+            if(i==10)ok&=Mathf.Abs(p.y-5.7f)<.1f;
+            if(i==9)ok&=Mathf.Abs(p.y-1.27f)<.1f;
+            if(run)ok=hung==0&&Mathf.Abs(p.y-4.8f)<.1f;
+            if(i==6)ok=hung==0&&p.z>3.23f&&p.y>6.3f;
+            if(miss)ok=hung==0&&Selected.climbs==0&&p.y<.1f;
+            if(release)ok=hung==4&&Selected.climbs==0&&p.y<.1f;
+            Check(clearStart&&Selected.grounded&&ok,key+" edge "+routes[i]+" hz="+_hz+" start="+clearStart+" near="+last+" hang="+hung+" wrist="+wrist.ToString("F3"));
+            if(_hz==60&&i<2)yield return HillShot(folder,key+"-end-"+routes[i]);
+        }
+    }
     IEnumerator HillVerify(string folder){
         _hz=60;_hide=false;
         for(int j=0;j<66;j++)yield return null;
@@ -89,6 +156,7 @@ public partial class ParkourLab {
         _hide=true;HillCamera();yield return HillShot(folder,"02-aerial");HillMap(false);_hide=true;
         for(int role=0;role<2;role++){
             string key=role==0?"tiger":"magpie";
+            foreach(int rate in new[]{60,30,120}){_hz=rate;yield return Edges373(folder,key,role);}
             foreach(int rate in new[]{60,30,120}){_hz=rate;yield return GripVerify(folder,key,role);}_hz=60;
             for(int i=0;i<Entry36.Length;i++){
                 HillStart(i,role);
