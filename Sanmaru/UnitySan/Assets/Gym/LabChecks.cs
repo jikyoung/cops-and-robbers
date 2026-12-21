@@ -144,7 +144,8 @@ public partial class ParkourLab
         bool reel=Array.IndexOf(Environment.GetCommandLineArgs(),"-motionReel")>=0;
         bool yardOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"-yardOnly")>=0;
         bool yardFilm=Array.IndexOf(Environment.GetCommandLineArgs(),"-yardFilm")>=0;
-        foreach(var cases in yardFilm?new IEnumerator[]{YardFilm()}:yardOnly?new IEnumerator[]{YardChecks()}:reel?new IEnumerator[]{MovementPreview()}:ridesOnly?new IEnumerator[]{RideChecks()}:new IEnumerator[]{ScriptedRun(),Extras(),CornerCases(),V3Checks(),ContactChecks(),RideChecks(),YardChecks()})
+        bool only351=Array.IndexOf(Environment.GetCommandLineArgs(),"-only351")>=0;
+        foreach(var cases in only351?new IEnumerator[]{TrialChecks351(path)}:yardFilm?new IEnumerator[]{YardFilm()}:yardOnly?new IEnumerator[]{YardChecks()}:reel?new IEnumerator[]{MovementPreview()}:ridesOnly?new IEnumerator[]{RideChecks()}:new IEnumerator[]{ScriptedRun(),Extras(),CornerCases(),V3Checks(),ContactChecks(),RideChecks(),YardChecks(),TrialChecks351(path)})
         while(true)
         {
             bool more=false;

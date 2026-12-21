@@ -116,7 +116,7 @@ public partial class ParkourLab : MonoBehaviour
     }
     RunnerMotor Selected=>_players[_who];
     Tuning Active=>Selected.tuning;
-    const string Prefix="sanmaru.chase.v34.";
+    const string Prefix="sanmaru.chase.v351.";
     void Start()
     {
         var args=Environment.GetCommandLineArgs();
@@ -140,19 +140,25 @@ public partial class ParkourLab : MonoBehaviour
             _distance=Mathf.Clamp(PlayerPrefs.GetFloat(Prefix+"distance",5.1f),3.2f,8.4f);
             _fov=Mathf.Clamp(PlayerPrefs.GetFloat(Prefix+"fov",55),43,76);
         }
-        Signs();_dual=false;_follow=_checking;Restart(0);if(!_checking){ShopStart(13);Debug.Log("V34 READY station="+_station+" runner="+_who+" pair="+_dual+" wallLane="+runLane.activeSelf);}
+        Signs();_dual=false;_follow=true;Restart(0);
+        bool autoLink=Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0;
+        if(!_checking&&!autoLink){
+            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-351.jsonl"));
+            Start351(0,0);
+            Debug.Log("V351 READY station="+_station+" runner="+_who+" course="+_drill);
+        }
         if(Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0)AutoDuel(Array.IndexOf(args,"-duelTestHost")>=0);
         else if(_profileRun)StartCoroutine(ProfileTrack(args[trial+1],args));
         else if(_checking)StartCoroutine(Verify(args[id+1]));
     }
     void Save()
     {
-        if(!_wasChanged || _checking || _linked)return;
+        if(!_wasChanged || _checking || _linked || _drill>=0)return;
         for(int i=0;i<2;i++)PlayerPrefs.SetString(Prefix+i,JsonUtility.ToJson(_players[i].tuning));
         PlayerPrefs.SetFloat(Prefix+"distance",_distance);PlayerPrefs.SetFloat(Prefix+"fov",_fov);
         PlayerPrefs.Save();_wasChanged=false;
     }
-    void OnApplicationQuit(){Shutdown();Save();}
+    void OnApplicationQuit(){Shutdown();EndDrill();Save();}
     void OnApplicationFocus(bool focused)
     {
         if(_checking)return;
@@ -166,6 +172,7 @@ public partial class ParkourLab : MonoBehaviour
     void Note(string msg){_note=msg;_noteTime=1.65f;}
     void Restart(int n)
     {
+        EndDrill();
         _roofDrill=_rear=_chase=false;
         _map=false;
         runLane.SetActive(n==12);
@@ -267,12 +274,14 @@ public partial class ParkourLab : MonoBehaviour
     {
         RefreshSize();
         UpdateCounter();
+        if(!_checking&&_drill>=0&&Application.isFocused&&Down(KeyCode.N))ShopStart(13);
         if(LinkUpdate())return;
         if(_checking || !Application.isFocused)return;
         if(Down(KeyCode.G))ToggleScreen();
         float dt=Mathf.Min(Time.deltaTime,.077f);
         _noteTime-=dt;
         if(_wasChanged && (_dirty-=dt)<=0)Save();
+        if(Keys351(dt))return;
         if(Down(KeyCode.Escape))
         {
             if(Cursor.lockState==CursorLockMode.Locked){Grab(false);_settings=true;_hide=false;return;}
@@ -340,6 +349,10 @@ public partial class ParkourLab : MonoBehaviour
             RunRound(wish,sprint,jump,vault,dt,held);
             FollowTravel(dt);CameraStep(dt);return;
         }
+        if(_drill>=0){
+            if(_ended)return;
+            if(wish.sqrMagnitude>.01f||jump||vault)_attempt=true;
+        }
         int count=Mathf.Max(1,Mathf.CeilToInt(dt*120));
         for(int k=0;k<count;k++)
         {
@@ -349,6 +362,7 @@ public partial class ParkourLab : MonoBehaviour
                 _players[i].Move(live?wish:Vector3.zero,live&&sprint,live&&jump&&k==0,live&&vault&&k==0,dt/count,false,live&&held);
             }
         }
+        if(_drill>=0&&_attempt)CourseTick351(dt);
         foreach(var p in _players)
         {
             if(p.Position.y<-4){Restart(_station); Note("출발선 복귀");return;}

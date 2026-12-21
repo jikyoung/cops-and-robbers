@@ -97,6 +97,7 @@ public partial class ParkourLab
     void Score(float dt){
         var me=Selected;var other=Opponent;
         Sense(dt);
+        float before=_left;
         _remaining=System.Math.Max(0d,_remaining-(double)dt);
         _left=(float)_remaining;
         var diff=me.Position-other.Position;
@@ -104,6 +105,8 @@ public partial class ParkourLab
         _touch=tag?_touch+dt:0;
         if(_touch>=TagTime){_over=_caught=true;}
         else if(_left<=0)_over=true;
+        // Only the host calls Score in a linked match. Guests never write a second result.
+        Pursuit351(before-_left);
         if(!_linked&&(me.Position.y<-4||other.Position.y<-4)){
             if(InYardChase)YardChase();else StartRound(_who);
             Note("경기장 밖으로 이탈해 재시작");

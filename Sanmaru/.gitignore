@@ -1,4 +1,4 @@
-# 3.4의 Mac 빌드, 로컬 검사와 Unity 재생성 파일
+# 산마루 Mac 빌드, 로컬 검사와 Unity 재생성 파일
 /Checks/
 /*.app/
 /*.zip
@@ -12,3 +12,4 @@
 /UnitySan/Builds/
 /UnitySan/MemoryCaptures/
 /UnitySan/Recordings/
+/.DS_Store
