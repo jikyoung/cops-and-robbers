@@ -68,12 +68,13 @@ sealed partial class TailorStreet {
         Block("창 위",11.71f,12,-.28f,6.3f,7.97f,8.59f,brick);
         Block("철교",11.71f,12,6.3f,14,4.8f,8.59f,brick);
         B(11.86f,5.39f,1.7f,.4f,.08f,4,Lintel);
-        Frame(11.62f,7.29f,1.22f,90);
-        B(0,0,0,2.57f,.56f,.10f,Deep);Text("염 색 집    →",0,0,-.067f,.304f,Light);Frame();
+        Frame(11.65f,8.25f,5f,90);
+        B(0,0,0,2.44f,.46f,.10f,Deep);Text("염 색 집    ↑",0,0,-.067f,.304f,Light);Frame();
         Floor37("옆창 차양",12,14.4f,-5.22f,-2.62f,1.2f,Cloth|0x218D88);
         Frame(12,0,0,-90);
-        for(int j=0;j<3;j++)Window(-2.63f-4.22f*j,1.64f,-.051f,2.46f,1.5f);
-        Window(5.2f,6.47f,-.05f,3.7f,1.73f,true);
+        // Local X points north here. Keep every pane over brick, clear of both doors.
+        for(int j=0;j<3;j++)Window(1.27f+4.22f*j,1.64f,-.051f,2.46f,1.5f);
+        Window(9.73f,6.47f,-.05f,3.7f,1.73f,true);
         Frame();
         MillFace(-12.45f,0,-9.84f,7.1f,4.96f,brick,2);MillFace(4.48f,0,-9.84f,14.98f,4.96f,brick,4);
         Block("셔터 상단",-9,-3,-10,-9.66f,3.57f,4.61f,Slate);

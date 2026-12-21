@@ -90,6 +90,51 @@ public partial class ParkourLab {
             HillStart(3,role);Go(-13.65f,12.94f,8.8f,"roof turn");Go(1,12.94f,8.8f,"return roof stair");Go(1,1.81f,4.8f,"down inside");
             Go(4.49f,1.83f,4.8f,"bypass stair");Go(4.49f,6.35f,4.8f,"return gallery");Go(8,6.32f,4.8f,"stair head");Go(8,-4,2.4f,"down to sorting");Go(-6,-4,0,"down to hall");Go(-6,-18,0,"back to street");
             HillStart(4,role);Go(5,19.7f,7.2f,"tower photo");_pitch=8;_yaw=-72;_snap=true;CameraStep(0);yield return HillShot(folder,key+"-steps");
+            // A real trip through both openings, plus contact checks next to them.
+            HillStart(5,role);_yaw=132;_pitch=32;_snap=true;CameraStep(0);yield return HillShot(folder,key+"-roofview");
+            HillStart(2,role);_yaw=90;_pitch=6;_snap=true;CameraStep(0);yield return HillShot(folder,key+"-bridge-door");
+            Go(16,5.12f,4.8f,"open bridge");Go(7.9f,5.14f,4.8f,"bridge return");
+            HillStart(1,role);Go(7.48f,-6.87f,0,"see east");_yaw=90;_pitch=5;_snap=true;CameraStep(0);yield return HillShot(folder,key+"-east-door");
+            Go(14.72f,-6.76f,0,"open side");Go(7.3f,-6.76f,0,"side return");
+            Check(Physics.Raycast(new Vector3(13,1.45f,1.27f),Vector3.left,1.2f,RunnerMotor.Ground)&&
+                  Physics.Raycast(new Vector3(13,6.5f,9.73f),Vector3.left,1.2f,RunnerMotor.Ground),key+" backed windows");
+            HillStart(9,role);Go(29.31f,14.22f,0,"old gap east");Go(17.46f,13.55f,0,"under dye bridge");Go(17.53f,4.73f,0,"escape to alley");
+            for(int scenario=0;scenario<12;scenario++){
+                HillStart(9,role);
+                _hz=(scenario==1||scenario==10)?30:(scenario==2||scenario==11)?120:60;
+                bool stay=scenario==4; float reaction=scenario==3?.35f:scenario==5?.12f:scenario==6?.49f:.208f;
+                int hits=0;float contact=0;int sign=1;float peak=0;int turns=0;
+                for(int f=0;f<_hz*4;f++){
+                    if(Selected.RunningWall){
+                        contact+=Dt;
+                        if(!stay&&contact>=reaction&&turns==Selected.kicks&&turns<(scenario>=9?3:2)){
+                            sign=-sign;turns++;
+                        }
+                    }else contact=0;
+                    bool cleared=scenario<8&&Selected.Position.z>15.64f&&Selected.Position.y>4.78f;
+                    Drive(cleared?Vector3.zero:Vector3.right*sign,scenario!=7,f==0,false,Dt,!cleared);
+                    
+                    if(scenario==0&&(f==16||f==38))yield return HillShot(folder,key+"-kick"+f);
+                    peak=Mathf.Max(peak,Selected.Position.y);
+                    if(Physics.CheckSphere(view.transform.position,.032f,RunnerMotor.Ground))hits++;
+                    if(f>_hz/2&&Selected.grounded)break;
+                }
+                bool ok=scenario==4?Selected.kicks==0&&Selected.climbs==0&&Selected.grounded&&peak<4.8f:
+                   scenario>=9?Selected.kicks==3&&Selected.grounded&&Mathf.Abs(Selected.Position.y-8.8f)<.09f:
+                   Selected.kicks==2&&Selected.grounded&&Selected.Position.z>15.49f&&Mathf.Abs(Selected.Position.y-4.8f)<.08f;
+                Check(ok&&hits==0,key+" shaft "+scenario+" hz="+_hz+" kicks="+Selected.kicks+" top="+peak+" climbs="+Selected.climbs+" hits="+hits);
+                if(scenario==0||scenario==9)Check(_hiddenBody!=role&&_arm>.75f,key+" landing camera arm="+_arm.ToString("F2"));
+                if(scenario==0||scenario==9)yield return HillShot(folder,key+(scenario==9?"-roof-chain":"-climbed"));
+            }
+            _hz=60;
+            // Isolate the gable seam. No claim of a routed jump from the market to this roof.
+            HillStart(7,role);Selected.ResetAt(new Vector3(35.8f,8.28f,7.62f));
+            _yaw=90;_pitch=32;_snap=true;
+            for(int k=0;k<46;k++)Drive(Vector3.zero,false,false,false,Dt);
+            Check(Selected.grounded&&Selected.Position.y>7.42f&&Selected.Position.y<7.84f,key+" gable support");
+            yield return HillShot(folder,key+"-gable");
+            _yaw=74;_pitch=24;_snap=true;CameraStep(0);yield return HillShot(folder,key+"-gable-angle");
+            HillStart(9,role);_hide=false;for(int k=0;k<65;k++)yield return null;yield return HillShot(folder,key+"-tutorial");_hide=true;
             HillStart(0,role);Check(Selected.jumps==0&&Selected.climbs==0&&Selected.grounded&&Selected.Speed==0,key+" reset");
             yield return null;
         }

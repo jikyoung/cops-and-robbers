@@ -29,7 +29,8 @@ sealed partial class TailorStreet {
         Stair(17.35f,-8,0,0,2.7f,10,24,false,2,Grain|0x926642);
         Landing37(16,19,2,3.7f,4.8f);Fence(V(16.06f,4.8f,2),V(16.06f,4.8f,3.68f));
         // Two-storey through-house. Street and bridge both have a second exit.
-        Floor37("염색집 2층",19,30,-2,13,4.8f,Grain|0xBC9269);
+        Floor37("염색집 2층",19,30,-2,12.72f,4.8f,Grain|0xBC9269);
+        Floor37("뒷문 문턱",19,24.81f,12.72f,13,4.8f,Grain|0xBC9269);
         Floor37("염색집 옥상",19,25.31f,-2,13,8.8f,Roof36|0x84BEA8);
         Floor37("염색집 옥상",25.31f,28.34f,-2,2,8.8f,Roof36|0x84BEA8);
         Floor37("염색집 옥상",28.34f,30,-2,13,8.8f,Roof36|0x84BEA8);
@@ -44,7 +45,7 @@ sealed partial class TailorStreet {
             Block("쪽빛",19,19.3f,1.56f,6.42f,y+3.22f,hi,Blue37);
             Block("쪽빛",29.71f,30,-2,13,y,hi,Blue37);
             Block("쪽빛",19,21.38f,12.72f,13,y,hi,Blue37);
-            Block("쪽빛",24.81f,30,12.72f,13,y,hi,Blue37);
+            if(i==0)Block("쪽빛 뒷벽",24.81f,30,12.72f,13,0,8.6f,Blue37);
             if(i==0)Block("쪽빛",21.38f,24.81f,12.72f,13,y,hi,Blue37);
             Block("쪽빛",19,23,-2,-1.72f,y,hi,Blue37);
             Block("쪽빛",26.4f,30,-2,-1.72f,y,hi,Blue37);
@@ -70,6 +71,20 @@ sealed partial class TailorStreet {
         for(float x=20;x<30;x+=3)B(x,8.78f,-2.02f,2.99f,.17f,.14f,Cloud);
         BoltShelf(21.7f,.5f,4.8f,180,8,4);
         Inlay(23,4.82f,11.7f,2.28f,.15f,Honey);
-        Block("뒷문 디딤판",21.37f,24.82f,13,14,0,4.8f,Stone36|0xC4A989);
+        Floor37("뒷문 다리",21.37f,24.82f,13,15.56f,4.8f,Stone36|0xC4A989);
+        for(int i=0;i<6;i++)Chevron(28.4f-i*1.86f,0,13.53f,-90,Light);
+        for(int i=0;i<3;i++){
+            bool blue=i==1;
+            float y=1.32f+1.47f*i, z=blue?13.018f:15.542f;
+            B(26.95f,y,z,2.72f,.117f,.031f,Enamel|Honey);
+            for(int s=-1;s<=1;s+=2)B(26.95f+s*1.31f,y+.16f,z,.102f,.23f,.031f,Enamel|Honey);
+        }
+        Inlay(26.95f,4.813f,15.74f,2.65f,.19f,Enamel|Honey);
+        B(22.99f,4.47f,13.97f,3.12f,.25f,.135f,Loom);
+        Frame(24.84f,3.47f,13.97f,-90);
+        B(0,0,0,1.68f,.52f,.12f,Deep);Text("골 목    ↑",0,0,-.074f,.31f,Light);
+        Line(X*.63f+Y*.23f,X*.63f+Y*1.14f,.023f,Loom,6);
+        Line(-X*.63f+Y*.23f,-X*.63f+Y*1.14f,.023f,Loom,6);
+        Frame();
     }
 }

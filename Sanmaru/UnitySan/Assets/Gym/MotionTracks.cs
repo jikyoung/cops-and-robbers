@@ -42,9 +42,22 @@ public sealed partial class RunnerMotor
         // Check real support instead of requiring a painted climbing marker. Thin poles,
         // railings, boundary strips and individual stair risers cannot support the body.
         var size=face.collider.bounds.size;
-        if(size.x<.77f||size.z<.77f||size.y<1.08f)return false;
+        // Thin structural masonry can take a foot plant. Check wall breadth across
+        // the contact, not thickness along the normal. Exclude rails and furniture.
+        bool broad=size.x>=.77f&&size.z>=.77f&&size.y>=1.08f;
+        if(!broad){
+            if(size.y<2.28f||Mathf.Min(size.x,size.z)<.19f)return false;
+            var tangent=Vector3.Cross(u,face.normal)*.38f;
+            for(int s=-1;s<=1;s+=2){
+                if(!Physics.Raycast(face.point+tangent*s+face.normal*.16f,-face.normal,out var sideHit,.23f,Ground)||
+                    sideHit.collider!=face.collider)return false;
+            }
+        }
         var f=-face.normal;
-        if(_spring>0&&(_spring>=WallLimit||Vector3.Dot(_priorFace,f)>.25f))return false;
+        if(_spring>0&&Vector3.Dot(_priorFace,f)>.25f)return false;
+        // A final jump can still catch a reachable ledge. Additional kicks need
+        // a genuine opposite face, clear separation, and a rise since takeoff.
+        if(_spring>=WallLimit&&(!cross||Vector3.Dot(face.point-_takeoff,f)<1.02f||Position.y<_takeoff.y+.22f))return false;
         float reach=_bird?1.67f:1.76f;
         float rise=Mathf.Max(0,_vertical);
         float apex=Position.y+rise*rise/(2*Gravity);
@@ -55,6 +68,7 @@ public sealed partial class RunnerMotor
         if(topY-_anchorY<1.10f)return false;
         _diagonalCatch=Vector3.Dot(f,forward)<.82f;
         if(topY>ceiling+(cross?.115f:.015f)){
+            if(_spring>=WallLimit+1)return false;
             if(!_inJump||_vertical<-.8f)return false;
             // One bounded ascent per contact, even on a wall with no reachable lip.
             _catch=Position;_toward=f;_hang=face.point-f*.40f;
@@ -95,7 +109,7 @@ public sealed partial class RunnerMotor
         Vector3 away=(Vector3.Cross(Vector3.up,_toward)*side*1.3f-_toward*(Mathf.Abs(side)>.4f?.46f:1)).normalized;
         _velocity=away*(launch?RunSpeed*.92f:1.1f);
         BeginFlight(launch?1.38f:0);
-        _kickLock=launch?.23f:.095f;
+        _kickLock=launch?(Mathf.Abs(side)<.32f?.126f:.23f):.095f;
         if(launch){_spentWall=_waitRelease=false;_priorFace=_toward;_spring++;kicks++;yaw=Mathf.Atan2(away.x,away.z)*Mathf.Rad2Deg;}
         Feedback(launch?"벽차기":"손 놓기");
     }
@@ -113,7 +127,7 @@ public sealed partial class RunnerMotor
             float t=Mathf.Clamp01(_stageAge/_riseDuration);
             target=Vector3.Lerp(_catch,_hang,1-(1-t)*(1-t));
             _lip=target+_toward*.40f+Vector3.up*1.64f;
-            if(t>=1){ReleaseWall(0,false);Feedback("조금 더 높은 발판에서 점프");return;}
+            if(_stageAge>=_riseDuration+.19f){ReleaseWall(0,false);Feedback("반대 벽 쪽으로 방향 전환");return;}
         }else if(_state==1){
             float t=Mathf.Clamp01(_stageAge/_riseDuration);
             target=Vector3.Lerp(_catch,_hang,1-(1-t)*(1-t));

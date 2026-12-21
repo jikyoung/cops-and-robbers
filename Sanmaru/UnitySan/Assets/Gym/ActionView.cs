@@ -95,7 +95,12 @@ public partial class ParkourLab
         }else{
             _side=Mathf.Lerp(_side,_sideTarget,_snap?1:1-Mathf.Exp(-16*dt));
             _zoomDistance=Mathf.Lerp(_zoomDistance,_distance,_snap?1:1-Mathf.Exp(-16*dt));
-            var boom=look*new Vector3(.64f*_side,0,-_zoomDistance*.76f);
+            // When landing alongside a wall, take space out of the shoulder offset
+            // before taking it out of the entire boom. Never rotate the input basis.
+            float offset=.64f*_side;
+            if(_hill && Physics.SphereCast(pivot,.207f,look*Vector3.right*Mathf.Sign(offset),out var flank,Mathf.Abs(offset)+.08f,RunnerMotor.Ground))
+                offset=Mathf.Sign(offset)*Mathf.Min(Mathf.Abs(offset),Mathf.Max(0,flank.distance-.08f));
+            var boom=look*new Vector3(offset,0,-_zoomDistance*.76f);
             float max=boom.magnitude;
             var dir=boom/max;
             if(Physics.SphereCast(pivot,.17f,dir,out var wall,max,RunnerMotor.Ground))

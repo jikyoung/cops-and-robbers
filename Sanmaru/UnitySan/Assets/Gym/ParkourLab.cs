@@ -116,7 +116,7 @@ public partial class ParkourLab : MonoBehaviour
     }
     RunnerMotor Selected=>_players[_who];
     Tuning Active=>Selected.tuning;
-    const string Prefix="sanmaru.chase.v370.";
+    const string Prefix="sanmaru.chase.v371.";
     void Start()
     {
         var args=Environment.GetCommandLineArgs();

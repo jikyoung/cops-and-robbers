@@ -1,16 +1,17 @@
 using UnityEngine;
 sealed partial class TailorStreet {
-    void Villa37(float x,float z,float w,float d,float top,float yaw,int k,bool tile=false,float ground=0,bool tank=false){
+    void Villa37(float x,float z,float w,float d,float top,float yaw,int k,bool tile=false,float ground=0,bool tank=false,bool kickWall=false){
         int[] dyes={0xE4C48C,Brick36|0xBA6747,0xE2A283,0xA6BFB1,Brick36|0x9D513D,0xE5D3AF,0xB98A72};
         int roof=k%3==1?0x77ADA0:k%3==0?0x8DB79F:0x81BBAA;
         float h=top-ground;
         Frame(x,ground,z,yaw);
         Block("주택",-w/2,w/2,-d/2,d/2,-.23f,h-.13f,dyes[k%7]);
-        Block("지붕",-w/2-.037f,w/2+.037f,-d/2-.037f,d/2+.037f,h-.13f,h,Roof36|roof);
-        B(0,h-.143f,0,w+.14f,.14f,d+.14f,0xF7DEBA);
+        Block("지붕",-w/2-.037f,w/2+.037f,-d/2-.037f,d/2+.037f,h-.13f,h,tile?Slate:(Roof36|roof));
+        B(0,h-.143f,0,w+.14f,.14f,d+.14f,tile?0x584339:0xF7DEBA);
         if(h>2.6f){
             float a=-d*.5f-.06f;
             float dx=w*.27f*(k%2==0?1:-1);
+            if(!kickWall){
             B(dx,1.106f,a,1.51f,2.21f,.109f,k%3==1?Deep:k%3==0?Blue37:0x7C3D25);
             B(dx,1.73f,a-.058f,1.29f,.6f,.052f,Glass|Sky);
             B(dx+.51f,1.07f,a-.10f,.062f,.26f,.052f,Light);
@@ -18,6 +19,10 @@ sealed partial class TailorStreet {
             Window(-dx*.78f,1.64f,a,Mathf.Min(w*.33f,2.2f),1.13f,true);
             B(dx,2.275f,a-.2f,1.86f,.097f,.56f,0x714D3D);
             Pipe(w*.466f,.01f,h-.28f,a,Metal|Copper);
+            }else{
+                B(0,.18f,a+.046f,w,.36f,.045f,Stone36|0xAE8561);
+                B(-1.78f,1.4f,a+.052f,2.62f,.104f,.022f,Enamel|Honey);
+            }
             if(h>4.98f)for(int j=-1;j<=1;j+=2)Window(w*.235f*j,h-1.39f,a,w*.32f,1.42f);
             if(k%3==0&&h>3.36f)AC(.04f,h-.68f,a);
             for(int s=-1;s<=1;s+=2){
@@ -33,14 +38,20 @@ sealed partial class TailorStreet {
                 var a=V(-w*.5f-.25f,h+.044f,s*(d*.5f+.31f));var b=a+X*(w+.5f);
                 var mid=V(a.x,h+r,0);var tip=V(b.x,h+r,0);
                 Q(a,b,tip,mid,Slate);Q(mid,tip,b,a,Slate);
-                Q(a,mid,V(a.x,h,0),a,0x8E785C,true);Q(b,V(b.x,h,0),tip,b,0x8E785C,true);
+                // Close both faces of both gables, including the underside of the eaves.
+                var foot=V(a.x,a.y,0);var end=V(b.x,b.y,0);
+                Q(a,mid,foot,a,Slate,true);Q(a,foot,mid,a,Slate,true);
+                Q(b,end,tip,b,Slate,true);Q(b,tip,end,b,Slate,true);
+                Line(a,mid,.077f,Slate,6);Line(b,tip,.077f,Slate,6);
+                B(0,h+.008f,s*(d*.25f+.155f),w+.5f,.072f,d*.5f+.31f,0x423D3B);
+                B(0,h+.043f,s*(d*.5f+.30f),w+.56f,.14f,.11f,Slate);
                 for(float f=0;f<=w+.51f;f+=.23f){
                     float bend=Mathf.Pow((f/(w+.5f))-.5f,2)*.63f;
                     Line(a+X*f+Y*bend,mid+X*f,.071f,k%2==0?0x384553:0x5B5047,5,false);
                 }
-                float len=Mathf.Sqrt(d*d*.25f+r*r);
-                var ob=Bound("기와지붕",0,h+r*.5f,s*d*.25f,w,.125f,len);
-                ob.transform.rotation=rot*Quaternion.Euler(s*Mathf.Atan2(r,d/2)*Mathf.Rad2Deg,0,0);
+                float len=(mid-a).magnitude;
+                var ob=Bound("기와지붕",0,h+r*.5f+.026f,s*(d*.25f+.155f),w+.5f,.125f,len);
+                ob.transform.rotation=rot*Quaternion.Euler(s*Mathf.Atan2(r-.044f,d/2+.31f)*Mathf.Rad2Deg,0,0);
             }
             Line(V(-w*.5f-.42f,h+r+.072f,0),V(w*.5f+.42f,h+r+.072f,0),.13f,Slate,7);
         }else{
@@ -128,7 +139,7 @@ sealed partial class TailorStreet {
         Villa37(28.27f,28.1f,4.14f,3.28f,18.51f,0,5,true,15.56f);
         Fence(V(25.39f,15.56f,23.71f),V(31.5f,15.56f,23.71f),Iron);
         Villa37(19,20.86f,5.57f,3.24f,11.6f,5,2,true,7.2f);
-        Villa37(29.52f,18,6.34f,6.12f,10.62f,1.3f,0,true,4.8f);
+        Villa37(29.52f,19.84f,6.34f,6.12f,10.62f,1.3f,0,true,4.8f,false,true);
         Villa37(35,25.26f,5.2f,7.99f,13.89f,-4,1,false,7.2f,true);
         Villa37(35.86f,8.45f,3.95f,9.82f,6.31f,0,6,true);
         Villa37(35.65f,-2.22f,4.01f,6.73f,4.8f,0,0,false,0,true);

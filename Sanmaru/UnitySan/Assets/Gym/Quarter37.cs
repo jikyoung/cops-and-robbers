@@ -53,7 +53,7 @@ sealed partial class TailorStreet {
         }
     }
     void Set37(){
-        group.name="창신동 봉제골 3.7";
+        group.name="창신동 봉제골 3.7.1";
         var sun=RenderSettings.sun;
         if(sun){
             sun.transform.rotation=Quaternion.LookRotation(V(6,-10,5));
@@ -73,7 +73,10 @@ sealed partial class TailorStreet {
     public void BuildQuarter(){
         Set37();Frame();
         Block("시장 골목",-38,38,-30,30,-1,0,Road36|0xB59583);
-        Block("윗골목",-38,38,14,30,-.5f,4.8f,Stone36|0xAB8A70);
+        // Leave a continuous return path under the dye-shop bridge.
+        Block("윗골목",-38,18,14,30,-.5f,4.8f,Stone36|0xAB8A70);
+        Block("윗골목",18,30.24f,15.56f,30,-.5f,4.8f,Stone36|0xAB8A70);
+        Block("윗골목",30.24f,38,14,30,-.5f,4.8f,Stone36|0xAB8A70);
         Block("전망대 마당",-38,3,19,30,4.8f,7.2f,Stone36|0xB18B73);
         Block("전망대 마당",7,38,19,30,4.8f,7.2f,Stone36|0xB18B73);
         Block("전망대 마당",3,7,19,30,4.8f,7.2f,Stone36|0xBE9B78);
