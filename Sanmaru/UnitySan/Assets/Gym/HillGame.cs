@@ -5,32 +5,43 @@ public partial class ParkourLab {
     bool _hill;
     int _gate36;
     static readonly Vector3[] Entry36={
-        new Vector3(20.9f,5.6f,-14.4f),new Vector3(-27.5f,0,-21),
-        new Vector3(21.25f,9.6f,18.5f),new Vector3(0,5.6f,-11.3f),
-        new Vector3(-28.5f,0,-5.43f),new Vector3(21.25f,0,-20.45f),
-        new Vector3(.61f,5.6f,4.4f)
+        new Vector3(-6,0,-24.5f),new Vector3(-6,0,-6.6f),new Vector3(8,4.8f,5.25f),
+        new Vector3(-13.65f,8.8f,3.65f),new Vector3(5,4.8f,13.92f),new Vector3(4,15.6f,24.6f),
+        new Vector3(-10.4f,9.2f,24.65f),new Vector3(14.93f,0,-12.5f),new Vector3(-21,0,-5.92f)
     };
-    static readonly float[] Faces36={-90,90,180,0,90,0,0};
-    static readonly string[] Spots36={"시장 지붕","외곽 순환길","채석장 놀이터","감나무 마당","청실 봉제","시장 아래","맞은벽"};
-    static readonly string[] Hints36={
-        "나무다리로 직진    /    민트 옥상 끝에서 Space로 건너뛰기",
-        "노란 선을 따라 시장 지나 왼쪽 계단으로    /    놀이터 뒤로 한 바퀴",
-        "정면 돌계단으로 내려가 지붕 끝에서 오른쪽으로",
-        "감나무 오른편을 지나 맞은벽 또는 주황 난간 계단으로",
-        "유리 다리 아래 공방 통과    /    오른쪽은 달동네, 왼쪽은 마당",
-        "매대 사이로 달려 왼쪽 골목으로    /    계단으로 마당 복귀",
-        "앞으로 달리다 주황 선에서 Space 유지    /    오른벽을 디딜 때 A"
-    };
+    static readonly float[] Faces36={0,49,90,0,0,180,90,0,-150};
+    static readonly string[] Spots36={"남문시장","재단실","봉제실","공장 옥상","전망대 입구","정상","서쪽 옥상","철교 아래","감나무 마당"};
+    string Guide37(){
+        var p=Selected.Position; float x=p.x,y=p.y,z=p.z;
+        if(z>18.5f&&x>-5.6f&&x<11){
+            if(y>15.32f)return "정상에서 동쪽 철교로 건너가면 염색집 옥상까지 내려갈 수 있어요";
+            if(y<7.6f&&x>3&&z<21)return "표지판 앞에서 왼쪽으로 꺾어 주황색 나선계단을 따라가세요";
+            return "나선계단을 한 바퀴 돌아 난간이 끝나는 곳에서 안쪽으로";
+        }
+        if(z>18.5f&&x<-5.6f)return "민트색 옥상 끝에서 주황색 전망대 중간 발판으로 달려서 점프";
+        if(z>=13.6f&&y<7.55f)return "전망대 표지판 쪽 돌계단을 올라 왼쪽으로";
+        if(z>=10&&x>18&&y>8.45f)return "윗집 계단과 철교는 전망대 정상으로, 아래쪽은 염색집으로";
+        if(x<-16.2f&&y<4.8f)return "공장 옆문으로 들어가거나 감나무 옆 골목 계단을 따라 윗길로";
+        if(x>18.7f&&y>3.7f)return "창가 계단을 올라 옥상으로   /   짧은 철교를 건너 봉제실로";
+        if(x>11.7f&&x<16&&z>-5.33f&&z< -2.5f)return "공장 쪽으로 돌아 Space를 길게 눌러 차양으로   /   놓았다 다시 눌러 옆창으로";
+        if(x>12&&y<4.6f)return "철교 아래로 직진하면 전망대 방향   /   바깥 철계단은 염색집으로";
+        if(y>=8.46f&&x>=-16.3f)return "서쪽 옥상 주황 선에서 Shift + Space로 건너뛰기   /   북쪽은 전망대";
+        if(x<-17.7f&&z>6&&y>6)return "북쪽 옥상 끝에서 건너뛴 뒤 오른쪽 지붕으로   /   주황 선이 도약 지점";
+        if(y>=4.53f)return "뒷문은 전망대, 안쪽 계단은 옥상, 동쪽 철교는 염색집으로";
+        if(z<-10)return "정면 청실봉제 셔터 안으로 달려 들어가 오른쪽 계단을 올라요";
+        if(y>=2.15f)return "중층에서 왼쪽으로 돌아 계단을 한 번 더 오르면 봉제실이에요";
+        return "재단실 중앙 계단을 두 번 올라 봉제실로   /   양옆은 골목으로";
+    }
     void EnterHill(string[] args,int test){
         _hill=true;_checking=test>=0;_follow=_firstPerson=_dual=_map=false;
         var old=shutter.transform.parent.gameObject;
         var city=new TailorStreet(old.GetComponent<MeshRenderer>().sharedMaterial,signPaint);
         old.SetActive(false);runLane.SetActive(false);
-        city.BuildHill();
+        city.BuildQuarter();view.farClipPlane=200;
         shutter=null;
         foreach(var player in _players)player.SetContacts(null,city.Ledges);
         HillStart(0,1);
-        Debug.Log("HILL READY 3.6 Tiger + Magpie / "+city.Village.GetComponentsInChildren<Collider>().Length+" colliders");
+        Debug.Log("HILL READY 3.7 Tiger + Magpie / "+city.Village.GetComponentsInChildren<Collider>().Length+" colliders");
         int perf=Array.IndexOf(args,"-hillBench");
         if(perf>=0){_checking=true;SetPacing(true);StartCoroutine(HillBench());}
         else if(test>=0)StartCoroutine(HillVerify(args[test+1]));
@@ -40,7 +51,7 @@ public partial class ParkourLab {
         _gate36=index;_who=role;_chase=_started=_caught=_rear=_over=_map=_settings=false;
         _cursorReleased=false;_lookOffset=_lookVertical=_noteTime=0;
         ClearHands();ApplyLevel(FinalLevel);
-        _yaw=Faces36[index];_pitch=_firstPerson?4:index==0?16:12;
+        _yaw=Faces36[index];_pitch=_firstPerson?4:index==5?37:index==0?5:index==4?1:11;
         _snap=true;Reframe();HideBody(-1);
         for(int i=0;i<2;i++){
             var p=_players[i];
@@ -79,15 +90,15 @@ public partial class ParkourLab {
     void HillMap(bool on){
         _map=on;_snap=true;
         RenderSettings.fog=!on;
-        QualitySettings.shadowDistance=on?122:40;
+        QualitySettings.shadowDistance=on?146:42;
         if(on){Grab(false);_beforeMap36=_hide;_hide=false;}else _hide=_beforeMap36;
         CameraStep(0);
     }
     void HillCamera(){
         view.orthographic=true;
-        view.orthographicSize=_hide?Mathf.Max(22.25f,36.1f/view.aspect):Mathf.Max(29.2f,38.35f/view.aspect);
-        var q=Quaternion.Euler(_hide?31:53,0,0);
-        view.transform.SetPositionAndRotation(new Vector3(0,_hide?5.92f:5,.5f)+q*Vector3.back*88,q);
+        view.orthographicSize=_hide?Mathf.Max(26.4f,36.95f/view.aspect):Mathf.Max(35.75f,43f/view.aspect);
+        var q=Quaternion.Euler(_hide?33:58,0,0);
+        view.transform.SetPositionAndRotation(new Vector3(0,_hide?7.24f:6.75f,0)+q*Vector3.back*88,q);
     }
     Vector2 HillPixel(Vector3 pt){
         var p=view.WorldToViewportPoint(pt);
@@ -109,44 +120,47 @@ public partial class ParkourLab {
     void HillOverlay(){
         if(_lobby||_linked){DuelPanel();return;}
         if(_map){
-            var corners=new[]{new Vector3(-28.5f,0,-21),new Vector3(28.5f,0,-21),new Vector3(28.5f,0,4),new Vector3(28.5f,9.6f,19),new Vector3(28.5f,9.6f,22.4f),new Vector3(-28.5f,9.6f,22.4f),new Vector3(-28.5f,9.6f,19),new Vector3(-28.5f,0,4)};
-            for(int k=0;k<corners.Length;k++)HillPath(corners[k],corners[(k+1)%corners.Length],Gold);
-            var bend=new Vector3(21.25f,5.6f,-14.4f);
-            HillPath(Entry36[2],new Vector3(21.25f,5.6f,9),Mint);
-            HillPath(new Vector3(21.25f,5.6f,9),bend,Mint);
-            HillPath(bend,new Vector3(1,5.6f,-14.4f),Mint);
-            HillPath(new Vector3(1,5.6f,-14.4f),new Vector3(-3,5.6f,-14.4f),Mint);
-            HillPath(new Vector3(-4.5f,4.56f,-14.4f),new Vector3(-12.5f,4.56f,-14.4f),Mint);
-            HillPath(new Vector3(-14,3.4f,-14.4f),new Vector3(-19,3.4f,-14.4f),Mint);
-            HillLabel(new Vector3(-5,6,0),"4   감나무 마당");
-            HillLabel(new Vector3(-19,5,1),"5   청실 봉제");
-            HillLabel(new Vector3(0,10,18),"3   놀이터");
-            HillLabel(new Vector3(16,5,0),"6   시장 아래");
-            HillLabel(new Vector3(16,5,-10),"1   지붕 다리");
-            HillLabel(new Vector3(-9,4,-10.1f),"달동네 옥상");
-            HillLabel(new Vector3(-4,7,11),"7   맞은벽");
+            var path=new[]{Entry36[0],new Vector3(-6,0,-4),new Vector3(1,2.4f,-4),
+                new Vector3(8,2.4f,-4),Entry36[2],new Vector3(5,4.8f,8),Entry36[4],new Vector3(5,7.2f,19.6f)};
+            for(int j=1;j<path.Length;j++)HillPath(path[j-1],path[j],Mint,4);
+            var p=path[path.Length-1];
+            for(int j=1;j<=24;j++){
+                float a=j*Mathf.PI/12; var q=new Vector3(4-5*Mathf.Sin(a),7.2f+j*.35f,24.6f-5*Mathf.Cos(a));
+                HillPath(p,q,Mint,3);p=q;
+            }
+            HillPath(p,Entry36[5],Mint,3);
+            var cut=new[]{Entry36[7],new Vector3(15,0,4),new Vector3(15,4.8f,14.45f),Entry36[4]};
+            for(int j=1;j<cut.Length;j++)HillPath(cut[j-1],cut[j],Gold,4);
+            HillPath(new Vector3(4,15.6f,26.9f),new Vector3(22.68f,15.6f,26.9f),Gold,4);
+            HillPath(new Vector3(22.68f,15.6f,26.9f),new Vector3(22.68f,8.8f,9),Gold,4);
+            HillPath(new Vector3(-14,8.8f,10),new Vector3(-21,7.6f,10),Mint,4);
+            HillPath(new Vector3(-21,7.6f,10),new Vector3(-21,8.25f,21.5f),Mint,4);
+            HillPath(new Vector3(-21,8.25f,21.5f),new Vector3(-11,9.2f,24.6f),Mint,4);
+            HillPath(Entry36[6],new Vector3(-1,9.4f,24.6f),Mint,4);
+            for(int i=0;i<Entry36.Length;i++)HillLabel(Entry36[i]+(i==4?Vector3.left*5:i==0?Vector3.left*7:i==5?Vector3.left*4:i==6?Vector3.left*5:i==7?Vector3.right*4:Vector3.left*2.5f),(i+1)+"  "+Spots36[i]);
+            HillLabel(new Vector3(25,8.8f,4),"쪽빛 염색집");
             var mark=HillPixel(Selected.Position);
             Panel(mark.x-10,mark.y-10,20,20,Light,10);Panel(mark.x-7,mark.y-7,14,14,Color.red,7);
             Panel(18,19,191,182,Navy);
-            Text(34,28,169,30,"감나무 고개   3.6",20,Light,true);
-            Text(34,63,160,26,"1   지붕 연결로",16,Mint,true);
-            Text(34,93,165,26,"2   외곽 순환길",16,Gold,true);
+            Text(34,28,169,30,"창신동 봉제골  3.7",20,Light,true);
+            Text(34,63,160,26,"공장 안 · 옥상",16,Mint,true);
+            Text(34,93,165,26,"골목 · 동쪽 철교",16,Gold,true);
             Text(34,124,162,25,"H   조감도",15,Light);
             Text(34,155,162,25,"M   달리기로 복귀",15,Light);
             return;
         }
         Panel(20,19,325,53,Navy);
         Panel(20,19,5,53,Accent,3);
-        Text(38,21,151,48,"감나무 고개   3.6",18,Light,true);
-        Text(190,21,155,48,_gate36+1+"   "+Spots36[_gate36],16,Accent,true);
+        Text(36,21,157,48,"창신동 봉제골  3.7",18,Light,true);
+        Text(198,21,145,48,_gate36+1+"   "+Spots36[_gate36],16,Accent,true);
         Panel(W-277,19,257,53,Navy);
         Text(W-260,21,140,48,"Tab   "+_names[_who],16,Accent,true);
         Right(W-132,21,94,48,_fpsText,15,Light,true);
         if(Selected.Speed<.3f){
             Panel(20,H-118,641,98,Navy,11);
-            Text(37,H-111,608,27,Hints36[_gate36],17,Accent,true);
-            Text(37,H-79,614,23,"1  다리    2  외곽    3  놀이터    4  마당    5  공장    6  시장    7  맞은벽",15,Light,true);
-            Text(37,H-51,610,24,"Shift  달리기    Space  점프·매달리기    F  넘기    G  전체 화면    N  1대1",14,Sub);
+            Text(37,H-111,608,27,Guide37(),17,Accent,true);
+            Text(37,H-79,624,23,"1 시장   2 재단실   3 봉제실   4 옥상   5 전망대   6 정상   7 서쪽   8 철교   9 마당",14,Light,true);
+            Text(37,H-51,610,24,"WASD  이동    Shift  달리기    Space  점프·매달리기    F  넘기    G  전체 화면    N  1대1",14,Sub);
         }
         Panel(W-291,H-60,271,40,Navy);
         Text(W-276,H-60,255,40,"M  지도     R  재시작     H  숨기기",15,Light,true);

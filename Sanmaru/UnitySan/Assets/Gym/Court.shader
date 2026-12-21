@@ -109,23 +109,22 @@ Shader "Training/Court" {
                 paint*=shade*(1.-stain*.27);
                 paint*=lerp(float3(.89,.897,1.125),float3(1.125,1.016,1.017),Grain(floor(cells)));
              }
-             if(code>9.5 && p.y>5.5){
-                float around=length(p.xz-float2(-1.4,-.1))-2.29;
-                float d=min(min(abs(9-p.z),abs(abs(p.x)-10)),abs(around));
-                float2 gate=abs(p.xz-float2(-7.68,.7));
-                d=min(d,length(float2(gate.x,gate.y-1.95)));
-                d=min(d,length(max(abs(float2(abs(p.x)-6.36,p.z+5.5))-float2(2.27,.30),0.)));
-                ao*=.58+.42*smoothstep(0.,1.35,d);
-             }
-             if(code>9.5 && p.y<.055){
-                float2 a=abs(p.xz-float2(0,1))-float2(10,8);
-                float edge=min(length(max(a,0)),min(abs(abs(p.x)-31.8),abs(p.z+25.5)));
-                edge=min(edge,min(abs(abs(p.x)-25),abs(p.z+17)));
-                ao*=.60+.40*smoothstep(0,1.18,edge);
+             if(code>9.5 && p.y<.055) {
+                float2 a=abs(p.xz-float2(-2,2))-float2(14,12);
+                float d=length(max(a,0.));
+                ao*=.66+.34*smoothstep(0,1.35,d);
                 paint*=1.-.055*sin(p.z*.67+sin(1.73*p.x));
              }
           }
       }
+      if(code>10.5 && code<11.5)o.Emission=paint*1.6;
+      if(code>11.5){
+         float2 t=p.xz*float2(.53,3.13);t.x+=floor(t.y)*.53;
+         paint*=.93+.11*Grain(floor(t))-.13*step(.943,frac(t.y))*fade;
+      }
+      float2 b=abs(p.xz-float2(-2,2))-float2(13.91,11.9);
+      float2 e=abs(p.xz-float2(24.5,6))-float2(5.43,7.8);
+      if(p.y<8.56 && (max(b.x,b.y)<0. || max(e.x,e.y)<0.))o.Emission+=paint*float3(.205,.152,.113)*ao;
       float grainFade=1-smoothstep(.009,.039,max(length(ddx(uv)),length(ddy(uv))));
       float wash=.95+.05*saturate(p.y*2);
       o.Albedo=paint*(1+speck*fade*grainFade)*ao*wash;

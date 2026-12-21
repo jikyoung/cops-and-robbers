@@ -2,20 +2,30 @@ using UnityEngine;
 using System.Collections;
 using System.IO;
 public partial class ParkourLab {
-    void HillRun(float x,float z,float y,string label,int max=620,bool autoJump=false){
-        int blocked=0;
-        bool there=false;
-        float lowest=100;
+    bool Travel37(float x,float z,float y,string label,int jump=0,float limit=0,int max=360){
+        int blocked=0;bool there=false,fired=false;float lowest=100;
         for(int j=0;j<max;j++){
             var p=Selected.Position;
             var v=new Vector3(x-p.x,0,z-p.z);
-            if(v.magnitude<.135f){there=true;break;}
-            bool press=autoJump&&Selected.grounded&&p.x< -1.95f&&p.x> -3.15f;
-            Drive(Quaternion.Euler(0,-_basis,0)*v.normalized,true,press,false,Dt);
+            if(v.magnitude<.18f){there=true;break;}
+            bool press=!fired&&jump!=0&&Selected.grounded&&(jump==1?p.x>=limit:jump==2?p.z>=limit:p.x<=limit);
+            fired|=press;
+            _yaw=Mathf.Atan2(v.x,v.z)*Mathf.Rad2Deg;
+            Drive(Vector3.forward,true,press,false,Dt);
             lowest=Mathf.Min(lowest,Selected.Position.y);
             if(Physics.CheckSphere(view.transform.position,.032f,RunnerMotor.Ground))blocked++;
         }
-        Check(there&&Mathf.Abs(y-Selected.Position.y)<.32f&&blocked==0,label+" minY="+lowest.ToString("F2")+" cameraHits="+blocked);
+        bool ok=there&&Mathf.Abs(y-Selected.Position.y)<.34f&&(jump==0||fired);
+        Check(ok&&blocked==0,label+" minY="+lowest.ToString("F2")+" cameraHits="+blocked);
+        return ok;
+    }
+    bool Spiral37(string key,int start=0){
+        for(int j=start+1;j<=24;j++){
+            float a=j*15f,d=a*Mathf.Deg2Rad;
+            float y=a<78?7.2f+2.2f*a/78:a<102?9.4f:a<260?9.4f+(a-102)*3.4f/158:a<342?12.8f+(a-260)*2.8f/82:15.6f;
+            if(!Travel37(4-5*Mathf.Sin(d),24.6f-5*Mathf.Cos(d),y,key+" winding "+j,0,0,85))return false;
+        }
+        return Travel37(4,24.6f,15.6f,key+" summit");
     }
     IEnumerator HillVerify(string folder){
         _hz=60;_hide=false;
@@ -30,53 +40,57 @@ public partial class ParkourLab {
                 Check(Selected.grounded&&Selected.Model.gameObject.activeSelf&&!Opponent.Model.gameObject.activeSelf&&
                     (Selected.Position-Entry36[i]).magnitude<.12f&&!Physics.CheckSphere(view.transform.position,.05f,RunnerMotor.Ground),
                     key+" start "+(i+1));
-                if(role==1||i==0||i==2||i==3)yield return HillShot(folder,key+"-"+(i+1));
+                if(role==1||i==0||i==1||i==4||i==5)yield return HillShot(folder,key+"-"+(i+1));
             }
+            bool Go(float x,float z,float y,string s,int jump=0,float limit=0)=>Travel37(x,z,y,key+" "+s,jump,limit);
             HillStart(0,role);
-            HillRun(.4f,-14.4f,5.6f,key+" bridge");
-            Check(Selected.grounded&&Selected.jumps==0,key+" dry crossing");
-            HillRun(-10,-14.4f,4.56f,key+" roof jump",200,true);
-            Check(Selected.jumps==1,key+" one jump");
-            HillStart(1,role);
-            HillRun(28.5f,-21,0,key+" south");
-            HillRun(28.5f,22.35f,9.6f,key+" east");
-            HillRun(-28.5f,22.35f,9.6f,key+" north");
-            HillRun(-28.5f,-21,0,key+" west");
-            HillRun(-27.5f,-21,0,key+" loop");
-            HillStart(1,role);
-            HillRun(-28.5f,22.35f,9.6f,key+" reverse west");
-            HillRun(28.5f,22.35f,9.6f,key+" reverse north");
-            HillRun(28.5f,-21,0,key+" reverse east");
-            HillRun(-27.5f,-21,0,key+" reverse south");
+            Go(-6,-4,0,"market to shutter");Go(8,-4,2.4f,"mezzanine");Go(8,5.5f,4.8f,"sewing room");
+            Go(5,9,4.8f,"back");Go(5,14.42f,4.8f,"uphill door");
+            Go(5,19.66f,7.2f,"tower entrance");Go(4,19.6f,7.2f,"tower start");
+            bool onTop=Spiral37(key);
+            Check(onTop&&Selected.grounded&&Selected.jumps==0,key+" continuous no-jump ascent");
+            if(onTop){
+                _yaw=124;_pitch=16;_snap=true;CameraStep(0);yield return HillShot(folder,key+"-summit");
+                Go(4,26.9f,15.6f,"overlook");Go(22.68f,26.9f,15.56f,"skybridge");
+                Go(22.68f,8.7f,8.8f,"down to dye roof");
+            }
             yield return null;
-            HillStart(2,role);
-            HillRun(21.25f,-14.4f,5.6f,key+" playground to market");
-            HillRun(2,-14.4f,5.6f,key+" market to roof");
-            HillStart(2,role);
-            HillRun(21.25f,6.85f,5.6f,key+" cut through");
-            HillRun(1.7f,6.85f,5.6f,key+" market to square");
-            HillRun(-18.15f,6.85f,5.6f,key+" square to workshop");
-            HillStart(3,role);HillRun(3.6f,6.4f,5.6f,key+" court");
-            HillRun(7.5f,7.3f,5.6f,key+" turn");
-            HillRun(7.5f,17.5f,9.6f,key+" play");
-            HillStart(4,role);HillRun(-13,-5.43f,0,key+" factory");
-            HillStart(5,role);HillRun(21.25f,3.95f,0,key+" stalls");
-            HillRun(16.4f,4.1f,0,key+" exit");
-            HillRun(16.15f,-6.31f,0,key+" underpass return");
-            HillRun(12.5f,-6.31f,0,key+" stair foot");
-            HillRun(12.5f,6.85f,5.6f,key+" stairs to square");
-            HillStart(6,role);
-            bool hit=false,aim=false;
-            for(int f=0;f<165;f++){
-                var p=Selected.Position;
-                bool jump=!hit&&p.z>=7.46f;hit|=jump;
-                aim|=Selected.Ticking&&Selected.TicAge>.088f;
-                TickHill(aim,jump,hit);
-                if(Selected.climbs>0)break;
+            HillStart(2,role);Go(23.8f,5.12f,4.8f,"low bridge");Go(24.5f,.5f,4.8f,"dye");
+            Go(26.83f,.5f,4.8f,"dye stair");Go(26.83f,11.25f,8.8f,"dye roof");
+            Go(24.72f,11.58f,8.8f,"cross landing");Go(24.72f,8.74f,8.8f,"upper approach");Go(22.68f,8.91f,8.8f,"stair foot");Go(22.68f,26.9f,15.56f,"up to east home");Go(4,26.9f,15.6f,"back via bridge");Go(4,24.6f,15.6f,"top from east");
+            HillStart(2,role);Go(4.43f,6.21f,4.8f,"atrium");Go(4.42f,1.45f,4.8f,"balcony");Go(1,1.42f,4.8f,"roof stair");
+            Go(1,13,8.8f,"factory roof");Go(-13.75f,13,8.8f,"roof west");Go(-13.75f,10,8.8f,"takeoff");
+            Go(-23.63f,10,7.6f,"over lane",-1,-15.21f);Go(-21.98f,21.23f,8.25f,"over wall",2,13.43f);
+            Go(-13,21.39f,9.19f,"over steps",1,-18.65f);Go(-13,24.61f,9.19f,"above hillside");
+            Go(-1.03f,24.6f,9.4f,"mid landing",1,-7.64f);Spiral37(key+" roof",6);
+            Check(Selected.jumps==4&&Selected.grounded,key+" four roof jumps");
+            yield return null;
+            HillStart(7,role);Go(14.96f,3.7f,0,"underpass");Go(14.96f,14.1f,4.8f,"east approach");
+            Go(14.08f,20,7.2f,"east garden");
+            HillStart(7,role);Go(17.35f,-10,0,"outer foot");Go(17.35f,2.83f,4.8f,"outer steps");Go(23.5f,2.83f,4.8f,"dye side");
+            Go(23.5f,15,4.8f,"rear dye exit");
+            HillStart(1,role);Go(14.9f,-6.8f,0,"cut through");
+            HillStart(8,role);Go(-21,.43f,0,"repair shop");Go(-12.51f,.56f,0,"west to workshop");
+            Go(-21,.43f,0,"back inside"); Go(-21,4.83f,0,"north of house");
+            HillStart(7,role);Go(15.49f,-3.94f,0,"window alley");
+            _yaw=-90;
+            for(int i=1;i<=2;i++){
+                int inside=0;
+                for(int j=0;j<114;j++){
+                    Drive(Vector3.forward,true,j==0,false,Dt,true);
+                    if(Physics.CheckSphere(view.transform.position,.032f,RunnerMotor.Ground))inside++;
+                    if(i==1&&Selected.climbs==1)break;
+                    if(i==2&&Selected.grounded&&Selected.Position.x<11.49f&&Selected.Position.y>2.34f)break;
+                }
+                bool entered=i==1?Selected.climbs==1&&Selected.Position.x<14.2f:Selected.Position.x<11.49f&&(Selected.jumps>0||Selected.climbs==2);
+                Check(entered&&Selected.grounded&&Mathf.Abs(Selected.Position.y-1.2f*i)<.13f&&inside==0,key+(i==1?" awning mantle":" inside window")+" hits="+inside+" climbs="+Selected.climbs+" jumps="+Selected.jumps);
+                for(int j=0;j<5;j++)Drive(Vector3.zero,false,false,false,Dt);
             }
-            Check(Selected.climbs>0&&Selected.ticCount>0,key+" cross-wall kicks="+Selected.ticCount+" climbs="+Selected.climbs);
-            HillStart(0,role);
-            Check(Selected.jumps==0&&Selected.climbs==0&&Selected.grounded&&Selected.Speed==0,key+" reset");
+            Go(8,-4.02f,2.4f,"window to mezzanine");Go(8,5.55f,4.8f,"window to sewing");
+            HillStart(3,role);Go(-13.65f,12.94f,8.8f,"roof turn");Go(1,12.94f,8.8f,"return roof stair");Go(1,1.81f,4.8f,"down inside");
+            Go(4.49f,1.83f,4.8f,"bypass stair");Go(4.49f,6.35f,4.8f,"return gallery");Go(8,6.32f,4.8f,"stair head");Go(8,-4,2.4f,"down to sorting");Go(-6,-4,0,"down to hall");Go(-6,-18,0,"back to street");
+            HillStart(4,role);Go(5,19.7f,7.2f,"tower photo");_pitch=8;_yaw=-72;_snap=true;CameraStep(0);yield return HillShot(folder,key+"-steps");
+            HillStart(0,role);Check(Selected.jumps==0&&Selected.climbs==0&&Selected.grounded&&Selected.Speed==0,key+" reset");
             yield return null;
         }
         Debug.Log("HILL CHECKS failures="+_fails);

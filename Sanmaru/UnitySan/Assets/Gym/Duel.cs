@@ -123,7 +123,7 @@ public partial class ParkourLab
             _yaw=0;_pitch=12;Reframe();
             for(int i=0;i<2;i++){
                 var p=_players[i];p.Model.gameObject.SetActive(true);
-                p.ResetAt(new Vector3(21.25f,5.6f,i==0?-14.4f:-8.74f));
+                p.ResetAt(new Vector3(-6,0,i==0?-26f:-20.34f));
                 p.Draw(0);
             }
             _players[0].Ignore(_players[1]);
@@ -145,7 +145,7 @@ public partial class ParkourLab
     }
     void WriteFrame(){
         var a=_send;
-        a[0]=_hill?603600:Schema;a[1]=_pin;a[2]=_linked?_match:0;a[3]=_who;
+        a[0]=_hill?603700:Schema;a[1]=_pin;a[2]=_linked?_match:0;a[3]=_who;
         a[4]=_linked?_left:0;a[5]=_linked?_countdown:0;a[6]=_linked&&_over?(_caught?2:1):0;a[7]=_touch;
         if(_linked)Selected.Snapshot(a);else Array.Clear(a,8,a.Length-8);
         Buffer.BlockCopy(a,0,_outData,0,Bytes);_stream.Write(_outData,0,Bytes);
@@ -155,8 +155,8 @@ public partial class ParkourLab
         for(int i=0;i<a.Length;i++)if((float.IsNaN(a[i])||float.IsInfinity(a[i]))||i>=2&&Mathf.Abs(a[i])>1000000)return false;
         if(a[2]!=(int)a[2]||a[3]!=(int)a[3]||a[4]<0||a[4]>60||a[5]<0||a[5]>3||a[6]<0||a[6]>2)return false;
         for(int i=8;i<46;i++)if(Mathf.Abs(a[i])>(i==11?181f:100f))return false;
-        if(a[0]!=(_hill?603600:Schema)||a[1]!=_pin||a[3]<0||a[3]>1)return false;
-        if(_hill ? Mathf.Abs(a[8])>33||a[9]<-5||a[9]>22||Mathf.Abs(a[10])>27 :
+        if(a[0]!=(_hill?603700:Schema)||a[1]!=_pin||a[3]<0||a[3]>1)return false;
+        if(_hill ? Mathf.Abs(a[8])>39||a[9]<-5||a[9]>22||Mathf.Abs(a[10])>33 :
            a[8]<-20||a[8]>33||a[9]<-5||a[9]>19||a[10]<-12||a[10]>53)return false;
         _minZ=Mathf.Min(_minZ,a[10]);_netFrames++;
         if(_hosting&&!_linked)NewMatch(0,1);
