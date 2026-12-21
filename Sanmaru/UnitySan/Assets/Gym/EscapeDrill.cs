@@ -25,7 +25,8 @@ public sealed partial class RunnerMotor
 
 public partial class ParkourLab
 {
-    static readonly int[] Gaps={2,3,5};
+    static readonly float[] Gaps={2,3,5,2.5f};
+    static readonly int[] GapOrder={0,3,1,2};
     const float EscapeTime=10;
     const int FinalLevel=2;
     bool EscapeDrill=>_drill==4;
@@ -113,7 +114,7 @@ public partial class ParkourLab
     bool EscapeKeys(float dt){
         if(Down(KeyCode.Tab)||Down(KeyCode.R)||Down(KeyCode.J)||(_who==0&&Down(KeyCode.K))||Down(KeyCode.L)){
             if(_who==0&&Down(KeyCode.K))_rivalWall=!_rivalWall;
-            StartEscape(Down(KeyCode.Tab)?1-_who:_who,Down(KeyCode.J)?(_gapIndex+1)%3:_gapIndex,
+            StartEscape(Down(KeyCode.Tab)?1-_who:_who,Down(KeyCode.J)?GapOrder[(System.Array.IndexOf(GapOrder,_gapIndex)+1)%4]:_gapIndex,
                 Down(KeyCode.L)?(_level+1)%4:_level);
             return true;
         }

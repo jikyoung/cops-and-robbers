@@ -116,7 +116,7 @@ public partial class ParkourLab : MonoBehaviour
     }
     RunnerMotor Selected=>_players[_who];
     Tuning Active=>Selected.tuning;
-    const string Prefix="sanmaru.chase.v354.";
+    const string Prefix="sanmaru.chase.v355.";
     void Start()
     {
         var args=Environment.GetCommandLineArgs();
@@ -143,9 +143,9 @@ public partial class ParkourLab : MonoBehaviour
         Signs();_dual=false;_follow=false;Restart(0);
         bool autoLink=Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0;
         if(!_checking&&!autoLink){
-            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-354.jsonl"));
-            StartEscape(1,1,FinalLevel);
-            Debug.Log("V354 READY station="+_station+" runner="+_who+" course="+_drill);
+            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-355.jsonl"));
+            _manual355=true;_rivalWall=false;StartEscape(0,0,FinalLevel);
+            Debug.Log("V355 READY station="+_station+" runner="+_who+" course="+_drill+" hands="+Hands+" gap="+Gaps[_gapIndex]);
         }
         if(Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0)AutoDuel(Array.IndexOf(args,"-duelTestHost")>=0);
         else if(_profileRun)StartCoroutine(ProfileTrack(args[trial+1],args));
@@ -172,7 +172,7 @@ public partial class ParkourLab : MonoBehaviour
     void Note(string msg){_note=msg;_noteTime=1.65f;}
     void Restart(int n)
     {
-        EndDrill();
+        EndDrill();ClearHands();
         ApplyLevel(FinalLevel);
         _roofDrill=_rear=_chase=false;_lookOffset=_lookVertical=0;_cursorReleased=false;
         _map=false;
@@ -252,7 +252,11 @@ public partial class ParkourLab : MonoBehaviour
     {
         bool moving=Input.GetKey(KeyCode.W)||Input.GetKey(KeyCode.S)||Input.GetKey(KeyCode.A)||Input.GetKey(KeyCode.D)||
             Input.GetKey(KeyCode.UpArrow)||Input.GetKey(KeyCode.DownArrow)||Input.GetKey(KeyCode.RightArrow)||Input.GetKey(KeyCode.LeftArrow);
+        // No attack on a menu click. During mouse look the pointer is locked to the game.
+        bool clicked=Input.GetMouseButtonDown(0)&&(_started||moving)&&
+            (Cursor.lockState==CursorLockMode.Locked||_hide||!HudPoint355());
         CameraInput(dt,moving);
+        if(clicked||Down(KeyCode.Z)&&(_started||moving))QueueHand();
         float dx=ReadDirection(KeyCode.D,KeyCode.RightArrow,KeyCode.A,KeyCode.LeftArrow,ref _lastHorizontal);
         float dz=ReadDirection(KeyCode.W,KeyCode.UpArrow,KeyCode.S,KeyCode.DownArrow,ref _lastVertical);
         Drive(new Vector3(dx,0,dz),Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),Down(KeyCode.Space),Down(KeyCode.F),dt,Input.GetKey(KeyCode.Space));
@@ -271,6 +275,7 @@ public partial class ParkourLab : MonoBehaviour
         if(_drill>=0&&Down(KeyCode.Escape)&&Cursor.lockState==CursorLockMode.Locked){
             Grab(false);_cursorReleased=true;return;
         }
+        if(Down(KeyCode.C)&&_chase&&!_settings&&!_map){SwitchHands();return;}
         if(Keys351(dt))return;
         if(Down(KeyCode.Escape))
         {
@@ -380,6 +385,7 @@ public partial class ParkourLab : MonoBehaviour
         var a=_players[0].Position;var b=_players[1].Position;
         Shader.SetGlobalVector("_FeetA",_chase||_dual||_who==0?a:Vector3.down*40);Shader.SetGlobalVector("_FeetB",_chase||_dual||_who==1?b:Vector3.down*40);
         view.orthographic=_map;
+        if(EscapeDrill&&_caught&&!_map&&ContactView355(a,b))return;
         if(_map||_dual||_follow)HideBody(-1);
         else {ActionCamera(dt);return;}
         if(_map){

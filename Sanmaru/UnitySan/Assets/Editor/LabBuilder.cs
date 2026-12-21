@@ -135,8 +135,8 @@ public static class LabBuilder
     {
         if (!File.Exists(ScenePath)) Bake();
         PlayerSettings.companyName="Villa Studio";
-        PlayerSettings.productName="Sanmaru354";
-        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"games.villa.sanmaru354");
+        PlayerSettings.productName="Sanmaru355";PlayerSettings.bundleVersion="3.5.5";
+        PlayerSettings.SetApplicationIdentifier(UnityEditor.Build.NamedBuildTarget.Standalone,"games.villa.sanmaru355");
         PlayerSettings.defaultScreenWidth=1280; PlayerSettings.defaultScreenHeight=720;
         // Use screen points in a macOS window, so a maximized 2x desktop
         // does not also rasterize the control panel at 4K.
@@ -145,7 +145,7 @@ public static class LabBuilder
         PlayerSettings.resizableWindow=true;PlayerSettings.runInBackground=true;
         AssetDatabase.SaveAssets();
         var report=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
-            scenes=new[]{ScenePath},locationPathName=Path.GetFullPath("../Sanmaru354.app"),
+            scenes=new[]{ScenePath},locationPathName=Path.GetFullPath("../Sanmaru355.app"),
             target=BuildTarget.StandaloneOSX, options=BuildOptions.None
         });
         Debug.Log("ParkourLab "+report.summary.result+" errors="+report.summary.totalErrors+" bytes="+report.summary.totalSize);

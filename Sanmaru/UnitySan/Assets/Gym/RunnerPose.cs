@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-public sealed class RunnerPose
+public sealed partial class RunnerPose
 {
     public readonly Transform model;
     readonly AnimationClip _walk,_run;

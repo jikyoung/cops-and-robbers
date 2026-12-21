@@ -58,7 +58,7 @@ public partial class ParkourLab
             if(Button(left+222,top+119,189,43,"Tab   역할 바꾸기",false,Light,16))StartRound(1-_who,_lane);
         }
         string key=hunter?"검거":"도주";
-        string msg=hunter?"상대를 1.35m 안에서 0.16초 따라붙으면 자동 검거":"60초 동안 거리를 벌리세요. 벽과 골목에서 시야를 끊을 수 있어요";
+        string msg=Hands?HandTip355():hunter?"상대를 1.35m 안에서 0.16초 따라붙으면 자동 검거":"60초 동안 거리를 벌리세요. 벽과 골목에서 시야를 끊을 수 있어요";
         var p=Selected.Position;
         if(!_started){key="Shift + W";msg=hunter?"움직이면 시작    /    까치에게 1.35m 이내로 0.16초 붙으면 자동 검거":"움직이면 시작    /    60초 동안 호랑이와 거리를 벌리세요";}
         else if(Selected.OnWall){key=Selected.WallStatus;msg="Space 유지   올라서기      A / D + Space   벽차기";}
@@ -92,9 +92,10 @@ public partial class ParkourLab
         }
         if(_rear){key="뒤돌아보기";msg="이동 방향은 그대로예요. 키를 놓으면 다시 앞을 봅니다.";}
         if(_noteTime>0)msg=_note;
-        float row=p.z>16.1f&&p.z<28.1f&&p.y<.9f&&p.x<5?184:H-112;
+        float row=H-112;
         if(_started&&_near<2.65f&&_seen){key=hunter?"검거 거리":"접근 경보";msg=hunter?"놓치지 않게 한 걸음 더 붙으세요":"호랑이가 가까워요. 방향을 바꾸거나 높이를 이용하세요";}
         ContactText(Selected,ref key,ref msg);
+        if(Hands&&(!_started||_near<2.65f&&_seen)){key=hunter?"좌클릭":"손 피하기";msg=HandTip355();}
         if(!_over&&!_settings){
             Panel(18,row,813,42,Navy,10);Panel(25,row+5,143,32,Accent,6);
             Text(25,row+5,143,32,key,15,TextInk,true,TextAnchor.MiddleCenter);

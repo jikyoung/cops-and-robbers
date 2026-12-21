@@ -56,7 +56,8 @@ public partial class ParkourLab
             _players[1].ResetAt(new Vector3(lane==0&&role==0?.12f:x,0,z));
         }
         _players[0].Ignore(_players[1]);
-        _bot=new ChaseBrain(role==0,lane,seed>=0?seed:(_checking||_linked?0:_serial));
+        _dualSeed=seed>=0?seed:(_checking||_linked?0:_serial);
+        _bot=new ChaseBrain(role==0,lane,_dualSeed);
         _sighting=Opponent.Position;
         ApplyLevel(FinalLevel);
         Sense(0);_snap=true;CameraStep(0);
@@ -80,9 +81,11 @@ public partial class ParkourLab
         if(!_started && wish.sqrMagnitude<.01f && !jump && !vault)return;
         if(EscapeDrill&&!_started){_players[0].RunningStart();_players[1].RunningStart();}
         _started=true;
+        Windup355(dt);
         var me=Selected;var other=Opponent;
         float previousZ=me.Position.z;
         var move=EscapeDrill&&_who==0?_pilot.Read(other):_bot.Plan(other,me,dt);
+        if(Hands&&_who==1)MakeSpace355(ref move,dt);
         int n=Mathf.Max(1,Mathf.CeilToInt(dt*120));
         for(int i=0;i<n;i++){
             me.Move(wish,fast,i==0&&jump,i==0&&vault,dt/n,false,held);
@@ -104,8 +107,8 @@ public partial class ParkourLab
         _left=(float)_remaining;
         var diff=me.Position-other.Position;
         bool tag=_seen && Mathf.Abs(diff.y)<1.12f && diff.x*diff.x+diff.z*diff.z<=1.35f*1.35f;
-        _touch=tag?_touch+dt:0;
-        if(_touch>=TagTime){_over=_caught=true;}
+        _touch=!Hands&&tag?_touch+dt:0;
+        if(Hands?ResolveHand(dt,tag):_touch>=TagTime){_over=_caught=true;}
         else if(_left<=0)_over=true;
         // Only the host calls Score in a linked match. Guests never write a second result.
         if(EscapeDrill)TrackEscape(before-_left);

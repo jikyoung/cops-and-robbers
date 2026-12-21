@@ -17,7 +17,11 @@ public partial class ParkourLab
     [Serializable] class Result351
     {
         public string utc,mode,outcome,reason,route;
-        public int role,course,mistakes,losses,gap,variant;
+        public int role,course,mistakes,losses,variant;
+        public float gap;
+        public string captureRule,handResult;
+        public int reaches,missedReaches;
+        public bool rivalWall;
         public float kickAt,halfGap,climbAt;
         public bool boosted;
         public float seconds,unseen,longest,x,y,z,missX,missY,missZ;
@@ -73,6 +77,11 @@ public partial class ParkourLab
             mode=EscapeDrill?"escape10":_linked?(_duelTest?"duel-check":"duel60"):_drill==3?"sprint20":_drill>=0?"course":InYardChase?"yard60":"ai60",
             route=_drill==2&&_step==2?(_cartLanded?"cart-step":"cart-clear"):"",outcome=outcome,reason=_fault,mistakes=_misses,seconds=EscapeDrill?EscapeTime-_left:_chase?(_drill==3?SprintSeconds:_duelTest&&_match==2?2.12f:Duration)-_left:_clock,
             missX=_lastFault.x,missY=_lastFault.y,missZ=_lastFault.z,unseen=_blind,longest=_longest,losses=_breaks,x=p.x,y=p.y,z=p.z};
+        if(_chase){
+            r.captureRule=Hands?"hand":"auto";
+            r.reaches=_attempts355;r.missedReaches=_miss355;r.handResult=_reason355;
+            r.rivalWall=EscapeDrill&&_who==0&&_rivalWall;
+        }
         if(EscapeDrill){
             r.gap=Gaps[_gapIndex];r.variant=_level;r.route=EscapeRoute();r.boosted=_triggeredCut;
             r.reason=_caughtAt;r.kickAt=_atKick;r.halfGap=_kickTime;r.climbAt=_atLift;

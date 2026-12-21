@@ -18,7 +18,7 @@ public partial class ParkourLab
         bool chase=_drill==3, police=_who==0;
         var tone=Accent;
         Panel(18,18,742,54,Navy,12);
-        Text(35,18,155,54,"재봉골  3.5.4",20,Light,true);
+        Text(35,18,155,54,"재봉골  3.5.5",20,Light,true);
         for(int i=0;i<4;i++){
             if(Button(178+144*i,27,136,36,(i+1)+"  "+_drillTitles[i],_drill==i,i==3?Gold:Mint,15)){
                 Start351(i,_who);return;
@@ -71,7 +71,7 @@ public partial class ParkourLab
             if(Button(xx+20,yy+102,172,41,"R    다시 달리기",true,tone)){Start351(_drill,_who);return;}
             if(Button(xx+204,yy+102,172,41,"Tab    역할 교대",false,Light)){Start351(_drill,1-_who);return;}
         }
-        string help=chase?(police?"1.35m 안에서 0.16초 붙으면 검거":"담장과 모퉁이를 이용해 20초 동안 도주"):
+        string help=chase?HandTip355():
             _step==n?"다른 코스에 도전하거나 기록을 줄여 보세요":
             _drill==2&&_overCart&&!_cartLanded?"Space를 유지해 천막 끝을 잡으세요":_guide351[_drill][_step];
         if(_drill==0&&!_ended)help=_guide351[0][GuideStage352()];
@@ -86,6 +86,6 @@ public partial class ParkourLab
         Text(26,H-106,147,38,_ended?"기록 확인":!_attempt?"Shift + W":chase?"집중 추격":"다음 동작",16,TextInk,true,TextAnchor.MiddleCenter);
         Text(190,H-114,560,54,help,18,Light,true);
         Panel(18,H-53,916,36,Navy,8);
-        Text(32,H-52,892,34,"R  재시작      Tab  교대      1~3  코스      4  20초 추격      5  자유    6  벽차기    N  1대1      "+(_drill<3?"M  경로 지도":"X  3인칭 줌")+"      G  전체 화면      H  안내",14,Sub,true);
+        Text(32,H-52,892,34,"R  재시작      Tab  교대      1~3  코스      4  20초 추격      5  자유    6  검거 비교    N  1대1      "+(_drill<3?"M  경로 지도":"X  3인칭 줌")+"      G  전체 화면      H  안내",14,Sub,true);
     }
 }
