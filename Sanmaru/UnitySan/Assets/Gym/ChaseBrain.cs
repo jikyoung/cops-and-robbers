@@ -257,6 +257,10 @@ sealed class ChaseBrain
             m.d=Vector3.forward*sign;m.vault=true;
         }
     }
+    internal float reaction;
+    float _response;
+    bool _rising;
+    Vector3 _pursuit;
     public InputFrame Plan(RunnerMotor r,RunnerMotor rival,float dt){
         var p=r.Position;var q=rival.Position;
         bool see=Clear(p,q,1.12f);
@@ -282,11 +286,22 @@ sealed class ChaseBrain
         if(bridge&&(p.z>27.36f || p.y<1.6f || timedOut()))bridge=false;
         bool timedOut()=>stuck>.41f||age>3;
         bool free=!flee&&!bridge&&see&&Mathf.Abs(p.y-q.y)<1.45f&&Flat(q-p).magnitude<10.8f&&Clear(p,q,.44f);
+        if(!free){_response=0;_pursuit=Vector3.zero;_rising=false;}
         if(free){
             direct=true;cutting=false;
+            // React to visible ascent, never to the opponent's keys. Continue the approach until the read.
+            if(reaction>0){
+                bool rise=q.y>p.y+.45f;
+                if(rise&&!_rising&&_pursuit.sqrMagnitude>.5f&&r.grounded)_response=reaction;
+                _rising=rise;
+                if(_response>0&&rise&&r.grounded){
+                    _response-=dt;step.d=_pursuit;ShopSkill(r,ref step);return step;
+                }
+                if(!rise)_response=0;
+            }
             var lead=q+pace*Mathf.Clamp(Flat(q-p).magnitude*.039f,.025f,.33f);
             if(!Clear(p,lead,.51f))lead=q;
-            step.d=Flat(lead-p).normalized;
+            step.d=Flat(lead-p).normalized;_pursuit=step.d;
             ShopSkill(r,ref step);
             if(q.y>p.y+.68f&&r.grounded&&Flat(q-p).magnitude<2.25f)step.jump=step.hold=true;
             return step;

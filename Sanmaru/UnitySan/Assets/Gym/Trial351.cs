@@ -17,7 +17,9 @@ public partial class ParkourLab
     [Serializable] class Result351
     {
         public string utc,mode,outcome,reason,route;
-        public int role,course,mistakes,losses;
+        public int role,course,mistakes,losses,gap,variant;
+        public float kickAt,halfGap,climbAt;
+        public bool boosted;
         public float seconds,unseen,longest,x,y,z,missX,missY,missZ;
     }
     readonly List<Result351> _runs=new List<Result351>();
@@ -68,9 +70,13 @@ public partial class ParkourLab
         _ended=true;
         var p=Selected.Position;
         var r=new Result351{utc=DateTime.UtcNow.ToString("o"),role=_who,course=_drill,
-            mode=_linked?(_duelTest?"duel-check":"duel60"):_drill==3?"sprint20":_drill>=0?"course":InYardChase?"yard60":"ai60",
-            route=_drill==2&&_step==2?(_cartLanded?"cart-step":"cart-clear"):"",outcome=outcome,reason=_fault,mistakes=_misses,seconds=_chase?(_drill==3?SprintSeconds:_duelTest&&_match==2?2.12f:Duration)-_left:_clock,
+            mode=EscapeDrill?"escape10":_linked?(_duelTest?"duel-check":"duel60"):_drill==3?"sprint20":_drill>=0?"course":InYardChase?"yard60":"ai60",
+            route=_drill==2&&_step==2?(_cartLanded?"cart-step":"cart-clear"):"",outcome=outcome,reason=_fault,mistakes=_misses,seconds=EscapeDrill?EscapeTime-_left:_chase?(_drill==3?SprintSeconds:_duelTest&&_match==2?2.12f:Duration)-_left:_clock,
             missX=_lastFault.x,missY=_lastFault.y,missZ=_lastFault.z,unseen=_blind,longest=_longest,losses=_breaks,x=p.x,y=p.y,z=p.z};
+        if(EscapeDrill){
+            r.gap=Gaps[_gapIndex];r.variant=_level;r.route=EscapeRoute();r.boosted=_triggeredCut;
+            r.reason=_caughtAt;r.kickAt=_atKick;r.halfGap=_kickTime;r.climbAt=_atLift;
+        }
         var line=JsonUtility.ToJson(r);
         Debug.Log("351 RESULT "+line);
         if(_recordPath!=null&&!_duelTest){
@@ -150,10 +156,11 @@ public partial class ParkourLab
             _blind+=dt;_hiddenFor+=dt;_longest=Mathf.Max(_longest,_hiddenFor);
         }else _hiddenFor=0;
         _occluded=!_seen;
-        if(_over&&!_ended)Save351(_caught?"caught":"escaped");
+        if(_over&&!_ended)Save351(_caught?"caught":EscapeDrill&&!_escapedGate?"timeout":"escaped");
     }
     bool Keys351(float dt){
         if(!_settings&&Down(KeyCode.F1)){Start351(0,_who);return true;}
+        if(!_settings&&Down(KeyCode.Alpha6)){StartEscape(_who,_gapIndex,_level);return true;}
         if(_drill<0)return false;
         if(Down(KeyCode.Alpha7)||Down(KeyCode.Alpha8)||Down(KeyCode.Semicolon)||Down(KeyCode.Period)||Down(KeyCode.Comma)){
             EndDrill();return false;
@@ -161,6 +168,7 @@ public partial class ParkourLab
         if(_map&&Down(KeyCode.Escape)){_map=false;_snap=true;CameraStep(0);return true;}
         if(Down(KeyCode.Alpha5)||Down(KeyCode.Escape)){ShopStart(13);Grab(false);return true;}
         for(int c=0;c<4;c++)if(Down((KeyCode)((int)KeyCode.Alpha1+c))){Start351(c,_who);return true;}
+        if(EscapeDrill)return EscapeKeys(dt);
         if(Down(KeyCode.Tab)||Down(KeyCode.R)){Start351(_drill,Down(KeyCode.Tab)?1-_who:_who);return true;}
         if(Down(KeyCode.H))_hide=!_hide;
         if(Down(KeyCode.M)&&_drill<3){

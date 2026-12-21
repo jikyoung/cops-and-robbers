@@ -15,7 +15,7 @@ public sealed partial class RunnerMotor
     bool _ticUsed,_canAim;
     void ClearTic(){
         _ticAge=_jumpHeld=_entryPace=_exitAge=0;
-        ticCount=0;_canAim=_ticUsed=false;
+        ticCount=0;CleanKick=false;_canAim=_ticUsed=false;
         _tangent=_sideNormal=_plantPoint=Vector3.zero;
     }
     void ResetFooting(){
@@ -46,7 +46,7 @@ public sealed partial class RunnerMotor
         _sideNormal=normal;_tangent=along;_plantPoint=point;
         _entryPace=Mathf.Clamp(Speed,3.25f,RunSpeed*1.06f);
         _vertical=Mathf.Min(_vertical,_bird?2.35f:1.92f);
-        _jumpPress=0;_ticUsed=true;_ticAge=.00001f;
+        _jumpPress=0;CleanKick=false;_ticUsed=true;_ticAge=.00001f;
         return true;
     }
     void StepFromWall(Vector3 wish,bool hold,float dt){
@@ -58,6 +58,7 @@ public sealed partial class RunnerMotor
             _jumpHeld+=dt;
             if(_jumpHeld<.075f||_jumpHeld>.27f||Speed<3.25f||_vertical<1.6f||!FindStep(wish))return;
         }
+        PressAway(wish,dt);
         float prev=_ticAge;
         _ticAge+=dt;
         if(prev<PushTime && _ticAge>=PushTime){
@@ -69,7 +70,7 @@ public sealed partial class RunnerMotor
             _velocity=_tangent*along+_sideNormal*outward;
             _vertical=_bird?4.58f:4.25f;
             _exitAge=.001f;_jumpPress=0;_priorFace=-_sideNormal;_spring++;kicks++;ticCount++;
-            Feedback("틱택",.5f);
+            Feedback("틱택",.5f);RewardCut(bias);
         }else if(_ticAge<PushTime){
             float gap=Vector3.Dot(Position-_plantPoint,_sideNormal);
             float approach=Mathf.Clamp((.446f-gap)/Mathf.Max(PushTime-prev,.04f),-4.4f,1.4f);
@@ -94,6 +95,9 @@ public sealed partial class RunnerMotor
             float target=Mathf.Min(Mathf.Sqrt(planar)*.835f,(_bird?4.15f:4.85f)+steerOut*(_bird?2.05f:1.55f));
             if(target>side){side=target;forward=Mathf.Sqrt(planar-side*side);}
             _canAim=false;
+            _velocity=_sideNormal*side+_tangent*forward;
+            RewardCut(steerOut);
+            side=Vector3.Dot(_velocity,_sideNormal);forward=Vector3.Dot(_velocity,_tangent);
         }
         side=Mathf.Clamp(side+steerOut*steer*dt,-4,7.45f);
         forward=Mathf.MoveTowards(forward,Vector3.Dot(wish,_tangent)*RunSpeed,steer*dt);

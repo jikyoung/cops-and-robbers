@@ -72,7 +72,7 @@ public partial class ParkourLab
             return;
         }
         Panel(18,18,743,54,Navy,12);
-        Text(32,18,144,54,"재봉골  3.5.3",19,Light,true);
+        Text(32,18,144,54,"재봉골  3.5.4",19,Light,true);
         for(int i=0;i<_tracks.Length;i++)if(Button(167+98*i,28,91,34,(i+1)+"  "+_tracks[i],i==_station,Mint,14))Restart(i);
         float offset=H>653 && !_dual?Mathf.Min(235,H-424):0;
         if(!_settings){

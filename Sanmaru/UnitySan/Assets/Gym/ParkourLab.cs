@@ -116,7 +116,7 @@ public partial class ParkourLab : MonoBehaviour
     }
     RunnerMotor Selected=>_players[_who];
     Tuning Active=>Selected.tuning;
-    const string Prefix="sanmaru.chase.v353.";
+    const string Prefix="sanmaru.chase.v354.";
     void Start()
     {
         var args=Environment.GetCommandLineArgs();
@@ -143,9 +143,9 @@ public partial class ParkourLab : MonoBehaviour
         Signs();_dual=false;_follow=false;Restart(0);
         bool autoLink=Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0;
         if(!_checking&&!autoLink){
-            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-353.jsonl"));
-            Start351(0,0);
-            Debug.Log("V353 READY station="+_station+" runner="+_who+" course="+_drill);
+            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-354.jsonl"));
+            StartEscape(1,1,FinalLevel);
+            Debug.Log("V354 READY station="+_station+" runner="+_who+" course="+_drill);
         }
         if(Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0)AutoDuel(Array.IndexOf(args,"-duelTestHost")>=0);
         else if(_profileRun)StartCoroutine(ProfileTrack(args[trial+1],args));
@@ -173,6 +173,7 @@ public partial class ParkourLab : MonoBehaviour
     void Restart(int n)
     {
         EndDrill();
+        ApplyLevel(FinalLevel);
         _roofDrill=_rear=_chase=false;_lookOffset=_lookVertical=0;_cursorReleased=false;
         _map=false;
         runLane.SetActive(n==12);

@@ -58,6 +58,7 @@ public partial class ParkourLab
         _players[0].Ignore(_players[1]);
         _bot=new ChaseBrain(role==0,lane,seed>=0?seed:(_checking||_linked?0:_serial));
         _sighting=Opponent.Position;
+        ApplyLevel(FinalLevel);
         Sense(0);_snap=true;CameraStep(0);
     }
     static bool Sight(Vector3 p,Vector3 q)
@@ -77,18 +78,19 @@ public partial class ParkourLab
     {
         if(_over || _settings)return;
         if(!_started && wish.sqrMagnitude<.01f && !jump && !vault)return;
+        if(EscapeDrill&&!_started){_players[0].RunningStart();_players[1].RunningStart();}
         _started=true;
         var me=Selected;var other=Opponent;
         float previousZ=me.Position.z;
-        var move=_bot.Plan(other,me,dt);
+        var move=EscapeDrill&&_who==0?_pilot.Read(other):_bot.Plan(other,me,dt);
         int n=Mathf.Max(1,Mathf.CeilToInt(dt*120));
         for(int i=0;i<n;i++){
             me.Move(wish,fast,i==0&&jump,i==0&&vault,dt/n,false,held);
             other.Move(move.d,move.fast,i==0&&move.jump,i==0&&move.vault,dt/n,false,move.hold);
         }
-        me.Draw(dt);other.Draw(dt);
+        if(!_batch354){me.Draw(dt);other.Draw(dt);}
         Score(dt);
-        if(InYardChase&&!_over&&_yardTime==0&&previousZ<ShopEntryZ&&me.Position.z>=ShopEntryZ){
+        if(!EscapeDrill&&InYardChase&&!_over&&_yardTime==0&&previousZ<ShopEntryZ&&me.Position.z>=ShopEntryZ){
             var gate=shutter.bounds;
             if(me.Position.x>=gate.min.x&&me.Position.x<=gate.max.x)
                 _yardTime=Duration-_left;
@@ -106,9 +108,10 @@ public partial class ParkourLab
         if(_touch>=TagTime){_over=_caught=true;}
         else if(_left<=0)_over=true;
         // Only the host calls Score in a linked match. Guests never write a second result.
+        if(EscapeDrill)TrackEscape(before-_left);
         Pursuit351(before-_left);
         if(!_linked&&(me.Position.y<-4||other.Position.y<-4)){
-            if(InYardChase)YardChase();else StartRound(_who);
+            if(EscapeDrill)StartEscape(_who,_gapIndex,_level);else if(InYardChase)YardChase();else StartRound(_who);
             Note("경기장 밖으로 이탈해 재시작");
         }
     }

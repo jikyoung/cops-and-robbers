@@ -126,9 +126,10 @@ public partial class ParkourLab
             Panel(W/2-2,H/2-2,4,4,Light,2);
         }
         if(_lobby||_linked){DuelPanel();ImpactHud();return;}
+        if(EscapeDrill){EscapeHud();return;}
         if(_drill>=0){TrialHud351();ImpactHud();return;}
         SliceHud();ZoomHint();ImpactHud();
-        if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-318,388,300,36,"F1    3.5.3  코스 기록 · 집중 추격",false,Mint,15)){Start351(0,_who);return;}
+        if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-318,388,300,36,"F1    3.5.4  코스 기록 · 집중 추격",false,Mint,15)){Start351(0,_who);return;}
         if(_chase&&!_map&&!_settings)
             Text(35,InYardChase?264:186,245,34,"이탈  "+_breaks+"회    "+_blind.ToString("F2")+" 초",16,Light,true);
         if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-317,18,135,40,"N   친구와 1대1",false,Mint,15))Lobby();
