@@ -84,7 +84,7 @@ public partial class ParkourLab
     void Leave(string message,bool menu=true){
         bool active=_linked;
         Shutdown();_status=message;_lobby=menu;Grab(false);
-        if(active)Restart(0);
+        if(active){if(_hill)HillStart(_gate36,_who);else Restart(0);}
         if(_duelTest){Debug.LogError("DUEL FAIL "+message);Application.Quit(2);}
     }
     void Host(IPAddress ip){
@@ -115,6 +115,21 @@ public partial class ParkourLab
             for(int i=0;i<2;i++)_players[i].tuning=Tuning.Sport(i);
         }
         _match=id;_peerReady=false;_finishDelay=0;
+        if(_hill){
+            int role=_hosting?policeHost:1-policeHost;
+            HillStart(0,role);
+            _chase=true;_countdown=_duelTest?.55f:3;
+            _remaining=_left=_duelTest&&id==2?2.12f:Duration;_touch=_lost=0;
+            _yaw=0;_pitch=12;Reframe();
+            for(int i=0;i<2;i++){
+                var p=_players[i];p.Model.gameObject.SetActive(true);
+                p.ResetAt(new Vector3(21.25f,5.6f,i==0?-14.4f:-8.74f));
+                p.Draw(0);
+            }
+            _players[0].Ignore(_players[1]);
+            _snap=true;Sense(0);CameraStep(0);
+            Debug.Log("HILL DUEL round "+id+" role "+role);return;
+        }
         StartRound(_hosting?policeHost:1-policeHost,0);
         _players[0].ResetAt(new Vector3(1.57f,0,-1.36f));
         _players[1].ResetAt(new Vector3(1.57f,0,4.3f));
@@ -130,7 +145,7 @@ public partial class ParkourLab
     }
     void WriteFrame(){
         var a=_send;
-        a[0]=Schema;a[1]=_pin;a[2]=_linked?_match:0;a[3]=_who;
+        a[0]=_hill?603600:Schema;a[1]=_pin;a[2]=_linked?_match:0;a[3]=_who;
         a[4]=_linked?_left:0;a[5]=_linked?_countdown:0;a[6]=_linked&&_over?(_caught?2:1):0;a[7]=_touch;
         if(_linked)Selected.Snapshot(a);else Array.Clear(a,8,a.Length-8);
         Buffer.BlockCopy(a,0,_outData,0,Bytes);_stream.Write(_outData,0,Bytes);
@@ -140,7 +155,9 @@ public partial class ParkourLab
         for(int i=0;i<a.Length;i++)if((float.IsNaN(a[i])||float.IsInfinity(a[i]))||i>=2&&Mathf.Abs(a[i])>1000000)return false;
         if(a[2]!=(int)a[2]||a[3]!=(int)a[3]||a[4]<0||a[4]>60||a[5]<0||a[5]>3||a[6]<0||a[6]>2)return false;
         for(int i=8;i<46;i++)if(Mathf.Abs(a[i])>(i==11?181f:100f))return false;
-        if(a[0]!=Schema||a[1]!=_pin||a[3]<0||a[3]>1||a[8]<-20||a[8]>33||a[9]<-5||a[9]>19||a[10]<-12||a[10]>53)return false;
+        if(a[0]!=(_hill?603600:Schema)||a[1]!=_pin||a[3]<0||a[3]>1)return false;
+        if(_hill ? Mathf.Abs(a[8])>33||a[9]<-5||a[9]>22||Mathf.Abs(a[10])>27 :
+           a[8]<-20||a[8]>33||a[9]<-5||a[9]>19||a[10]<-12||a[10]>53)return false;
         _minZ=Mathf.Min(_minZ,a[10]);_netFrames++;
         if(_hosting&&!_linked)NewMatch(0,1);
         if(!_hosting&&a[2]>(_linked?_match:0))NewMatch((int)a[3],(int)a[2]);
@@ -150,7 +167,7 @@ public partial class ParkourLab
             _left=a[4];_countdown=a[5];_over=a[6]>0;_caught=a[6]==2;_touch=a[7];
         }
         if(Mathf.Abs(a[14])>2)_sawRemote=true;
-        if(_duelTest&&_match==2&&(_hosting?a[39]>RunnerMotor.PushTime&&a[43]>0&&a[44]>0:a[36]>0&&a[38]==0))_sawSpecial=true;
+        if(_duelTest&&_match==2&&(_hill?a[36]>0:_hosting?a[39]>RunnerMotor.PushTime&&a[43]>0&&a[44]>0:a[36]>0&&a[38]==0))_sawSpecial=true;
         return true;
     }
 
@@ -202,6 +219,7 @@ public partial class ParkourLab
         // Exercise the remote slide and wall animation channels after switching sides.
         bool run=_match==2&&_who==0&&Selected.Position.z>=5.61f;
         bool slide=_match==2&&_who==1&&Selected.Position.z>=3.43f&&Selected.slides==0;
+        if(_hill){run=false;slide=_match==2&&Selected.Speed>5&&Selected.slides==0;}
         Drive(_match==2||_who==0?Ahead:Vector3.zero,true,run&&Selected.grounded&&Selected.ticCount==0,slide,dt,run);
         if(!_over)return;
         _finishDelay+=dt;

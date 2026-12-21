@@ -90,6 +90,42 @@ Shader "Training/Court" {
               paint*=.993+.049*sin(a.x*22)*fade;
           }
       }
+      if(code>7.5 && code<10.5){
+          float2 p2=n.y>.6?p.xz:wallUV;
+          float2 cells=p2*float2(1.32,code<8.5?2.6:1.83);
+          cells.x+=.5*frac(floor(cells.y)*.5)*2;
+          float2 width=max(fwidth(cells),.0001);
+          float2 uvEdge=abs(frac(cells)-.5);
+          float2 seam=smoothstep(.474-width*.48,.494+width*.49,uvEdge);
+          float lines=max(seam.x,seam.y);
+          if(code>8.5 && code<9.5){
+             float patina=Grain(floor(p2*1.41))*.11+.105*sin(p2.x*1.67+p2.y)*sin(p2.y*3.51);
+             paint*=.87+patina;
+          } else {
+             paint*=1+(Grain(floor(cells))-.5)*.158-lines*(code<8.5?.255:.125)*(1-smoothstep(.1,.48,width.y));
+             if(code<8.5 && n.y<.25) {
+                float stain=1.-smoothstep(.06,.92,frac(p.y/5.6)*5.6+Grain(floor(p2*3))*.23);
+                float shade=.78+.25*saturate(p.y*.3);
+                paint*=shade*(1.-stain*.27);
+                paint*=lerp(float3(.89,.897,1.125),float3(1.125,1.016,1.017),Grain(floor(cells)));
+             }
+             if(code>9.5 && p.y>5.5){
+                float around=length(p.xz-float2(-1.4,-.1))-2.29;
+                float d=min(min(abs(9-p.z),abs(abs(p.x)-10)),abs(around));
+                float2 gate=abs(p.xz-float2(-7.68,.7));
+                d=min(d,length(float2(gate.x,gate.y-1.95)));
+                d=min(d,length(max(abs(float2(abs(p.x)-6.36,p.z+5.5))-float2(2.27,.30),0.)));
+                ao*=.58+.42*smoothstep(0.,1.35,d);
+             }
+             if(code>9.5 && p.y<.055){
+                float2 a=abs(p.xz-float2(0,1))-float2(10,8);
+                float edge=min(length(max(a,0)),min(abs(abs(p.x)-31.8),abs(p.z+25.5)));
+                edge=min(edge,min(abs(abs(p.x)-25),abs(p.z+17)));
+                ao*=.60+.40*smoothstep(0,1.18,edge);
+                paint*=1.-.055*sin(p.z*.67+sin(1.73*p.x));
+             }
+          }
+      }
       float grainFade=1-smoothstep(.009,.039,max(length(ddx(uv)),length(ddy(uv))));
       float wash=.95+.05*saturate(p.y*2);
       o.Albedo=paint*(1+speck*fade*grainFade)*ao*wash;

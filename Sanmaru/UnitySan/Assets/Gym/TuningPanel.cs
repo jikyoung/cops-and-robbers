@@ -120,6 +120,7 @@ public partial class ParkourLab
             _type.font=Font.CreateDynamicFontFromOSFont(new[]{"Apple SD Gothic Neo","AppleSDGothicNeo-Regular","Arial Unicode MS","Arial"},20);
         }
         _uiScale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
+        if(_hill){HillOverlay();return;}
         if(_drill==0&&!_map&&!_settings&&!_lobby&&!_linked&&!_ended){TailorHud();ImpactHud();return;}
         if(!_map)DisplayStats();
         if(EyeView&&!_settings&&!_lobby&&!_ended){

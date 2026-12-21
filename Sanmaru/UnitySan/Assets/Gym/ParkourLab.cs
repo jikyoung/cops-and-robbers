@@ -116,7 +116,7 @@ public partial class ParkourLab : MonoBehaviour
     }
     RunnerMotor Selected=>_players[_who];
     Tuning Active=>Selected.tuning;
-    const string Prefix="sanmaru.chase.v356.";
+    const string Prefix="sanmaru.chase.v360.";
     void Start()
     {
         var args=Environment.GetCommandLineArgs();
@@ -139,6 +139,10 @@ public partial class ParkourLab : MonoBehaviour
         {
             _distance=Mathf.Clamp(PlayerPrefs.GetFloat(Prefix+"distance",5.1f),3.2f,8.4f);
             _fov=Mathf.Clamp(PlayerPrefs.GetFloat(Prefix+"fov",55),43,76);
+        }
+        int hillTest=Array.IndexOf(args,"-hillCheck");
+        if(!_checking && Array.IndexOf(args,"-legacy356")<0){
+            EnterHill(args,hillTest>=0&&hillTest+1<args.Length?hillTest:-1);return;
         }
         Signs();DressCourt();_dual=false;_follow=false;Restart(0);
         bool autoLink=Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0;
@@ -265,6 +269,7 @@ public partial class ParkourLab : MonoBehaviour
     {
         RefreshSize();
         UpdateCounter();
+        if(_hill){HillInput();return;}
         if(!_checking&&_drill>=0&&Application.isFocused&&Down(KeyCode.N))ShopStart(13);
         if(LinkUpdate())return;
         if(_checking || !Application.isFocused)return;
@@ -360,13 +365,14 @@ public partial class ParkourLab : MonoBehaviour
         if(_drill>=0&&_attempt)CourseTick351(dt);
         foreach(var p in _players)
         {
-            if(p.Position.y<-4){Restart(_station); Note("출발선 복귀");return;}
+            if(p.Position.y<-4){if(_hill)HillStart(_gate36,_who);else Restart(_station); Note("출발선 복귀");return;}
             if(p.Model.gameObject.activeSelf)p.Draw(dt);
         }
         for(int i=0;i<2;i++){
             if(!_dual&&i!=_who)continue;
             var runner=_players[i];var pt=runner.Position;
             if(pt.y<.6f && pt.z>16.2f && pt.z<30.5f)_paths[i]=4;
+            if(_hill)continue;
             if(_paths[i]!=4){
                 if(pt.x < -5 && pt.z>6 && _paths[i]==0)_paths[i]=1;
                 if(runner.vaults>0)_paths[i]=2;
@@ -385,6 +391,7 @@ public partial class ParkourLab : MonoBehaviour
         var a=_players[0].Position;var b=_players[1].Position;
         Shader.SetGlobalVector("_FeetA",_chase||_dual||_who==0?a:Vector3.down*40);Shader.SetGlobalVector("_FeetB",_chase||_dual||_who==1?b:Vector3.down*40);
         view.orthographic=_map;
+        if(_hill&&_map){HideBody(-1);HillCamera();return;}
         if(EscapeDrill&&_caught&&!_map&&ContactView355(a,b))return;
         if(_map||_dual||_follow)HideBody(-1);
         else {ActionCamera(dt);return;}
