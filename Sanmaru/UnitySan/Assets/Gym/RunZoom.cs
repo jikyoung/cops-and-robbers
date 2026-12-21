@@ -24,7 +24,7 @@ public partial class ParkourLab
         RunZoom(step,fast,Axis(KeyCode.Period,KeyCode.Comma),Down(KeyCode.X),dt);
     }
     void ZoomEvent(){
-        if(_checking||_map||!Application.isFocused||Event.current.type!=EventType.ScrollWheel||_lastWheel==Time.frameCount)return;
+        if(EyeView||_checking||_map||!Application.isFocused||Event.current.type!=EventType.ScrollWheel||_lastWheel==Time.frameCount)return;
         _lastWheel=Time.frameCount;
         RunZoom(-Event.current.delta/3f,Event.current.shift||Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift),0,false,0);
     }

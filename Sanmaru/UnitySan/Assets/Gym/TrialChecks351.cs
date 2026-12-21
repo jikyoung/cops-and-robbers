@@ -7,7 +7,7 @@ using UnityEngine;
 public partial class ParkourLab
 {
     IEnumerator TrialChecks351(string path){
-        _hz=60;_follow=true;
+        _hz=60;_follow=false;
         string file=Path.Combine(path,"auto351-"+DateTime.UtcNow.Ticks+".jsonl");
         ReadRuns(file);
         Check(Median351(new List<float>{8,3,1,6,4})==4&&Median351(new List<float>{5,1,3,7})==4,"351 median odd even");

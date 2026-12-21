@@ -72,7 +72,7 @@ public partial class ParkourLab
             return;
         }
         Panel(18,18,743,54,Navy,12);
-        Text(32,18,144,54,"재봉골  3.5.1",19,Light,true);
+        Text(32,18,144,54,"재봉골  3.5.2",19,Light,true);
         for(int i=0;i<_tracks.Length;i++)if(Button(167+98*i,28,91,34,(i+1)+"  "+_tracks[i],i==_station,Mint,14))Restart(i);
         float offset=H>653 && !_dual?Mathf.Min(235,H-424):0;
         if(!_settings){
@@ -150,6 +150,6 @@ public partial class ParkourLab
         Text(26,bar+8,153,32,key,key.Length>13?12:15,TextInk,true,TextAnchor.MiddleCenter);
         Text(195,bar+6,615,36,msg,15,Light,true);
         Panel(18,H-57,882,38,Card,8);
-        Text(32,H-57,868,38,"R  구간 재시작     Tab  교대     M  지도     T  조절     Option  뒤 보기     X  줌     B  "+(_follow?"추적":"자유")+"     G  전체 화면     H  안내     Esc  해제",14,Light,true);
+        Text(32,H-57,868,38,"R  구간 재시작     Tab  교대     M  지도     T  조절     V  1·3인칭    B  추적    Option  보기    X  줌     G  전체 화면     H  안내     Esc  해제",14,Light,true);
     }
 }

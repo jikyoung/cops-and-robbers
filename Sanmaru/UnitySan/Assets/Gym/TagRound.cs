@@ -7,7 +7,7 @@ public partial class ParkourLab
     float _left,_touch,_near,_lost;
     Vector3 _sighting;
     bool _rear;
-    float LookYaw=>_yaw+(_rear?180:0);
+    float LookYaw=>_yaw+(_rear?180:0)+(_follow||_dual?0:_lookOffset);
     ChaseBrain _bot;
     RunnerMotor Opponent=>_players[1-_who];
     bool _roofDrill;

@@ -102,6 +102,6 @@ public partial class ParkourLab
         }
         Panel(18,H-48,957,34,Card,8);
         string retry=InYardChase?"R   재도전":"R   다른 길";
-        Text(31,H-48,937,34,retry+"      Tab   교대      X   줌 전환      휠   확대·축소     Option  뒤 보기     B   시점 전환      M   지도      T   설정      G   전체 화면      H   안내      Esc   해제",14,Light,true);
+        Text(31,H-48,937,34,retry+"      Tab   교대      V   1·3인칭    B   추적    Q/E   어깨    Option   보기    X  줌      M   지도      T   설정      G   전체 화면      H   안내      Esc   해제",14,Light,true);
     }
 }

@@ -276,6 +276,6 @@ public partial class ParkourLab
             Text(x+83,y+170,486,55,!_over?"1.35 m 안에서 0.16초 유지    /    60초 도주":_hosting?"R   재경기       Tab   바꿔서 재경기":"호스트가 다음 경기를 준비 중이에요",18,Sub,true,TextAnchor.MiddleCenter);
         }
         Panel(18,H-60,841,42,Card,9);
-        Text(33,H-60,815,42,"Shift  달리기     Space  점프 · 벽타기     F  넘기 · 슬라이딩 · 낙법     Option   뒤 보기      B   시점      N   연결 종료",15,Light,true);
+        Text(33,H-60,815,42,"Shift  달리기     Space  점프 · 벽타기     F  넘기 · 슬라이딩 · 낙법     V   1·3인칭    B   추적    Option   보기      N   연결 종료",15,Light,true);
     }
 }

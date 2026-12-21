@@ -158,11 +158,17 @@ public partial class ParkourLab
         if(Down(KeyCode.Alpha7)||Down(KeyCode.Alpha8)||Down(KeyCode.Semicolon)||Down(KeyCode.Period)||Down(KeyCode.Comma)){
             EndDrill();return false;
         }
+        if(_map&&Down(KeyCode.Escape)){_map=false;_snap=true;CameraStep(0);return true;}
         if(Down(KeyCode.Alpha5)||Down(KeyCode.Escape)){ShopStart(13);Grab(false);return true;}
         for(int c=0;c<4;c++)if(Down((KeyCode)((int)KeyCode.Alpha1+c))){Start351(c,_who);return true;}
         if(Down(KeyCode.Tab)||Down(KeyCode.R)){Start351(_drill,Down(KeyCode.Tab)?1-_who:_who);return true;}
         if(Down(KeyCode.H))_hide=!_hide;
-        if(!_ended)PlayerControls(dt);
+        if(Down(KeyCode.M)&&_drill==0){
+            _map=!_map;_snap=true;Grab(false);CameraStep(0);
+        }
+        // An overview never pauses the timer or physics mid-run.
+        if(_map&&!_ended)Drive(Vector3.zero,false,false,false,dt);
+        else if(!_ended)PlayerControls(dt);
         return true;
     }
 }

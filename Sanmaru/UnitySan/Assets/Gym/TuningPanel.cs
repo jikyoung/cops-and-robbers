@@ -121,10 +121,14 @@ public partial class ParkourLab
         }
         _uiScale=Mathf.Min(Screen.width/1280f,Screen.height/720f);
         if(!_map)DisplayStats();
+        if(EyeView&&!_settings&&!_lobby&&!_ended){
+            Panel(W/2-3,H/2-3,6,6,Navy,3);
+            Panel(W/2-2,H/2-2,4,4,Light,2);
+        }
         if(_lobby||_linked){DuelPanel();ImpactHud();return;}
         if(_drill>=0){TrialHud351();ImpactHud();return;}
         SliceHud();ZoomHint();ImpactHud();
-        if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-318,388,300,36,"F1    3.5.1  코스 기록 · 집중 추격",false,Mint,15)){Start351(0,_who);return;}
+        if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-318,388,300,36,"F1    3.5.2  코스 기록 · 집중 추격",false,Mint,15)){Start351(0,_who);return;}
         if(_chase&&!_map&&!_settings)
             Text(35,InYardChase?264:186,245,34,"이탈  "+_breaks+"회    "+_blind.ToString("F2")+" 초",16,Light,true);
         if(!_settings&&!_map&&(!_chase||!_started||_over)&&Button(W-317,18,135,40,"N   친구와 1대1",false,Mint,15))Lobby();
