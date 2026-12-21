@@ -27,6 +27,60 @@ public partial class ParkourLab {
         }
         return Travel37(4,24.6f,15.6f,key+" summit");
     }
+    IEnumerator GripVerify(string folder,string key,int role){
+        string[] probes={"side","higher","short","tap","out-of-reach","clear","too-high",
+                         "spiral","offset","let-go","sprint","opposite","guardrail","west","spiral-tap"};
+        for(int scenario=0;scenario<probes.Length;scenario++){
+            bool stair=scenario==0||scenario==1||scenario==6||scenario==8||(scenario>=11&&scenario<=13);
+            bool sprint=scenario==5||scenario==10,tap=scenario==3||scenario==14,far=scenario==4;
+            HillStart(stair?10:11,role);
+            bool outer=far||scenario==7||scenario==10||scenario==14;
+            _yaw=scenario==11?90:stair?-90:far?122:outer?135:180;_pitch=stair?14:37;_snap=true;
+            Vector3 start=stair?new Vector3(17.62f,0,scenario==8?9.53f:scenario==1?10.55f:scenario==6?12.81f:9.23f)
+                               :outer?Entry36[11]:new Vector3(4.25f,15.6f,21.24f);
+            if(scenario==11)start=new Vector3(12.78f,0,9.52f);
+            if(scenario==12)start=new Vector3(-29.27f,0,8.28f);
+            if(scenario==13)start=new Vector3(-16.91f,0,8.84f);
+            Selected.ResetAt(start);Selected.yaw=_yaw;Selected.Draw(0);CameraStep(0);
+            if(_hz==60&&(scenario==0||scenario==2||scenario==7||scenario==13)){
+                _hide=false;yield return HillShot(folder,key+"-before"+scenario);_hide=true;
+            }
+            int hang=0,hits=0;float err=10;Vector3 bottom=start;
+            for(int i=0;i<_hz*3;i++){
+                var p=Selected.Position;
+                bool hold=!tap||i==0||hang>_hz*.34f;
+
+                Drive(Selected.climbs==0?Vector3.forward:Vector3.zero,sprint,i==0,scenario==9&&hang==4,Dt,hold);
+                if(Selected.Hanging){
+                    hang++;
+                    err=Mathf.Min(err,Selected.HandError);
+                    if(_hz==60&&(scenario==0||scenario==2||scenario==7)&&hang==Mathf.CeilToInt(_hz*.1f))
+                        yield return HillShot(folder,key+"-hold"+scenario);
+                }
+                if(p.y>=8.8f&&Selected.Position.y<8.8f)bottom=Selected.Position;
+                if(Physics.CheckSphere(view.transform.position,.025f,RunnerMotor.Ground))hits++;
+                if(i>_hz*.3f&&Selected.grounded&&!Selected.OnWall)break;
+            }
+            var pos=Selected.Position;
+            bool ok;
+            if(scenario==9)ok=hang==4&&Selected.climbs==0&&pos.y<8;
+            else if(scenario==6)ok=hang==0&&pos.y<.12f;
+            else if(scenario==12){
+                // The right rail crosses the mantle path here. Reject traversal through it.
+                bool blocked=Physics.Raycast(new Vector3(-30.05f,3.12f,8.28f),Vector3.left,out var rail,.42f,RunnerMotor.Ground)&&rail.collider.name=="난간";
+                ok=blocked&&hang==0&&pos.x> -30.15f&&pos.y<.12f;
+            }
+            else if(far)ok=hang==0&&bottom.z>15.4f&&bottom.y<8.8f&&pos.y<8;
+            else if(sprint)ok=hang==0&&Mathf.Abs(pos.y-8.8f)<.1f;
+            else {
+                bool landed=pos.z<13.95f&&Mathf.Abs(pos.y-8.8f)<.1f;
+                if(stair)landed=(scenario==11?pos.x>13.5f:scenario==13?pos.x< -17.7f:pos.x<16.49f)&&pos.y>2.35f;
+                ok=hang>0&&Selected.climbs==1&&landed&&err<.045f;
+            }
+            Check(ok&&Selected.grounded&&hits==0,key+" grip "+probes[scenario]+" hz="+_hz+" hang="+hang+" wrist="+(hang==0?"-":err.ToString("F3"))+" crossing="+bottom+" hits="+hits);
+            if(_hz==60&&(scenario==0||scenario==2))yield return HillShot(folder,key+"-finish"+scenario);
+        }
+    }
     IEnumerator HillVerify(string folder){
         _hz=60;_hide=false;
         for(int j=0;j<66;j++)yield return null;
@@ -35,6 +89,7 @@ public partial class ParkourLab {
         _hide=true;HillCamera();yield return HillShot(folder,"02-aerial");HillMap(false);_hide=true;
         for(int role=0;role<2;role++){
             string key=role==0?"tiger":"magpie";
+            foreach(int rate in new[]{60,30,120}){_hz=rate;yield return GripVerify(folder,key,role);}_hz=60;
             for(int i=0;i<Entry36.Length;i++){
                 HillStart(i,role);
                 Check(Selected.grounded&&Selected.Model.gameObject.activeSelf&&!Opponent.Model.gameObject.activeSelf&&

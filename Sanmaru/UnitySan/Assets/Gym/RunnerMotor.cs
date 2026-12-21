@@ -341,7 +341,8 @@ public sealed partial class RunnerMotor
             BeginFlight(JumpHeight);
         }
         StepFromWall(pressed?forward:Vector3.zero,hold,dt);
-        if((!Ticking||_ticAge>.39f)&&hold && pressed && (_inJump||grounded) && !_spentWall && CatchFace(forward)){
+        if(pressed&&!_spentWall&&(!Ticking||_ticAge>.39f)&&
+           (CatchDrop(forward,hold)|| (hold&&(_inJump||grounded)&&CatchFace(forward)))){
             WallStep(input,hold,false,dt);Clock(true,dt);return;
         }
         _jumpPress-=dt;_vaultPress-=dt;_grace-=dt;
@@ -415,6 +416,6 @@ public sealed partial class RunnerMotor
         if(Stunned)_pose.Stagger(Position,1-StunLeft/StunSpan);
         if(Low)_pose.LowPose(Position,LowT,_roll);
         if(Ticking)_pose.TicTac(Position,_sideNormal,_ticAge,_plantPoint);
-        if(_state!=0)_pose.Wall(_lip,_wallAge,_state==3?Mathf.Clamp01(_stageAge/.32f):0,Hanging,dt);
+        if(_state!=0)_pose.Wall(_lip,_wallAge,_state==3?Mathf.Clamp01(_stageAge/.32f):0,Hanging,dt,_gripRise);
     }
 }

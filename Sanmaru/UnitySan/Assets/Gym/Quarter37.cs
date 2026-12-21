@@ -16,12 +16,14 @@ sealed partial class TailorStreet {
         Rail36(a,b,tint,h);
         Line(a+h*Y,b+h*Y,.058f,Metal|Honey,6);
     }
+    public readonly System.Collections.Generic.HashSet<Collider> StoneTreads=new System.Collections.Generic.HashSet<Collider>();
     void Stair(float x,float z,float bottom,float yaw,float width,float length,int n,bool solid=false,int rails=0,int tint=0){
         Frame(x,bottom,z,yaw);
         float stride=length/n;
         for(int i=0;i<n;i++){
             float h=.2f*(i+1),a=i*stride;
-            Block("계단",-width*.5f,width*.5f,a,a+stride,solid?-bottom-.18f:h-.22f,h,tint!=0?tint:solid?Stone36|0xCAB296:0x626563);
+            var tread=Mass("계단",0,a+stride*.5f,width,stride,solid?-bottom-.18f:h-.22f,h,tint!=0?tint:solid?Stone36|0xCAB296:0x626563);
+            if(solid)StoneTreads.Add(tread);
             B(0,h-.063f,a-.008f,width,.06f,.024f,i%6==0?Honey:Lintel);
         }
         for(int s=-1;s<=1;s+=2){
@@ -53,7 +55,7 @@ sealed partial class TailorStreet {
         }
     }
     void Set37(){
-        group.name="창신동 봉제골 3.7.1";
+        group.name="창신동 봉제골 3.7.2";
         var sun=RenderSettings.sun;
         if(sun){
             sun.transform.rotation=Quaternion.LookRotation(V(6,-10,5));

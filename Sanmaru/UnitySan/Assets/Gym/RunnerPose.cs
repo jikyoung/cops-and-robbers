@@ -323,7 +323,7 @@ public sealed partial class RunnerPose
         float knee=Blend((phase-(right?.05f:.54f))/.41f);
         brace=(knee-phase)*GripSpan*(1-settle);
     }
-    public void Wall(Vector3 edge,float age,float lift,bool hanging,float dt)
+    public void Wall(Vector3 edge,float age,float lift,bool hanging,float dt,Vector2 gripRise=default)
     {
         var u=Vector3.up;var f=model.forward;var r=model.right;
         float w=Blend(age/.09f)*Blend((1-lift)/.28f),t=Blend(lift/.63f);
@@ -339,6 +339,8 @@ public sealed partial class RunnerPose
         if(edge.y>1.39f)
             basePose.y=Mathf.Lerp(basePose.y,Mathf.Clamp(hangY,basePose.y-.86f,basePose.y+.24f),settle);
         basePose+=r*(sway*.012f)+u*(transfer*.045f)+f*(settle*.107f+transfer*.044f);
+        // Bring the shoulder girdle up to the higher tread rather than stretching the forearm.
+        basePose.y+=Mathf.Max(0,Mathf.Max(gripRise.x,gripRise.y))*.88f*settle;
         Vector3 over=edge-u*.04f+u*.37f*Blend((lift-.26f)/.44f)-f*.235f;
         hip.position=Vector3.Lerp(hip.position,Vector3.Lerp(basePose,over,Blend((lift-.12f)/.46f)),w);
         Aim(1,4,u*(1-.68f*t)+f*(.32f+.60f*t)+r*(sway*.032f),w);
@@ -348,7 +350,7 @@ public sealed partial class RunnerPose
             float s=k==0?-1:1;
             int arm=k==0?8:32,leg=k==0?55:60;
             GripMotion(k==1,out float travel,out float arc,out float brace);
-            Vector3 goal=edge+r*(s*(_bird?.209f:.238f)+travel)+u*(.033f+.061f*arc)-f*(.021f+.044f*arc);
+            Vector3 goal=edge+r*(s*(_bird?.209f:.238f)+travel)+u*(.033f+.061f*arc+(k==0?gripRise.x:gripRise.y))-f*(.021f+.044f*arc);
             Reach(arm,goal,r*s-f*.87f-u*.40f,w);
             var wrist=_bones[arm+2];
             var palm=Quaternion.LookRotation(f-u*(.105f+.26f*arc)+r*(travel*.51f-s*.075f),u);

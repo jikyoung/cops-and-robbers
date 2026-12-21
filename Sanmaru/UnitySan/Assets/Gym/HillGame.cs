@@ -7,12 +7,16 @@ public partial class ParkourLab {
     static readonly Vector3[] Entry36={
         new Vector3(-6,0,-24.5f),new Vector3(-6,0,-6.6f),new Vector3(8,4.8f,5.25f),
         new Vector3(-13.65f,8.8f,3.65f),new Vector3(5,4.8f,13.92f),new Vector3(4,15.6f,24.6f),
-        new Vector3(-10.4f,9.2f,24.65f),new Vector3(14.93f,0,-12.5f),new Vector3(-21,0,-5.92f),new Vector3(26.95f,0,14.34f)
+        new Vector3(-10.4f,9.2f,24.65f),new Vector3(14.93f,0,-12.5f),new Vector3(-21,0,-5.92f),new Vector3(26.95f,0,14.34f),
+        new Vector3(17.62f,0,9.23f),new Vector3(2.79f,15.6f,19.14f)
     };
-    static readonly float[] Faces36={0,49,90,0,0,180,90,0,-150,-90};
-    static readonly string[] Spots36={"남문시장","재단실","봉제실","공장 옥상","전망대 입구","정상","서쪽 옥상","철교 아래","감나무 마당","벽차기"};
+    static readonly float[] Faces36={0,49,90,0,0,180,90,0,-150,-90,-90,135};
+    static readonly string[] Spots36={"남문시장","재단실","봉제실","공장 옥상","전망대 입구","정상","서쪽 옥상","철교 아래","감나무 마당","벽차기","계단 옆","낙하 잡기"};
+    static string SpotKey(int i)=>i==10?"[":i==11?"]":((i+1)%10).ToString();
     string Guide37(){
         var p=Selected.Position; float x=p.x,y=p.y,z=p.z;
+        if(x>16.47f&&x<19.1f&&z>6&&z<12.4f&&y<1)return "계단 옆면으로 W + Space 유지   /   양손을 짚고 올라서기";
+        if(x>1&&x<6&&z>18&&z<21.6f&&y>15.3f)return "W + Space 동시 입력   /   옥상 끝을 잡으면 Space로 올라가기";
         if(x>17.6f&&x<30.4f&&z>=13&&z<15.57f&&y<4.7f)return "흰 화살표로 나가기   /   주황 선에서 Space 유지 + 양쪽 벽 번갈아 차기";
         if(z>18.5f&&x>-5.6f&&x<11){
             if(y>15.32f)return "정상에서 동쪽 철교로 건너가면 염색집 옥상까지 내려갈 수 있어요";
@@ -40,9 +44,12 @@ public partial class ParkourLab {
         old.SetActive(false);runLane.SetActive(false);
         city.BuildQuarter();view.farClipPlane=200;
         shutter=null;
-        foreach(var player in _players)player.SetContacts(null,city.Ledges);
-        HillStart(Array.IndexOf(args,"-startWall")>=0?9:0,1);
-        Debug.Log("HILL READY 3.7.1 Tiger + Magpie / "+city.Village.GetComponentsInChildren<Collider>().Length+" colliders");
+        foreach(var player in _players){
+            player.SetContacts(null,city.Ledges);
+            player.StoneTreads=city.StoneTreads;
+        }
+        HillStart(Array.IndexOf(args,"-startGrip")>=0?10:Array.IndexOf(args,"-startWall")>=0?9:0,1);
+        Debug.Log("HILL READY 3.7.2 Tiger + Magpie / "+city.Village.GetComponentsInChildren<Collider>().Length+" colliders");
         int perf=Array.IndexOf(args,"-hillBench");
         if(perf>=0){_checking=true;SetPacing(true);StartCoroutine(HillBench());}
         else if(test>=0)StartCoroutine(HillVerify(args[test+1]));
@@ -52,7 +59,7 @@ public partial class ParkourLab {
         _gate36=index;_who=role;_chase=_started=_caught=_rear=_over=_map=_settings=false;
         _cursorReleased=false;_lookOffset=_lookVertical=_noteTime=0;
         ClearHands();ApplyLevel(FinalLevel);
-        _yaw=Faces36[index];_pitch=_firstPerson?4:index==5?37:index==0?5:index==4?1:11;
+        _yaw=Faces36[index];_pitch=_firstPerson?4:(index==5||index==11)?37:index==10?14:index==0?5:index==4?1:11;
         _snap=true;Reframe();HideBody(-1);
         for(int i=0;i<2;i++){
             var p=_players[i];
@@ -76,7 +83,7 @@ public partial class ParkourLab {
         if(Down(KeyCode.M)){HillMap(!_map);return;}
         int next=_gate36;
         bool reset=Down(KeyCode.R)||Down(KeyCode.Tab);
-        for(int i=0;i<Entry36.Length;i++)if(Down((KeyCode)((int)KeyCode.Alpha0+(i+1)%10))){next=i;reset=true;}
+        for(int i=0;i<Entry36.Length;i++)if(Down(i==10?KeyCode.LeftBracket:i==11?KeyCode.RightBracket:(KeyCode)((int)KeyCode.Alpha0+(i+1)%10))){next=i;reset=true;}
         if(reset){
             if(_map)HillMap(false);
             HillStart(next,Down(KeyCode.Tab)?1-_who:_who);return;
@@ -138,12 +145,12 @@ public partial class ParkourLab {
             HillPath(new Vector3(-21,7.6f,10),new Vector3(-21,8.25f,21.5f),Mint,4);
             HillPath(new Vector3(-21,8.25f,21.5f),new Vector3(-11,9.2f,24.6f),Mint,4);
             HillPath(Entry36[6],new Vector3(-1,9.4f,24.6f),Mint,4);
-            for(int i=0;i<Entry36.Length;i++)HillLabel(Entry36[i]+(i==4?Vector3.left*5:i==0?Vector3.left*7:i==5?Vector3.left*4:i==6?Vector3.left*5:i==7?Vector3.right*4:Vector3.left*2.5f),((i+1)%10)+"  "+Spots36[i]);
+            for(int i=0;i<10;i++)HillLabel(Entry36[i]+(i==4?Vector3.left*5:i==0?Vector3.left*7:i==5?Vector3.left*4:i==6?Vector3.left*5:i==7?Vector3.right*4:Vector3.left*2.5f),((i+1)%10)+"  "+Spots36[i]);
             HillLabel(new Vector3(25,8.8f,4),"쪽빛 염색집");
             var mark=HillPixel(Selected.Position);
             Panel(mark.x-10,mark.y-10,20,20,Light,10);Panel(mark.x-7,mark.y-7,14,14,Color.red,7);
             Panel(18,19,191,182,Navy);
-            Text(34,28,169,30,"창신동 봉제골 3.7.1",17,Light,true);
+            Text(34,28,169,30,"창신동 봉제골 3.7.2",17,Light,true);
             Text(34,63,160,26,"공장 안 · 옥상",16,Mint,true);
             Text(34,93,165,26,"골목 · 동쪽 철교",16,Gold,true);
             Text(34,124,162,25,"H   조감도",15,Light);
@@ -152,11 +159,15 @@ public partial class ParkourLab {
         }
         Panel(20,19,325,53,Navy);
         Panel(20,19,5,53,Accent,3);
-        Text(36,21,159,48,"창신동 봉제골 3.7.1",16,Light,true);
-        Text(198,21,145,48,((_gate36+1)%10)+"   "+Spots36[_gate36],16,Accent,true);
+        Text(36,21,159,48,"창신동 봉제골 3.7.2",16,Light,true);
+        Text(198,21,145,48,SpotKey(_gate36)+"   "+Spots36[_gate36],16,Accent,true);
         Panel(W-277,19,257,53,Navy);
         Text(W-260,21,140,48,"Tab   "+_names[_who],16,Accent,true);
         Right(W-132,21,94,48,_fpsText,15,Light,true);
+        if(Selected.Hanging&&Selected.Position.z>13.94f&&Selected.Position.z<14.76f&&Selected.Position.y>6.4f){
+            Panel(W/2-191,80,382,39,Navy,9);
+            Text(W/2-184,80,368,39,"옥상 끝 잡기    ·    Space 올라가기    F 놓기",16,Gold,true,TextAnchor.MiddleCenter);
+        }
         var p371=Selected.Position;
         if(p371.x>25.15f&&p371.x<29.9f&&p371.z>13&&p371.z<16.95f&&(p371.y<4.72f||Selected.RunningWall)){
             string prompt=Selected.Hanging?"Space 유지    ·    턱 잡고 올라서기":Selected.RunningWall?(p371.y>4.73f?"한 번 더 반대로 차면 옥상   ·   놓으면 윗길":"지금 반대쪽으로!    ·    Space 유지"):"Space 유지   ·   0번 시점 D → A → D    /    한 번 더 A는 옥상";
@@ -164,6 +175,8 @@ public partial class ParkourLab {
             Text(W/2-256,80,512,39,prompt,16,Gold,true,TextAnchor.MiddleCenter);
         }
         if(Selected.Speed<.3f&&!Selected.OnWall){
+            Panel(20,H-155,288,33,Navy,8);
+            Text(37,H-153,263,29,"[ 키   계단 옆면      ] 키   전망대 낙하 잡기",14,Gold,true);
             Panel(20,H-118,641,98,Navy,11);
             Text(37,H-111,608,27,Guide37(),17,Accent,true);
             Text(37,H-79,624,23,"1 시장   2 재단실   3 봉제실   4 옥상   5 전망대   6 정상   7 서쪽   8 철교   9 마당   0 벽차기",13,Light,true);
