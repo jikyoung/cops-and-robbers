@@ -116,7 +116,7 @@ public partial class ParkourLab : MonoBehaviour
     }
     RunnerMotor Selected=>_players[_who];
     Tuning Active=>Selected.tuning;
-    const string Prefix="sanmaru.chase.v352.";
+    const string Prefix="sanmaru.chase.v353.";
     void Start()
     {
         var args=Environment.GetCommandLineArgs();
@@ -143,9 +143,9 @@ public partial class ParkourLab : MonoBehaviour
         Signs();_dual=false;_follow=false;Restart(0);
         bool autoLink=Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0;
         if(!_checking&&!autoLink){
-            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-352.jsonl"));
+            ReadRuns(System.IO.Path.Combine(Application.persistentDataPath,"runs-353.jsonl"));
             Start351(0,0);
-            Debug.Log("V352 READY station="+_station+" runner="+_who+" course="+_drill);
+            Debug.Log("V353 READY station="+_station+" runner="+_who+" course="+_drill);
         }
         if(Array.IndexOf(args,"-duelTestHost")>=0||Array.IndexOf(args,"-duelTestGuest")>=0)AutoDuel(Array.IndexOf(args,"-duelTestHost")>=0);
         else if(_profileRun)StartCoroutine(ProfileTrack(args[trial+1],args));
@@ -382,6 +382,11 @@ public partial class ParkourLab : MonoBehaviour
         if(_map||_dual||_follow)HideBody(-1);
         else {ActionCamera(dt);return;}
         if(_map){
+            if(_drill==1||_drill==2){
+                view.orthographicSize=_drill==1?6.5f:5.45f;
+                var center=_drill==1?new Vector3(8.15f,32,-8.57f):new Vector3(8.68f,32,3.78f);
+                view.transform.SetPositionAndRotation(center,Quaternion.Euler(90,0,0));return;
+            }
             if(!_chase&&(_station==13||_station==14)){
                 if(_drill==0){
                     view.orthographicSize=11.85f;

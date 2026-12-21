@@ -10,6 +10,7 @@ public partial class ParkourLab
     void ImpactHud(){
         if(_map||_settings||_lobby||_chase&&_over)return;
         var r=Selected;
+        if(_drill==1&&r.Ticking&&!_ended)return;
         if(!r.Stunned&&!r.Bumped&&!r.RollWindow&&!r.Rolling&&!r.Ticking)return;
         float x=W*.5f-119,y=H*.24f;
         bool hit=r.Stunned||r.Bumped;

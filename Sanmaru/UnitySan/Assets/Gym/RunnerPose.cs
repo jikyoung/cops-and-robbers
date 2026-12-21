@@ -15,6 +15,7 @@ public sealed class RunnerPose
     readonly bool _bird;
     readonly List<int> _sole=new List<int>(),_palm=new List<int>(),_folded=new List<int>(),_heel=new List<int>();
     readonly Quaternion[] _shoes;
+    readonly Quaternion[] _palmLocal=new Quaternion[2];
     readonly Vector3[] _points;
     readonly BoneWeight[] _weights;
     readonly Matrix4x4[] _bind;
@@ -62,6 +63,19 @@ public sealed class RunnerPose
         if(!bird)SetNeutral(model,skin);
         _bones=skin.bones;
         _shoes=new[]{Quaternion.Inverse(root.rotation)*_bones[57].rotation,Quaternion.Inverse(root.rotation)*_bones[62].rotation};
+        // Derive the flat of each palm from its knuckles. Aiming along the
+        // first child alone aligns the thumb on these rigs and tips the fingers up.
+        for(int k=0;k<2;k++){
+            var hand=_bones[k==0?10:34];
+            string side=k==0?"Left":"Right";
+            var middle=Array.Find(_bones,b=>b.name==side+"MiddleProximal");
+            var index=Array.Find(_bones,b=>b.name==side+"IndexProximal");
+            var little=Array.Find(_bones,b=>b.name==side+"LittleProximal");
+            if(!middle||!index||!little){_palmLocal[k]=Quaternion.identity;continue;}
+            var forward=middle.position-hand.position;
+            var across=(little.position-index.position)*(k==0?-1:1);
+            _palmLocal[k]=Quaternion.Inverse(Quaternion.LookRotation(forward,Vector3.Cross(forward,across)))*hand.rotation;
+        }
         _direct=Array.ConvertAll(_bones,b=>_bank.Index(b.name,false));
         _mirror=Array.ConvertAll(_bones,b=>_bank.Index(b.name,true));
         _hipScale=_bones[0].localPosition.y/.54369593f;
@@ -84,7 +98,7 @@ public sealed class RunnerPose
     public void Reset()
     {
         _phase=_stride=_runAmount=_floatAmount=_elapsed=_landing=0;
-        _wasAir=false;
+        _wasAir=_traversing=false;
     }
     float SoleOffset(float origin)
     {
@@ -270,26 +284,79 @@ public sealed class RunnerPose
             _bones[leg+2].rotation=Quaternion.Slerp(q,sole,pin);
         }
     }
-    public void Wall(Vector3 edge,float age,float lift)
+    // Derive the grip cycle from actual travel along the ledge, including mirrored network frames.
+    // A direction reversal retraces the same contacts. Neither posture nor IK moves the controller.
+    const float GripSpan=.448f;
+    Vector3 _reachOrigin,_lastEdge;
+    float _gripPhase,_gripRest,_lastAge;
+    bool _traversing;
+    void UpdateGrips(Vector3 edge,bool hanging,float age,float dt){
+        if(!hanging||!_traversing||age<_lastAge||(edge-_lastEdge).sqrMagnitude>.25f){
+            _reachOrigin=_lastEdge=edge;_gripPhase=_gripRest=0;
+        }
+        _traversing=hanging;_lastAge=age;
+        if(!hanging)return;
+        float dx=Vector3.Dot(edge-_lastEdge,model.right);
+        if(Mathf.Abs(dx)>.00005f){
+            if(_gripRest>0){
+                // A brief pause must not snap a half-settled reach back out.
+                _gripPhase=Mathf.Lerp(_gripPhase,Mathf.Round(_gripPhase),Blend(_gripRest));
+                _reachOrigin=_lastEdge-model.right*(_gripPhase*GripSpan);
+            }
+            _gripRest=0;
+            _gripPhase=Mathf.Repeat(Vector3.Dot(edge-_reachOrigin,model.right)/GripSpan,1);
+        }else{
+            // On key-up finish placing the free hand, then bring the other hand under its shoulder.
+            _gripRest=Mathf.Min(1,_gripRest+dt/.21f);
+            if(_gripRest>=1){_gripPhase=0;_reachOrigin=edge;}
+        }
+        _lastEdge=edge;
+    }
+    void GripMotion(bool right,out float dx,out float arc,out float brace){
+        float phase=_gripPhase;
+        bool first=right==(phase<.5f);
+        float settle=Blend((_gripRest-(first?0:.5f))*2);
+        // Arms have non-overlapping flight intervals with a brief two-handed transfer.
+        float swing=Blend((phase-(right?.03f:.53f))/.44f);
+        dx=(swing-phase)*GripSpan*(1-settle);
+        arc=Mathf.Sin(Mathf.PI*swing)*(1-settle)+Mathf.Sin(Mathf.PI*settle)*Mathf.Abs(swing-phase);
+        float knee=Blend((phase-(right?.05f:.54f))/.41f);
+        brace=(knee-phase)*GripSpan*(1-settle);
+    }
+    public void Wall(Vector3 edge,float age,float lift,bool hanging,float dt)
     {
         var u=Vector3.up;var f=model.forward;var r=model.right;
         float w=Blend(age/.09f)*Blend((1-lift)/.28f),t=Blend(lift/.63f);
         var hip=_bones[0];
+        UpdateGrips(edge,hanging,age,dt);
+        float transfer=Mathf.Sin(Mathf.PI*_gripPhase)*(1-Blend(_gripRest));
+        float sway=-Mathf.Sin(2*Mathf.PI*_gripPhase)*(1-Blend(_gripRest));
         Vector3 basePose=model.position+u*(_bird?.91f:.96f)-f*.035f;
+        // At a low wall the motor can catch near the jump apex. Let the pelvis
+        // settle below the grip so the elbows carry weight instead of flaring sideways.
+        float hangY=Mathf.Max(.84f,edge.y-(_bird?.592f:.646f));
+        float settle=Blend(age/.155f)*(1-Blend(lift/.42f));
+        if(edge.y>1.39f)
+            basePose.y=Mathf.Lerp(basePose.y,Mathf.Clamp(hangY,basePose.y-.86f,basePose.y+.24f),settle);
+        basePose+=r*(sway*.012f)+u*(transfer*.045f)+f*(settle*.107f+transfer*.044f);
         Vector3 over=edge-u*.04f+u*.37f*Blend((lift-.26f)/.44f)-f*.235f;
         hip.position=Vector3.Lerp(hip.position,Vector3.Lerp(basePose,over,Blend((lift-.12f)/.46f)),w);
-        Aim(1,4,u*(1-.68f*t)+f*(.32f+.60f*t),w);
+        Aim(1,4,u*(1-.68f*t)+f*(.32f+.60f*t)+r*(sway*.032f),w);
         Aim(4,5,u+f*.14f,w);
         HandError=0;
         for(int k=0;k<2;k++){
             float s=k==0?-1:1;
             int arm=k==0?8:32,leg=k==0?55:60;
-            Vector3 goal=edge+r*(s*.248f)+u*.054f-f*.013f;
-            Reach(arm,goal,r*s-f*.72f,w);
-            Aim(arm+2,arm+3,f-u*.14f,w);
+            GripMotion(k==1,out float travel,out float arc,out float brace);
+            Vector3 goal=edge+r*(s*(_bird?.209f:.238f)+travel)+u*(.033f+.061f*arc)-f*(.021f+.044f*arc);
+            Reach(arm,goal,r*s-f*.87f-u*.40f,w);
+            var wrist=_bones[arm+2];
+            var palm=Quaternion.LookRotation(f-u*(.105f+.26f*arc)+r*(travel*.51f-s*.075f),u);
+            wrist.rotation=Quaternion.Slerp(wrist.rotation,palm*_palmLocal[k],w);
             HandError=Mathf.Max(HandError,Vector3.Distance(_bones[arm+2].position,goal));
             float pedal=.12f*Mathf.Sin(11*age)*Mathf.Clamp01(1-age*2.2f);
             Vector3 foot=hip.position+r*(s*.185f)+f*.243f-u*(k==0?.70f+pedal:.41f-pedal);
+            foot+=r*(brace*.70f-sway*.012f)+u*(arc*.103f-transfer*.040f)-f*(arc*.082f+transfer*.044f+settle*.092f);
             foot=Vector3.Lerp(foot,edge+r*(s*.19f)+u*.115f+f*.17f,Blend((lift-(k==0?.54f:.34f))/.32f));
             Reach(leg,foot,r*s*.91f+f*.45f+u*.32f,w);
             Aim(leg+2,leg+3,f*.60f-u*(1-t),w);

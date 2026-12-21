@@ -415,6 +415,6 @@ public sealed partial class RunnerMotor
         if(Stunned)_pose.Stagger(Position,1-StunLeft/StunSpan);
         if(Low)_pose.LowPose(Position,LowT,_roll);
         if(Ticking)_pose.TicTac(Position,_sideNormal,_ticAge,_plantPoint);
-        if(_state!=0)_pose.Wall(_lip,_wallAge,_state==3?Mathf.Clamp01(_stageAge/.32f):0);
+        if(_state!=0)_pose.Wall(_lip,_wallAge,_state==3?Mathf.Clamp01(_stageAge/.32f):0,Hanging,dt);
     }
 }

@@ -163,7 +163,7 @@ public partial class ParkourLab
         for(int c=0;c<4;c++)if(Down((KeyCode)((int)KeyCode.Alpha1+c))){Start351(c,_who);return true;}
         if(Down(KeyCode.Tab)||Down(KeyCode.R)){Start351(_drill,Down(KeyCode.Tab)?1-_who:_who);return true;}
         if(Down(KeyCode.H))_hide=!_hide;
-        if(Down(KeyCode.M)&&_drill==0){
+        if(Down(KeyCode.M)&&_drill<3){
             _map=!_map;_snap=true;Grab(false);CameraStep(0);
         }
         // An overview never pauses the timer or physics mid-run.

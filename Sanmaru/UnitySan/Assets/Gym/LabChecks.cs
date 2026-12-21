@@ -146,7 +146,8 @@ public partial class ParkourLab
         bool yardFilm=Array.IndexOf(Environment.GetCommandLineArgs(),"-yardFilm")>=0;
         bool only351=Array.IndexOf(Environment.GetCommandLineArgs(),"-only351")>=0;
         bool viewOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"-viewOnly")>=0;
-        foreach(var cases in viewOnly?new IEnumerator[]{ViewChecks()}:only351?new IEnumerator[]{TrialChecks351(path)}:yardFilm?new IEnumerator[]{YardFilm()}:yardOnly?new IEnumerator[]{YardChecks()}:reel?new IEnumerator[]{MovementPreview()}:ridesOnly?new IEnumerator[]{RideChecks()}:new IEnumerator[]{ScriptedRun(),Extras(),CornerCases(),V3Checks(),ContactChecks(),RideChecks(),YardChecks(),TrialChecks351(path),ViewChecks()})
+        bool routeOnly=Array.IndexOf(Environment.GetCommandLineArgs(),"-routeOnly")>=0;
+        foreach(var cases in routeOnly?new IEnumerator[]{RouteChecks()}:viewOnly?new IEnumerator[]{ViewChecks()}:only351?new IEnumerator[]{TrialChecks351(path)}:yardFilm?new IEnumerator[]{YardFilm()}:yardOnly?new IEnumerator[]{YardChecks()}:reel?new IEnumerator[]{MovementPreview()}:ridesOnly?new IEnumerator[]{RideChecks()}:new IEnumerator[]{ScriptedRun(),Extras(),CornerCases(),V3Checks(),ContactChecks(),RideChecks(),YardChecks(),TrialChecks351(path),ViewChecks(),RouteChecks()})
         while(true)
         {
             bool more=false;

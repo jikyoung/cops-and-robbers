@@ -9,15 +9,16 @@ public partial class ParkourLab
         new[]{"첫 주황 선에서 Space를 길게 눌러 수레 오르기","앞으로 달리며 Space를 다시 길게 눌러 천막 잡기"}
     };
     void TrialHud351(){
-        if(_drill==0){
-            if(_map){Map352();return;}
-            Next352();
-        }
+        if(_map&&_drill<3){if(_drill==0)Map352();else Map353();return;}
+        bool extraGuide=(_drill==1||_drill==2)&&!_ended;
+        var cue=extraGuide?ReadCue():Cue353.Wall;
+        if(_drill==0)Next352();
+        if(extraGuide)Next353(cue);
         ViewHud352();
         bool chase=_drill==3, police=_who==0;
         var tone=Accent;
         Panel(18,18,742,54,Navy,12);
-        Text(35,18,155,54,"재봉골  3.5.2",20,Light,true);
+        Text(35,18,155,54,"재봉골  3.5.3",20,Light,true);
         for(int i=0;i<4;i++){
             if(Button(178+144*i,27,136,36,(i+1)+"  "+_drillTitles[i],_drill==i,i==3?Gold:Mint,15)){
                 Start351(i,_who);return;
@@ -78,12 +79,13 @@ public partial class ParkourLab
             help="실가게 셔터 바로 앞 주황 선에서 F로 슬라이딩";
         if(_drill==0&&!_ended&&_step<3&&Selected.grounded&&Selected.Position.y<.55f&&
             Selected.Position.x>(_step==0?3.5f:_step==1?7.3f:11.25f))help="발판을 놓쳤어요. R로 출발선에서 다시 시도하세요.";
+        if(extraGuide)help=Tip353(cue);
         if(_storageError!="")help=_storageError;
         Panel(18,H-114,761,54,Navy,11);
         Panel(26,H-106,147,38,tone,7);
         Text(26,H-106,147,38,_ended?"기록 확인":!_attempt?"Shift + W":chase?"집중 추격":"다음 동작",16,TextInk,true,TextAnchor.MiddleCenter);
         Text(190,H-114,560,54,help,18,Light,true);
         Panel(18,H-53,916,36,Navy,8);
-        Text(32,H-52,892,34,"R  재시작      Tab  교대      1~3  코스      4  20초 추격      5  자유 연습      N  친구와 1대1      "+(_drill==0?"M  경로 지도":"X  3인칭 줌")+"      G  전체 화면      H  안내",14,Sub,true);
+        Text(32,H-52,892,34,"R  재시작      Tab  교대      1~3  코스      4  20초 추격      5  자유 연습      N  친구와 1대1      "+(_drill<3?"M  경로 지도":"X  3인칭 줌")+"      G  전체 화면      H  안내",14,Sub,true);
     }
 }
